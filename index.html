@@ -2,48 +2,232 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>教育用シミュレータ</title>
 <meta name="description" content="心臓電気生理検査とペースメーカの教育用シミュレータ集">
+<meta name="theme-color" content="#021018">
 <style>
-:root{--bg:#f4f6f7;--card:#fff;--ink:#152227;--ink2:#4d6169;--line:#d3dde0;--acc:#0f7f96}
-@media (prefers-color-scheme:dark){:root{--bg:#0b1114;--card:#141d21;--ink:#dfe9ec;--ink2:#a3b6bd;--line:#26343a;--acc:#42bcd6}}
+:root{
+  --deep:#01070c; --mid:#032130; --shallow:#0a5a6e;
+  --cyan:#5ff4ff; --cyan2:#29c6e0; --mint:#7dffc4; --violet:#a98bff; --coral:#ff8fa3;
+  --ink:#e4fbff; --ink2:#9cc7d1; --glass:rgba(8,40,54,.42); --edge:rgba(120,240,255,.22);
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif}
-.wrap{max-width:880px;margin:0 auto;padding:40px 16px 48px}
-h1{font-size:24px;margin:0 0 6px}
-.lead{color:var(--ink2);margin:0 0 28px;font-size:14px}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
-a.card{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;text-decoration:none;transition:border-color .12s,transform .12s}
-a.card:hover{border-color:var(--acc);transform:translateY(-2px)}
-.tag{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--acc)}
-.card b{font-size:16px}
-.card span{color:var(--ink2);font-size:13px}
-footer{margin-top:32px;padding-top:14px;border-top:1px solid var(--line);color:var(--ink2);font-size:12px}
+html,body{margin:0;min-height:100%;background:var(--deep);color:var(--ink)}
+body{font:15px/1.7 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;overflow-x:hidden}
+#sea{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0;
+  background:linear-gradient(180deg,#0d6f86 0%,#06384a 18%,#032130 42%,#010a11 78%,#000407 100%)}
+.scan{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(95,244,255,.035) 0 1px,transparent 1px 4px);mix-blend-mode:screen}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 0%,transparent 40%,rgba(0,0,0,.55) 100%)}
+main{position:relative;z-index:2;max-width:980px;margin:0 auto;padding:max(10vh,64px) 16px 56px}
+.hud{display:flex;gap:10px;align-items:center;font:600 11px/1 ui-monospace,"SFMono-Regular",Consolas,monospace;
+  letter-spacing:.22em;color:var(--cyan);text-transform:uppercase;opacity:.85}
+.hud i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint);animation:blink 2.4s infinite}
+.hud span.depth{margin-left:auto;color:var(--ink2);letter-spacing:.12em}
+@keyframes blink{50%{opacity:.25}}
+h1{margin:14px 0 10px;font-size:clamp(30px,6.4vw,58px);line-height:1.12;font-weight:800;letter-spacing:.04em;
+  background:linear-gradient(180deg,#ffffff 0%,#bff9ff 45%,#4fdcef 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 18px rgba(95,244,255,.35))}
+.lead{margin:0 0 38px;color:var(--ink2);font-size:clamp(13px,2.2vw,15px);max-width:34em}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
+a.card{position:relative;display:flex;flex-direction:column;gap:8px;padding:22px 22px 20px;border-radius:18px;
+  color:inherit;text-decoration:none;overflow:hidden;isolation:isolate;
+  background:linear-gradient(160deg,rgba(20,90,112,.45),rgba(4,22,32,.55));
+  border:1px solid var(--edge);backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%);
+  box-shadow:0 10px 40px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(200,250,255,.18);
+  transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+a.card::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;padding:1px;
+  background:conic-gradient(from var(--a,0deg),transparent 0 70%,var(--c) 80%,transparent 92%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  opacity:0;transition:opacity .3s}
+a.card::after{content:"";position:absolute;left:-30%;top:-60%;width:60%;height:220%;z-index:-1;
+  background:linear-gradient(90deg,transparent,rgba(190,250,255,.09),transparent);transform:rotate(18deg);transition:left .7s ease}
+a.card:hover,a.card:focus-visible{transform:translateY(-4px);border-color:transparent;
+  box-shadow:0 18px 50px -14px rgba(0,0,0,.8),0 0 28px -6px var(--c),inset 0 1px 0 rgba(200,250,255,.25)}
+a.card:hover::before,a.card:focus-visible::before{opacity:1;animation:spin 3s linear infinite}
+a.card:hover::after{left:110%}
+a.card:focus-visible{outline:none}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes spin{to{--a:360deg}}
+.tag{align-self:flex-start;font:700 10.5px/1 ui-monospace,Consolas,monospace;letter-spacing:.2em;color:var(--c);
+  padding:5px 10px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:999px;
+  background:color-mix(in srgb,var(--c) 10%,transparent);text-shadow:0 0 8px var(--c)}
+.card b{font-size:18px;letter-spacing:.03em}
+.card span.d{color:var(--ink2);font-size:13px;line-height:1.75}
+.card .go{margin-top:auto;padding-top:8px;font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.18em;color:var(--c);opacity:.8}
+.card .go::after{content:" →";transition:margin .2s}
+a.card:hover .go::after{margin-left:6px}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid rgba(120,240,255,.14);color:#7fa6b0;font-size:12px}
+@media (max-width:560px){main{padding-top:56px}a.card{padding:18px}.hud span.depth{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<canvas id="sea" aria-hidden="true"></canvas>
+<div class="scan" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<main>
+  <div class="hud"><i></i>Simulation Tank<span class="depth" id="depth">DEPTH 12.4 m</span></div>
   <h1>教育用シミュレータ</h1>
   <p class="lead">心臓電気生理検査とペースメーカの練習用シミュレータです。ブラウザだけで動きます。</p>
   <div class="grid">
-    <a class="card" href="eps-trainer/">
+    <a class="card" href="eps-trainer/" style="--c:#5ff4ff">
       <span class="tag">EPS</span>
       <b>EPS Trainer</b>
-      <span>心内心電図シミュレータ。PSVT の鑑別、AFL・PVC のアブレーション、AT のエントレインメント、AF（開発中）を練習します。</span>
+      <span class="d">心内心電図シミュレータ。PSVT の鑑別、AFL・PVC のアブレーション、AT のエントレインメント、AF（開発中）を練習します。</span>
+      <span class="go">ENTER</span>
     </a>
-    <a class="card" href="pacemaker-measurement/">
-      <span class="tag">ペースメーカ</span>
+    <a class="card" href="pacemaker-measurement/" style="--c:#7dffc4">
+      <span class="tag">PACEMAKER</span>
       <b>ペースメーカ測定シミュレータ</b>
-      <span>閾値・波高値・リード抵抗の測定を練習します。</span>
+      <span class="d">閾値・波高値・リード抵抗の測定を練習します。</span>
+      <span class="go">ENTER</span>
     </a>
-    <a class="card" href="pacemaker-practice/">
-      <span class="tag">ペースメーカ</span>
+    <a class="card" href="pacemaker-practice/" style="--c:#a98bff">
+      <span class="tag">PACEMAKER</span>
       <b>ペースメーカ総合演習</b>
-      <span>症例ごとに測定と設定変更を行う総合演習です。</span>
+      <span class="d">症例ごとに測定と設定変更を行う総合演習です。</span>
+      <span class="go">ENTER</span>
     </a>
   </div>
   <footer>教育用の簡略モデルです。診療には使用しないでください。実際の手順・判定基準は各機種のマニュアルと施設の手順書に従ってください。</footer>
-</div>
+</main>
+<script>
+(function(){
+"use strict";
+var cv=document.getElementById("sea"),cx=cv.getContext("2d"),W=0,H=0,dpr=1;
+var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+var bubbles=[],motes=[],rays=[],vents=[],t0=performance.now();
+function rnd(a,b){return a+Math.random()*(b-a);}
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,1.5);
+  W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  var area=W*H, nb=Math.round(Math.min(120,Math.max(40,area/11000)));
+  vents=[rnd(.08,.22),rnd(.42,.58),rnd(.78,.94)].map(function(f){return f*W;});
+  bubbles=[];for(var i=0;i<nb;i++)bubbles.push(newBubble(true));
+  motes=[];for(i=0;i<Math.round(nb*1.4);i++)motes.push({x:rnd(0,W),y:rnd(0,H),r:rnd(.4,1.3),v:rnd(2,7),p:rnd(0,6.3)});
+  rays=[];for(i=0;i<7;i++)rays.push({x:rnd(-.1,1.1),w:rnd(.04,.13),s:rnd(.05,.18),p:rnd(0,6.3),a:rnd(.05,.12)});
+}
+function newBubble(init){
+  var big=Math.random()<.16, vent=vents.length&&Math.random()<.45;
+  var x=vent?vents[(Math.random()*vents.length)|0]+rnd(-14,14):rnd(0,W);
+  if(vent&&!init)big=Math.random()<.08;
+  return {x:x,y:init?rnd(0,H):H+rnd(10,140),r:big?rnd(5,11):rnd(1.2,4.2),
+    v:0,vmax:0,wob:rnd(.6,2.2),ph:rnd(0,6.3),fr:rnd(.8,1.8),
+    hue:Math.random()<.18?"violet":(Math.random()<.25?"mint":"cyan")};
+}
+var COL={cyan:[150,245,255],mint:[150,255,215],violet:[190,170,255]};
+function surface(time){
+  /* 水面：上端の揺らぐ明るい帯と、波のハイライト */
+  var g=cx.createLinearGradient(0,0,0,H*.32);
+  g.addColorStop(0,"rgba(170,250,255,.55)");g.addColorStop(.25,"rgba(80,210,235,.16)");g.addColorStop(1,"rgba(0,40,60,0)");
+  cx.fillStyle=g;cx.fillRect(0,0,W,H*.32);
+  cx.save();cx.globalCompositeOperation="lighter";
+  for(var k=0;k<3;k++){
+    cx.beginPath();
+    var base=8+k*14, amp=4+k*3, f=.006+k*.004, sp=.6+k*.35;
+    for(var x=0;x<=W+8;x+=8){
+      var y=base+Math.sin(x*f+time*sp)*amp+Math.sin(x*f*2.3-time*sp*1.4)*amp*.45;
+      if(x===0)cx.moveTo(x,y);else cx.lineTo(x,y);
+    }
+    cx.strokeStyle="rgba(200,252,255,"+(.28-k*.07)+")";cx.lineWidth=1.4-k*.3;cx.stroke();
+  }
+  /* コースティクス（水面を通った光の網目） */
+  cx.globalAlpha=.10;
+  for(var i=0;i<18;i++){
+    var cxp=(i/18)*W+Math.sin(time*.4+i)*30, cy=26+Math.cos(time*.55+i*1.7)*10;
+    var rad=60+Math.sin(time+i)*14;cx.drawImage(caustic(),cxp-rad,cy-rad,rad*2,rad*2);
+  }
+  cx.restore();
+}
+function lightRays(time){
+  cx.save();cx.globalCompositeOperation="lighter";
+  for(var i=0;i<rays.length;i++){
+    var r=rays[i], x=(r.x+Math.sin(time*r.s+r.p)*.05)*W, w=r.w*W, a=r.a*(.65+.35*Math.sin(time*.7+r.p));
+    var g=cx.createLinearGradient(0,0,0,H*.95);
+    g.addColorStop(0,"rgba(150,240,255,"+a+")");g.addColorStop(1,"rgba(150,240,255,0)");
+    cx.fillStyle=g;cx.beginPath();
+    cx.moveTo(x-w*.25,0);cx.lineTo(x+w*.25,0);cx.lineTo(x+w*1.4+W*.06,H);cx.lineTo(x-w*1.4+W*.06,H);cx.closePath();cx.fill();
+  }
+  cx.restore();
+}
+function cyberGrid(time){
+  /* 水槽の底に沈んだ発光グリッド（遠近） */
+  cx.save();
+  var hz=H*.62, n=14;
+  cx.strokeStyle="rgba(95,244,255,.07)";cx.lineWidth=1;
+  for(var i=-n;i<=n;i++){cx.beginPath();cx.moveTo(W/2+i*W*.03,hz);cx.lineTo(W/2+i*W*.22,H);cx.stroke();}
+  var off=(time*12)%40;
+  for(var y=0;y<14;y++){
+    var p=(y*40+off)/560, yy=hz+(H-hz)*p*p;
+    cx.globalAlpha=Math.min(1,p*1.6);cx.beginPath();cx.moveTo(0,yy);cx.lineTo(W,yy);cx.stroke();
+  }
+  cx.restore();
+}
+var SPR={};
+function sprite(hue){
+  if(SPR[hue])return SPR[hue];
+  var R=48,P=10,c=document.createElement("canvas");c.width=c.height=(R+P)*2;var g=c.getContext("2d"),o=R+P,col=COL[hue];
+  var glow=g.createRadialGradient(o,o,R*.8,o,o,R+P);glow.addColorStop(0,"rgba("+col+",.35)");glow.addColorStop(1,"rgba("+col+",0)");
+  g.fillStyle=glow;g.fillRect(0,0,c.width,c.height);
+  var f=g.createRadialGradient(o-R*.35,o-R*.4,R*.1,o,o,R);
+  f.addColorStop(0,"rgba(255,255,255,.18)");f.addColorStop(.7,"rgba("+col+",.08)");f.addColorStop(1,"rgba("+col+",.55)");
+  g.beginPath();g.arc(o,o,R,0,6.283);g.fillStyle=f;g.fill();
+  g.lineWidth=R*.1;g.strokeStyle="rgba("+col+",.7)";g.stroke();
+  g.beginPath();g.arc(o-R*.38,o-R*.38,R*.22,0,6.283);g.fillStyle="rgba(255,255,255,.85)";g.fill();
+  return SPR[hue]={c:c,k:(R+P)/R};
+}
+var CAU=null;
+function caustic(){ if(CAU)return CAU; var c=document.createElement("canvas");c.width=c.height=160;var g=c.getContext("2d");
+  var rg=g.createRadialGradient(80,80,0,80,80,80);rg.addColorStop(0,"rgba(220,255,255,1)");rg.addColorStop(1,"rgba(220,255,255,0)");
+  g.fillStyle=rg;g.fillRect(0,0,160,160);return CAU=c; }
+function drawBubble(b,time){
+  var x=b.x+Math.sin(time*b.fr+b.ph)*b.wob*(1+b.r*.3), y=b.y;
+  /* 水面に近づくほど明るく、ほんの少し大きく */
+  var lift=1-Math.max(0,Math.min(1,y/H)), rr=b.r*(1+lift*.25), sp=sprite(b.hue), h=rr*sp.k;
+  cx.globalAlpha=.55+lift*.45;
+  cx.drawImage(sp.c,x-h,y-h,h*2,h*2);
+  cx.globalAlpha=1;
+}
+var splashes=[];
+function frame(now){
+  var time=(now-t0)/1000, dt=Math.min(.05,(now-(frame.last||now))/1000);frame.last=now;
+  cx.clearRect(0,0,W,H);
+  lightRays(time);cyberGrid(time);
+  /* 浮遊する微粒子 */
+  cx.fillStyle="rgba(170,235,245,.35)";
+  for(var i=0;i<motes.length;i++){var m=motes[i];m.y-=m.v*dt*.4;m.x+=Math.sin(time*.3+m.p)*.08;if(m.y<-4){m.y=H+4;m.x=rnd(0,W);}
+    cx.globalAlpha=.25+.25*Math.sin(time+m.p);cx.beginPath();cx.arc(m.x,m.y,m.r,0,6.283);cx.fill();}
+  cx.globalAlpha=1;
+  for(i=0;i<bubbles.length;i++){
+    var b=bubbles[i];
+    b.vmax=18+b.r*9; b.v+=(b.vmax-b.v)*Math.min(1,dt*1.5);
+    b.y-=b.v*dt;
+    if(b.y<20+Math.sin(b.x*.01+time)*6){
+      if(b.r>3)splashes.push({x:b.x,y:14,r:b.r,t:0});
+      bubbles[i]=newBubble(false);continue;
+    }
+    drawBubble(b,time);
+  }
+  /* 水面で弾けた気泡の波紋 */
+  cx.save();cx.globalCompositeOperation="lighter";
+  for(i=splashes.length-1;i>=0;i--){var s=splashes[i];s.t+=dt;var k=s.t/.9;if(k>=1){splashes.splice(i,1);continue;}
+    cx.beginPath();cx.ellipse(s.x,s.y,s.r*(1+k*5),s.r*(.4+k*1.2),0,0,6.283);
+    cx.strokeStyle="rgba(210,252,255,"+(.5*(1-k))+")";cx.lineWidth=1;cx.stroke();}
+  cx.restore();
+  surface(time);
+  if(!reduce)requestAnimationFrame(frame);
+}
+var depthEl=document.getElementById("depth");
+function depth(){depthEl.textContent="DEPTH "+(12.4+Math.sin(performance.now()/3000)*.3+scrollY/120).toFixed(1)+" m";}
+addEventListener("scroll",depth,{passive:true});setInterval(depth,500);
+addEventListener("resize",resize);resize();
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&!reduce){frame.last=performance.now();}});
+requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
