@@ -1,0 +1,2923 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>IABPシミュレーター</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: an IABP console on the page — a dark monitor screen on top, console controls below it,
+   and an evaluation rail (timing check + haemodynamics) on the right at desktop width. */
+:root {
+  --bg: #e8edf0;
+  --panel: #f9fbfc;
+  --panel-2: #eef3f6;
+  --ink: #14212a;
+  --ink-2: #435360;
+  --ink-3: #6b7b86;
+  --line: #cdd7de;
+  --accent: #0b6e99;
+  --accent-2: #dcecf4;
+  --on-accent: #ffffff;
+  --good: #1d7f47; --good-bg: #e0f1e7;
+  --warn: #8f5c00; --warn-bg: #f8ecd3;
+  --bad: #b8301e; --bad-bg: #f9e3de;
+  --pv-a: #0b6e99; --pv-u: #c76a12; --pv-n: #7d8b94;
+  /* device screen — identical in both themes */
+  --scr: #070b0e; --scr-2: #0e161b; --scr-line: #1c2a32; --scr-ink: #c9d6dd; --scr-dim: #7d909a;
+  --tr-ecg: #45e08f; --tr-abp: #ff6b6b; --tr-bal: #6cc7ff; --tr-cor: #ffcc4d;
+  --al-high: #d62c1a; --al-med: #f0b400; --al-low: #19b5c9;
+  --f-ui: "BIZ UDPGothic", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  --f-num: "Barlow Condensed", "Arial Narrow", "BIZ UDPGothic", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1317; --panel: #131d23; --panel-2: #192630; --ink: #e2eaef; --ink-2: #a6b5be; --ink-3: #7e909b; --line: #26343d;
+    --accent: #48aedb; --accent-2: #12303d; --on-accent: #04121a;
+    --good: #52c486; --good-bg: #12301f; --warn: #e6aa45; --warn-bg: #33270f; --bad: #ff8270; --bad-bg: #3b1a15;
+    --pv-a: #3a9fcb; --pv-u: #c9772a; --pv-n: #8796a0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1317; --panel: #131d23; --panel-2: #192630; --ink: #e2eaef; --ink-2: #a6b5be; --ink-3: #7e909b; --line: #26343d;
+  --accent: #48aedb; --accent-2: #12303d; --on-accent: #04121a;
+  --good: #52c486; --good-bg: #12301f; --warn: #e6aa45; --warn-bg: #33270f; --bad: #ff8270; --bad-bg: #3b1a15;
+  --pv-a: #3a9fcb; --pv-u: #c9772a; --pv-n: #8796a0;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-size: 15px; line-height: 1.65; line-break: strict; }
+h1, h2, h3, h4 { text-wrap: balance; word-break: auto-phrase; margin: 0; line-height: 1.35; }
+p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: var(--f-mono); }
+.num { font-variant-numeric: tabular-nums; }
+
+.app { max-width: 1380px; margin: 0 auto; padding-inline: 16px; padding-block: 18px 40px; display: flex; flex-direction: column; gap: 16px; }
+
+/* ---------- header ---------- */
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.brand { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.brand h1 { font-size: clamp(1.35rem, 1.05rem + 1.1vw, 1.85rem); font-weight: 700; letter-spacing: .02em; }
+.brand h1 .tag { font-family: var(--f-mono); font-size: .62em; font-weight: 500; color: var(--ink-3); letter-spacing: .04em; margin-left: .5em; vertical-align: .15em; }
+.brand .lede { color: var(--ink-2); font-size: .92rem; max-width: 62ch; }
+.tabs { display: flex; gap: 4px; padding: 4px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; overflow-x: auto; max-width: 100%; }
+.tabs button { border: 0; background: transparent; padding: 8px 16px; border-radius: 999px; white-space: nowrap; font-weight: 700; font-size: .92rem; color: var(--ink-2); min-height: 40px; }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+
+/* ---------- cards & controls ---------- */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.card-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.card-h h2 { font-size: 1.02rem; font-weight: 700; }
+.card-h .hint { font-size: .8rem; color: var(--ink-3); }
+.sub-h { font-size: .82rem; font-weight: 700; color: var(--ink-2); letter-spacing: .06em; }
+.note { font-size: .8rem; color: var(--ink-3); line-height: 1.6; }
+
+.ctl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px 18px; }
+.ctl { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ctl-lab { font-size: .8rem; color: var(--ink-2); font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+.ctl-lab output, .ctl-lab .val { font-family: var(--f-mono); font-weight: 500; color: var(--ink); font-size: .8rem; }
+.seg { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--panel-2); }
+.seg button { flex: 1 1 auto; border: 0; border-right: 1px solid var(--line); background: transparent; padding: 7px 10px; font-size: .86rem; min-height: 38px; color: var(--ink-2); white-space: nowrap; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.seg button:disabled { opacity: .45; cursor: not-allowed; }
+input[type="range"] { width: 100%; accent-color: var(--accent); margin: 2px 0; }
+.range-ends { display: flex; justify-content: space-between; font-size: .72rem; color: var(--ink-3); margin-top: -4px; }
+select { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-height: 38px; width: 100%; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: .86rem; color: var(--ink-2); cursor: pointer; }
+.chk input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; margin: 0; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 7px 14px; font-size: .86rem; min-height: 38px; font-weight: 700; color: var(--ink); }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn.ghost { background: transparent; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+details.fold > summary { cursor: pointer; font-weight: 700; font-size: .9rem; color: var(--ink-2); list-style: none; display: flex; align-items: center; gap: 8px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "▸"; font-size: .8em; color: var(--ink-3); transition: transform .15s; }
+details.fold[open] > summary::before { transform: rotate(90deg); }
+details.fold[open] > summary { margin-bottom: 12px; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: .82rem; font-weight: 700; border: 1px solid transparent; }
+.chip .ic { font-family: var(--f-mono); font-weight: 500; }
+.chip.good { background: var(--good-bg); color: var(--good); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+.chip.bad { background: var(--bad-bg); color: var(--bad); }
+.chip.neutral { background: var(--panel-2); color: var(--ink-2); border-color: var(--line); }
+
+/* ---------- monitor (device screen): waveforms left, numerics right, console strip below ---------- */
+.monitor { background: var(--scr); color: var(--scr-ink); border-radius: var(--r); border: 1px solid #000; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.mon-top { display: grid; grid-template-columns: minmax(0, 1fr) 172px; gap: 6px; min-width: 0; }
+.mon-cv { min-width: 0; height: 400px; position: relative; border: 1px solid var(--scr-line); border-radius: 4px; overflow: hidden; }
+.mon-cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mon-side { border: 1px solid var(--scr-line); border-radius: 4px; padding: 4px 10px 8px; display: flex; flex-direction: column; min-width: 0; }
+.ms-clock { font-family: var(--f-mono); font-size: .72rem; color: var(--scr-ink); text-align: right; white-space: pre; padding-bottom: 2px; }
+.ms { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; border-bottom: 1px solid var(--scr-line); padding: 1px 0 2px; min-width: 0; }
+.ms .l { font-family: var(--f-mono); font-size: .66rem; color: var(--scr-dim); white-space: nowrap; }
+.ms .v { font-family: var(--f-num); font-weight: 600; font-size: 2.2rem; line-height: 1.05; color: var(--tr-abp); font-variant-numeric: tabular-nums; margin-left: auto; white-space: nowrap; }
+.ms.hr { align-items: center; }
+.ms.hr .v { color: var(--tr-ecg); font-size: 3rem; }
+.ms .heart { width: 26px; height: 24px; display: block; flex: none; }
+.ms .heart svg { width: 100%; height: 100%; fill: #b9a0e8; opacity: .45; transition: opacity .08s; }
+.ms .heart.on svg { opacity: 1; }
+.ms-mode { margin-top: auto; padding-top: 8px; display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+.ms-mode .l { font-family: var(--f-mono); font-size: .68rem; color: var(--scr-dim); }
+.ms-mode .l b { color: var(--scr-ink); font-weight: 500; }
+.ms-mode .l.c { text-align: center; }
+.ms-mode .trig { font-size: 1.7rem; font-weight: 700; color: var(--tr-bal); text-align: center; letter-spacing: .25em; text-indent: .25em; line-height: 1.25; border-bottom: 1px solid var(--scr-line); white-space: nowrap; }
+
+.mon-bot { display: grid; grid-template-columns: minmax(0, 1fr) 88px 96px 92px 104px; gap: 6px; min-width: 0; }
+.mb-timing, .mb-box { border: 1px solid var(--scr-line); border-radius: 4px; min-width: 0; }
+.mb-timing { display: flex; flex-direction: column; }
+.tm-rows { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px 4px; border-bottom: 1px solid var(--scr-line);
+  background-image: repeating-linear-gradient(to right, transparent 0 calc(25% - 1px), rgba(125,150,165,.18) calc(25% - 1px) 25%); background-size: calc(100% - 140px) 100%; background-position: 58px 0; background-repeat: no-repeat; }
+.tm { display: grid; grid-template-columns: 40px minmax(0, 1fr) 62px; align-items: center; gap: 10px; cursor: pointer; }
+.tm .tl { font-weight: 700; font-size: .92rem; color: var(--scr-ink); }
+.tm .tv { font-family: var(--f-mono); font-size: .74rem; color: var(--scr-dim); text-align: right; white-space: nowrap; }
+.tm input[type="range"] { -webkit-appearance: none; appearance: none; background: transparent; height: 26px; margin: 0; width: 100%; cursor: pointer; }
+.tm input[type="range"]:disabled { cursor: default; }
+.tm input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 6px; border: 2px solid var(--tc); background: rgba(0,0,0,.2); }
+.tm input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; border: 2px solid var(--tc); background: rgba(0,0,0,.2); }
+.tm input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 24px; margin-top: -9px; border-radius: 3px; background: var(--tc); border: 2px solid #e8eef2; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+.tm input[type="range"]::-moz-range-thumb { width: 10px; height: 20px; border-radius: 3px; background: var(--tc); border: 2px solid #e8eef2; }
+.tm.inf { --tc: #ff9f4a; }
+.tm.def { --tc: #6cc7ff; }
+.mb-status { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 6px 12px; min-height: 52px; flex: 1; }
+.mb-status .st-msg { font-size: 1.55rem; font-weight: 700; color: var(--scr-ink); letter-spacing: .08em; line-height: 1.2; }
+.mb-status .st-sub { font-family: var(--f-mono); font-size: .76rem; color: var(--scr-dim); }
+.mb-status .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.mb-status button { background: rgba(255,255,255,.08); color: inherit; border: 1px solid rgba(255,255,255,.35); border-radius: 6px; padding: 3px 10px; font-size: .82rem; font-weight: 700; min-height: 32px; }
+.mb-status .st-pause { margin-left: auto; font-family: var(--f-mono); font-weight: 500; font-size: .74rem; min-height: 28px; color: var(--scr-ink); }
+.mb-status.standby .st-msg { color: #ffd36b; }
+.mb-status.caution { background: rgba(240,180,0,.16); }
+.mb-status.caution .st-sub { color: #ffd36b; font-family: var(--f-ui); font-weight: 700; font-size: .84rem; }
+.mb-status.alarm { background: var(--al-high); color: #fff; }
+.mb-status.alarm .st-msg { color: #fff; font-size: 1.05rem; letter-spacing: 0; }
+.mb-status.alarm .st-sub { color: #ffe1dc; }
+@media (prefers-reduced-motion: no-preference) {
+  .mb-status.alarm { animation: alflash 1s steps(2, jump-none) infinite; }
+  @keyframes alflash { 0% { filter: none; } 50% { filter: brightness(1.25); } }
+}
+.mb-box { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 6px 6px; }
+.mb-box .bl { font-family: var(--f-mono); font-size: .66rem; color: var(--scr-dim); white-space: nowrap; border-bottom: 1px solid var(--scr-line); align-self: stretch; text-align: center; padding-bottom: 2px; }
+.mb-box .bv { font-family: var(--f-num); font-weight: 600; font-size: 2.3rem; line-height: 1; margin: auto 0; font-variant-numeric: tabular-nums; }
+.mb-box .bs { font-family: var(--f-mono); font-size: .74rem; color: var(--scr-ink); white-space: nowrap; }
+.vbar { width: 18px; flex: 1; min-height: 40px; border: 1px solid #5d707a; position: relative; background: rgba(0,0,0,.25);
+  background-image: repeating-linear-gradient(to top, transparent 0 calc(20% - 1px), rgba(125,150,165,.35) calc(20% - 1px) 20%); }
+.vbar i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--tr-bal); opacity: .8; }
+.tank { width: 26px; flex: 1; min-height: 40px; border: 2px solid #b9c7cf; border-radius: 9px 9px 7px 7px; position: relative; overflow: hidden; }
+.tank i { position: absolute; left: 0; right: 0; bottom: 0; background: #4caf50; }
+.mb-box .bt { font-family: var(--f-mono); font-size: .8rem; color: var(--scr-ink); display: flex; gap: 6px; align-items: baseline; white-space: nowrap; margin-top: auto; }
+.mb-box .bt + .bt { margin-top: 0; }
+.mb-box .bk { font-size: .64rem; color: var(--scr-dim); }
+
+/* ---------- free mode layout ---------- */
+.free-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(330px, 380px); align-items: start; }
+.col-main, .col-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.a-mon { min-width: 0; }
+
+.timing-ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px 18px; padding: 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.timing-ctl .ctl-lab .val.early { color: var(--bad); }
+.timing-ctl .ctl-lab .val.late { color: var(--warn); }
+
+/* evaluation */
+.eval-table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.eval-table th, .eval-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.eval-table th { font-weight: 700; color: var(--ink-2); font-size: .74rem; letter-spacing: .03em; }
+.eval-table td.v { font-family: var(--f-mono); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.eval-table .abbr { font-family: var(--f-mono); font-weight: 500; }
+.eval-table .jp { display: block; font-size: .72rem; color: var(--ink-3); line-height: 1.35; }
+.checks { display: flex; flex-direction: column; gap: 7px; }
+.check { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: start; font-size: .86rem; }
+.check .mk { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-family: var(--f-mono); font-size: .78rem; font-weight: 500; }
+.check.good .mk { background: var(--good-bg); color: var(--good); }
+.check.bad .mk { background: var(--bad-bg); color: var(--bad); }
+.check.warn .mk { background: var(--warn-bg); color: var(--warn); }
+.check.neutral .mk { background: var(--panel-2); color: var(--ink-3); }
+.check .d { font-family: var(--f-mono); font-size: .76rem; color: var(--ink-3); white-space: nowrap; }
+.verdict { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.verdict .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.verdict p { font-size: .84rem; color: var(--ink-2); }
+.empty { font-size: .86rem; color: var(--ink-3); padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+
+/* haemodynamics */
+.pv-wrap { position: relative; width: 100%; aspect-ratio: 4 / 3; max-width: 100%; }
+.pv-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .78rem; color: var(--ink-2); }
+.legend .k { display: inline-flex; align-items: center; gap: 6px; }
+.legend .ln { width: 18px; height: 0; border-top: 2.5px solid; display: inline-block; }
+.legend .ln.dash { border-top-style: dashed; border-top-width: 2px; }
+.hemo-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.hemo-table th, .hemo-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.hemo-table th { text-align: right; font-size: .72rem; color: var(--ink-3); font-weight: 700; }
+.hemo-table th:first-child { text-align: left; }
+.hemo-table td { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hemo-table td:first-child { text-align: left; font-family: var(--f-ui); white-space: normal; }
+.hemo-table .u { font-size: .7rem; color: var(--ink-3); display: block; font-family: var(--f-mono); }
+.delta.good { color: var(--good); } .delta.bad { color: var(--bad); } .delta.neutral { color: var(--ink-3); }
+
+/* ---------- quiz ---------- */
+.quiz-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 16px; align-items: start; }
+.strip { background: var(--scr); border-radius: var(--r); border: 1px solid #000; padding: 8px; }
+.strip-cv { position: relative; width: 100%; height: 340px; }
+.strip-cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.quiz-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+.quiz-opts button { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 12px; font-size: .9rem; min-height: 48px; display: flex; flex-direction: column; gap: 2px; }
+.quiz-opts button .en { font-family: var(--f-mono); font-size: .72rem; color: var(--ink-3); }
+.quiz-opts button:hover:not(:disabled) { border-color: var(--accent); }
+.quiz-opts button.right { border-color: var(--good); background: var(--good-bg); }
+.quiz-opts button.wrong { border-color: var(--bad); background: var(--bad-bg); }
+.quiz-opts button:disabled { cursor: default; }
+.score { font-family: var(--f-mono); font-size: .85rem; color: var(--ink-2); }
+.fb { display: flex; flex-direction: column; gap: 10px; }
+.fb h3 { font-size: 1rem; }
+.fb ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; font-size: .88rem; }
+.quiz-vals { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.qv { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; }
+.qv .l { font-family: var(--f-mono); font-size: .72rem; color: var(--ink-3); display: block; }
+.qv .v { font-family: var(--f-num); font-size: 1.45rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+/* ---------- scenarios ---------- */
+.scen-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.scen-card { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.scen-card:hover { border-color: var(--accent); }
+.scen-card h3 { font-size: 1rem; }
+.scen-card p { font-size: .85rem; color: var(--ink-2); }
+.scen-card .meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.scen-card .done { font-size: .75rem; color: var(--good); font-weight: 700; }
+.scen-run-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 16px; align-items: start; }
+.scen-bar { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+.scen-bar h2 { font-size: 1.15rem; flex: 1 1 auto; min-width: 0; }
+.bed { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 8px; margin: 0; }
+.bed div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; }
+.bed dt { font-size: .74rem; color: var(--ink-3); font-weight: 700; }
+.bed dd { margin: 0; font-size: .88rem; }
+.bed div.alert { border-color: var(--bad); background: var(--bad-bg); }
+.bed div.alert dd { color: var(--bad); font-weight: 700; }
+.bed div.fresh dd { font-weight: 700; }
+.steps { display: flex; gap: 4px; }
+.steps span { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+.steps span.on { background: var(--accent); }
+.steps span.ok { background: var(--good); }
+.dec { display: flex; flex-direction: column; gap: 10px; }
+.dec .q { font-weight: 700; font-size: .98rem; }
+.dec .opts { display: flex; flex-direction: column; gap: 8px; }
+.dec .opts button { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 12px; font-size: .9rem; line-height: 1.55; }
+.dec .opts button:hover:not(:disabled) { border-color: var(--accent); }
+.dec .opts button.right { border-color: var(--good); background: var(--good-bg); }
+.dec .opts button.wrong { border-color: var(--bad); background: var(--bad-bg); }
+.dec .fbk { font-size: .87rem; padding: 10px 12px; border-radius: 10px; line-height: 1.65; }
+.dec .fbk.good { background: var(--good-bg); color: var(--ink); border: 1px solid var(--good); }
+.dec .fbk.bad { background: var(--bad-bg); color: var(--ink); border: 1px solid var(--bad); }
+.dec .wait { font-size: .88rem; color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
+.dec .wait .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+@media (prefers-reduced-motion: no-preference) { .dec .wait .dot { animation: pulse 1.2s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .25; } } }
+.debrief { display: flex; flex-direction: column; gap: 10px; font-size: .9rem; }
+.debrief h3 { font-size: 1rem; }
+.debrief ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+.role-tag { font-size: .72rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--accent-2); color: var(--accent); }
+
+/* ---------- learn ---------- */
+.learn { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); display: flex; flex-direction: column; gap: 2px; font-size: .88rem; }
+.toc a { color: var(--ink-2); text-decoration: none; padding: 5px 10px; border-radius: 8px; border-left: 2px solid transparent; }
+.toc a:hover { color: var(--ink); background: var(--panel-2); }
+.learn-body { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+.learn-body section { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 16px; }
+.learn-body h2 { font-size: 1.25rem; }
+.learn-body h3 { font-size: 1rem; }
+.learn-body p, .learn-body li { max-width: 72ch; }
+.learn-body ul, .learn-body ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 5px; }
+.learn-body .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.learn-body table { border-collapse: collapse; width: 100%; font-size: .87rem; min-width: 560px; }
+.learn-body th, .learn-body td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.learn-body th { background: var(--panel-2); font-size: .8rem; color: var(--ink-2); }
+.learn-body tr:last-child td { border-bottom: 0; }
+.ex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.ex-grid.two { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.ex { display: flex; flex-direction: column; gap: 6px; }
+.ex .strip-cv { height: 200px; }
+.ex .cap { font-size: .84rem; color: var(--ink-2); }
+.ex .cap b { color: var(--ink); }
+.diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; min-width: 520px; }
+.callout { border-left: 3px solid var(--accent); background: var(--accent-2); padding: 10px 14px; border-radius: 0 10px 10px 0; font-size: .88rem; max-width: 76ch; }
+.refs li { font-size: .85rem; }
+.refs a { color: var(--accent); word-break: break-word; }
+
+footer { border-top: 1px solid var(--line); padding-top: 14px; font-size: .8rem; color: var(--ink-3); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+  .free-grid { display: flex; flex-direction: column; align-items: stretch; }
+  .col-main, .col-side { display: contents; }
+  .a-mon { order: 1; } .a-con { order: 2; } .a-eval { order: 3; } .a-hemo { order: 4; } .a-pat { order: 5; }
+  .quiz-grid, .scen-run-grid { grid-template-columns: minmax(0, 1fr); }
+  .learn { grid-template-columns: minmax(0, 1fr); }
+  .toc { position: static; flex-direction: row; flex-wrap: wrap; gap: 4px; }
+  .toc a { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: .8rem; }
+}
+@media (max-width: 720px) {
+  body { font-size: 14.5px; }
+  .monitor { padding: 6px; gap: 5px; }
+  .mon-top { grid-template-columns: minmax(0, 1fr); }
+  .mon-cv { height: 300px; }
+  .mon-side { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; padding: 4px 8px 6px; }
+  .ms-clock { display: none; }
+  .ms { flex-direction: column; align-items: flex-start; gap: 0; border-bottom: 0; }
+  .ms .v { font-size: 1.6rem; margin-left: 0; }
+  .ms.hr { flex-direction: row; align-items: center; gap: 6px; }
+  .ms.hr .v { font-size: 1.9rem; }
+  .ms .heart { width: 18px; height: 17px; }
+  .ms-mode { margin-top: 0; padding-top: 0; }
+  .ms-mode .trig { font-size: 1.15rem; letter-spacing: .1em; text-indent: 0; text-align: left; border-bottom: 0; }
+  .ms-mode .l.c { display: none; }
+  .mon-bot { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .mb-timing { grid-column: 1 / -1; }
+  .tm { grid-template-columns: 34px minmax(0, 1fr) 54px; gap: 6px; }
+  .tm-rows { padding: 4px 8px; background-image: none; }
+  .mb-status { min-height: 44px; padding: 5px 10px; }
+  .mb-status .st-msg { font-size: 1.2rem; }
+  .mb-box .bv { font-size: 1.6rem; }
+  .mb-box .bs { font-size: .66rem; }
+  .mb-box .bl { font-size: .58rem; }
+  .vbar, .tank { min-height: 30px; }
+  .strip-cv { height: 280px; }
+  .tabs { width: 100%; }
+  .tabs button { flex: 1 0 auto; padding: 8px 12px; }
+}
+@media (max-width: 899px) and (min-height: 700px) {
+  #tab-free .a-mon { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
+  #tab-free .a-mon .mon-cv { height: 200px; }
+  #tab-free .a-mon .mb-box, #tab-free .a-mon .tm-rows { display: none; }
+  #tab-free .a-mon .mon-bot { grid-template-columns: minmax(0, 1fr); }
+  #tab-free .a-mon .mb-status { min-height: 38px; padding: 3px 10px; }
+  #tab-free .a-mon .mb-status .st-msg { font-size: 1rem; }
+}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <a href="../" style="align-self:flex-start;margin-bottom:10px;font-size:12px;color:var(--ink-2);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px">← 一覧へ</a>
+      <h1>IABPシミュレーター<span class="tag">IABP TRAINER</span></h1>
+      <p class="lede">大動脈内バルーンパンピングの波形、タイミング、トラブル対応を、心臓と血管の計算モデルで練習します。</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="モード">
+      <button role="tab" id="t-free" aria-selected="true" aria-controls="tab-free" data-tab="free">フリー操作</button>
+      <button role="tab" id="t-quiz" aria-selected="false" aria-controls="tab-quiz" data-tab="quiz">波形クイズ</button>
+      <button role="tab" id="t-scen" aria-selected="false" aria-controls="tab-scen" data-tab="scen">シナリオ</button>
+      <button role="tab" id="t-learn" aria-selected="false" aria-controls="tab-learn" data-tab="learn">解説</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ================= FREE ================= -->
+    <section id="tab-free" role="tabpanel" aria-labelledby="t-free">
+      <div class="free-grid">
+        <div class="col-main">
+        <div class="a-mon"><div id="free-monitor"></div></div>
+
+        <div class="card a-con">
+          <div class="card-h"><h2>コンソール</h2><span class="hint">操作すると波形と評価がすぐ変わります</span></div>
+          <div class="ctl-grid">
+            <div class="ctl"><span class="ctl-lab">ポンプ</span>
+              <div class="seg" data-seg="pump"><button data-v="on">作動</button><button data-v="off">スタンバイ</button></div></div>
+            <div class="ctl"><span class="ctl-lab">アシスト比</span>
+              <div class="seg" data-seg="ratio"><button data-v="1">1:1</button><button data-v="2">1:2</button><button data-v="3">1:3</button></div></div>
+            <div class="ctl"><span class="ctl-lab">トリガー</span>
+              <div class="seg" data-seg="trigger"><button data-v="ecg">心電図</button><button data-v="pressure">動脈圧</button><button data-v="pace">ペーシング</button><button data-v="internal">内部</button></div></div>
+            <div class="ctl"><label class="ctl-lab" for="f-aug">オーグメンテーション（バルーン容量）<output id="f-aug-o">100%</output></label>
+              <input type="range" id="f-aug" min="50" max="100" step="5" value="100"></div>
+            <div class="ctl"><label class="ctl-lab" for="f-size">バルーンサイズ</label>
+              <select id="f-size"><option value="30">30 mL</option><option value="35">35 mL</option><option value="40" selected>40 mL</option><option value="50">50 mL</option></select></div>
+            <div class="ctl"><span class="ctl-lab">タイミング</span>
+              <div class="seg" data-seg="timing"><button data-v="auto">自動</button><button data-v="manual">手動</button></div></div>
+          </div>
+          <div class="timing-ctl">
+            <div class="ctl"><label class="ctl-lab" for="f-inf">拡張（インフレーション）<span class="val" id="f-inf-o">±0 ms</span></label>
+              <input type="range" id="f-inf" min="-200" max="200" step="5" value="0">
+              <div class="range-ends"><span>早く</span><span>遅く</span></div></div>
+            <div class="ctl"><label class="ctl-lab" for="f-def">収縮（デフレーション）<span class="val" id="f-def-o">±0 ms</span></label>
+              <input type="range" id="f-def" min="-260" max="160" step="5" value="0">
+              <div class="range-ends"><span>早く</span><span>遅く</span></div></div>
+            <div class="row" style="grid-column: 1 / -1">
+              <button class="btn" id="f-reset">タイミングを戻す</button>
+              <label class="chk"><input type="checkbox" id="f-af"> AFモード（R波で収縮）</label>
+              <label class="chk"><input type="checkbox" id="f-rsafe" checked> R波検出で必ず収縮</label>
+            </div>
+            <p class="note" style="grid-column: 1 / -1">「R波検出で必ず収縮」は、心電図トリガーで次のR波を検出したときにバルーンを収縮させる安全機能です。装置によって有無や名称が異なります。遅延収縮を再現したいときは外してください。</p>
+          </div>
+        </div>
+
+        <div class="card a-pat">
+          <details class="fold" open>
+            <summary>患者</summary>
+            <div class="ctl-grid">
+              <div class="ctl"><label class="ctl-lab" for="p-preset">患者の状態</label>
+                <select id="p-preset"><option value="standard">標準（中等度の低心機能）</option><option value="shock">心原性ショック</option><option value="near">心機能ほぼ正常</option></select></div>
+              <div class="ctl"><label class="ctl-lab" for="p-rhythm">調律</label>
+                <select id="p-rhythm">
+                  <option value="sinus">洞調律</option><option value="af">心房細動</option><option value="pvc">心室期外収縮（散発）</option>
+                  <option value="vpace">心室ペーシング（VVI）</option><option value="avpace">房室ペーシング（DDD）</option><option value="vf">心室細動（心停止）</option>
+                </select></div>
+              <div class="ctl"><label class="ctl-lab" for="p-hr">心拍数<output id="p-hr-o">80 /分</output></label>
+                <input type="range" id="p-hr" min="40" max="150" step="1" value="80"></div>
+              <div class="ctl"><label class="ctl-lab" for="p-ees">左室の収縮力<output id="p-ees-o">1.15</output></label>
+                <input type="range" id="p-ees" min="0.4" max="2.6" step="0.05" value="1.15">
+                <div class="range-ends"><span>弱い</span><span>強い</span></div></div>
+            </div>
+          </details>
+          <details class="fold">
+            <summary>トラブルを再現する</summary>
+            <div class="ctl-grid">
+              <label class="chk"><input type="checkbox" data-fx="leadOff"> 心電図電極のはがれ</label>
+              <label class="chk"><input type="checkbox" data-fx="cautery"> 電気メスのノイズ</label>
+              <label class="chk"><input type="checkbox" data-fx="leak"> ガスリーク（ゆっくり）</label>
+              <label class="chk"><input type="checkbox" data-fx="kink"> カテーテルの屈曲</label>
+              <label class="chk"><input type="checkbox" data-fx="fit"> バルーンの拡張制限（未展開など）</label>
+              <label class="chk"><input type="checkbox" data-fx="damping"> 動脈圧ラインのなまり</label>
+            </div>
+            <div class="row" style="margin-top: 12px"><button class="btn" id="fx-refill">ヘリウムを補充</button><button class="btn" id="fx-resume">アラームを解除して再開</button></div>
+            <p class="note" style="margin-top: 8px">原因を取り除かずに再開すると、アラームがまた鳴ります。</p>
+          </details>
+          <details class="fold">
+            <summary>表示</summary>
+            <div class="ctl-grid">
+              <div class="ctl"><span class="ctl-lab">掃引速度</span>
+                <div class="seg" data-seg="sweep"><button data-v="12.5">12.5</button><button data-v="25">25</button><button data-v="50">50 mm/秒</button></div></div>
+              <div class="ctl"><span class="ctl-lab">再生速度</span>
+                <div class="seg" data-seg="speed"><button data-v="0.25">1/4</button><button data-v="0.5">1/2</button><button data-v="1">等倍</button></div></div>
+              <label class="chk"><input type="checkbox" id="d-shadow" checked> IABPなしの動脈圧を重ねる</label>
+              <label class="chk"><input type="checkbox" id="d-cor"> 冠動脈血流を表示</label>
+              <label class="chk"><input type="checkbox" id="d-sound"> アラーム音</label>
+            </div>
+          </details>
+        </div>
+        </div>
+        <div class="col-side">
+        <div class="card a-eval" id="eval-card">
+          <div class="card-h"><h2>タイミング評価</h2><span class="hint" id="eval-hint">1:2の連続した2拍で比べます</span></div>
+          <label class="chk"><input type="checkbox" id="eval-show" checked> 判定を表示（自習では外すと答え合わせになります）</label>
+          <div id="eval-body"></div>
+        </div>
+
+        <div class="card a-hemo">
+          <div class="card-h"><h2>血行動態</h2><span class="hint">同じ心臓でIABPなしを同時に計算</span></div>
+          <div class="pv-wrap"><canvas id="pv-canvas" aria-label="左室圧容積ループ"></canvas></div>
+          <div class="legend" id="pv-legend">
+            <span class="k"><span class="ln" style="border-color: var(--pv-a)"></span>アシスト後の拍</span>
+            <span class="k"><span class="ln" style="border-color: var(--pv-u)"></span>アシストなしの拍</span>
+            <span class="k"><span class="ln dash" style="border-color: var(--pv-n)"></span>IABPなし</span>
+          </div>
+          <table class="hemo-table" id="hemo-table" aria-label="IABPなしとの比較">
+            <thead><tr><th>指標</th><th>IABPなし</th><th>現在</th><th>差</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="note">心筋の酸素の需給比は、拡張期の灌流（DPTI）÷ 収縮期の仕事（TTI）。大きいほど心内膜下に酸素が届きやすい指標です。数値は教育用モデルの計算値です。</p>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= QUIZ ================= -->
+    <section id="tab-quiz" role="tabpanel" aria-labelledby="t-quiz" hidden>
+      <div class="quiz-grid">
+        <div style="display:flex; flex-direction:column; gap:12px; min-width:0">
+          <div class="row" style="justify-content: space-between">
+            <div class="seg" data-seg="qkind"><button data-v="timing">タイミング（1:2）</button><button data-v="balloon">バルーン圧波形</button></div>
+            <span class="score" id="q-score">正解 0 / 0</span>
+          </div>
+          <div class="strip"><div class="strip-cv"><canvas id="q-canvas" aria-label="クイズの波形"></canvas></div></div>
+          <div class="row">
+            <label class="chk"><input type="checkbox" id="q-band" checked> 拡張区間を表示</label>
+            <label class="chk"><input type="checkbox" id="q-nums"> 数値を表示</label>
+          </div>
+          <div class="quiz-vals" id="q-vals" hidden></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2 id="q-title">この波形のタイミングは？</h2></div>
+          <p class="note" id="q-lead">アシスト比 1:2 の動脈圧（IAB先端）です。アシストされた拍とされていない拍を比べてください。</p>
+          <div class="quiz-opts" id="q-opts"></div>
+          <div class="fb" id="q-fb" hidden></div>
+          <div class="row"><button class="btn primary" id="q-next">次の問題</button><button class="btn" id="q-try" hidden>この波形をフリー操作で直す</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCENARIOS ================= -->
+    <section id="tab-scen" role="tabpanel" aria-labelledby="t-scen" hidden>
+      <div id="scen-select" style="display:flex; flex-direction:column; gap:14px">
+        <div class="row">
+          <span class="ctl-lab" style="font-size:.86rem">あなたの役割</span>
+          <div class="seg" data-seg="role" style="min-width: min(100%, 360px)"><button data-v="common">共通</button><button data-v="ce">臨床工学技士</button><button data-v="ns">看護師</button></div>
+        </div>
+        <p class="note" style="max-width:72ch">役割を選ぶと、その職種向けの設問が加わります。「共通」はどちらにも必要な判断だけを扱います。設問の正解は一般的な原則に基づいています。実際の対応は施設の手順と製品の添付文書に従ってください。</p>
+        <div class="scen-list" id="scen-list"></div>
+      </div>
+      <div id="scen-run" hidden style="display:flex; flex-direction:column; gap:14px">
+        <div class="scen-bar">
+          <button class="btn ghost" id="scen-back">一覧に戻る</button>
+          <h2 id="scen-title"></h2>
+          <span class="role-tag" id="scen-role-tag"></span>
+        </div>
+        <div class="scen-run-grid">
+          <div style="display:flex; flex-direction:column; gap:12px; min-width:0">
+            <div id="scen-monitor"></div>
+            <div class="card">
+              <div class="card-h"><h2>ベッドサイド</h2><span class="hint" id="scen-clock"></span></div>
+              <dl class="bed" id="scen-bed"></dl>
+            </div>
+          </div>
+          <div class="card">
+            <div class="steps" id="scen-steps"></div>
+            <p id="scen-situ" style="font-size:.9rem"></p>
+            <div class="dec" id="scen-dec"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= LEARN ================= -->
+    <section id="tab-learn" role="tabpanel" aria-labelledby="t-learn" hidden>
+      <div class="learn">
+        <nav class="toc" aria-label="目次">
+          <a href="#l-principle">IABPのしくみ</a>
+          <a href="#l-read">1:2で波形を読む</a>
+          <a href="#l-errors">タイミング異常</a>
+          <a href="#l-balloon">バルーン圧波形</a>
+          <a href="#l-trigger">トリガーの選び方</a>
+          <a href="#l-care">観察とケア</a>
+          <a href="#l-model">このモデルについて</a>
+          <a href="#l-refs">参考資料</a>
+        </nav>
+        <div class="learn-body" id="learn-body"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>教育用のシミュレーターです。実際の操作は施設の手順と製品の添付文書・取扱説明書に従ってください。</span>
+  </footer>
+</div>
+
+<script>
+/* =====================================================================
+   IABP Simulator — core (circulation model, rhythm, ECG, IABP console)
+   Units: pressure mmHg, volume mL, flow mL/s, time s
+   ===================================================================== */
+(function (G) {
+'use strict';
+
+const DT = 0.00025;          // integration step (s)
+const SDT = 0.004;           // display sample period (s)
+
+/* ---------- random ---------- */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function makeRandn(rng) {
+  let spare = null;
+  return function () {
+    if (spare !== null) { const s = spare; spare = null; return s; }
+    let u, v, s;
+    do { u = rng() * 2 - 1; v = rng() * 2 - 1; s = u * u + v * v; } while (s >= 1 || s === 0);
+    const m = Math.sqrt(-2 * Math.log(s) / s);
+    spare = v * m; return u * m;
+  };
+}
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+function median(a) { const s = a.slice().sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : 0.5 * (s[n / 2 - 1] + s[n / 2]); }
+
+/* ---------- ventricular activation: normalised double-Hill ---------- */
+const DH_A1 = 0.269, DH_A2 = 0.452, DH_N1 = 1.32, DH_N2 = 27.4;
+let DH_MAX = 0;
+(function () {
+  for (let i = 1; i < 4000; i++) {
+    const x = i / 4000;
+    const g1 = Math.pow(x / DH_A1, DH_N1), g2 = Math.pow(x / DH_A2, DH_N2);
+    const v = (g1 / (1 + g1)) / (1 + g2);
+    if (v > DH_MAX) DH_MAX = v;
+  }
+})();
+function dhill(t, Ts) {
+  if (t <= 0) return 0;
+  const x = t / Ts;
+  if (x > 0.78) return 0;
+  const g1 = Math.pow(x / DH_A1, DH_N1), g2 = Math.pow(x / DH_A2, DH_N2);
+  return (g1 / (1 + g1)) / (1 + g2) / DH_MAX;
+}
+const ATR_DUR = 0.11;
+function atrAct(t) {
+  if (t < 0 || t > ATR_DUR) return 0;
+  const s = Math.sin(Math.PI * t / ATR_DUR);
+  return s * s;
+}
+
+/* ---------- parameters ---------- */
+function defaultParams() {
+  return {
+    // LV
+    Ees: 1.0, V0lv: 40, Alv: 0.5, Blv: 0.026,
+    // LA
+    Elamin: 0.17, Elamax: 0.30, V0la: 8,
+    // RV
+    Eesrv: 0.30, V0rv: 25, Arv: 0.35, Brv: 0.018,
+    // RA
+    Eramin: 0.08, Eramax: 0.17, V0ra: 8,
+    // valves
+    Rmv: 0.004, Rav: 0.003, Lav: 0.0004, Rtv: 0.004, Rpvv: 0.004, Vclose: 4.0,
+    // pulmonary circulation
+    Cpa: 3.0, V0pa: 90, Rpulm: 0.10, Cpv: 9, V0pv: 250, Rpvla: 0.008,
+    // systemic arteries: a1 ascending+arch, a2 descending thoracic (balloon), a3 abdominal aorta+iliacs,
+    // lo = lower-body peripheral arteries, up = arch branches (head, arms)
+    C1: 0.22, V01: 60, C2: 0.18, V02: 40, C3: 0.25, V03: 60, Clo: 0.45, V0lo: 90, Cup: 0.22, V0up: 50,
+    R12: 0.07, L12: 0.0003, R23: 0.05, L23: 0.0002, R3lo: 0.06, L3lo: 0.0004, R1up: 0.10, L1up: 0.0006,
+    Rup: 4.6, Rlow: 1.6,
+    // coronary
+    Ccor: 0.012, V0cor: 6, Rcepi: 1.6, Rcmic: 8.5, kim: 0.8, Pzf: 10,
+    // systemic veins
+    Csv: 60, V0sv: 2600, Rsvra: 0.04,
+    stressedExtra: 0
+  };
+}
+
+const PATIENTS = {
+  standard: { label: '標準（中等度の低心機能）', hr: 80, p: { Ees: 1.15, V0lv: 40, stressedExtra: -330 } },
+  shock:    { label: '心原性ショック',           hr: 104, p: { Ees: 0.6, V0lv: 55, Blv: 0.022, Rlow: 1.75, Rup: 5.0, stressedExtra: -250 } },
+  near:     { label: '心機能ほぼ正常',           hr: 72, p: { Ees: 2.0, V0lv: 30, stressedExtra: -430 } }
+};
+
+/* ---------- circulation ---------- */
+class Circ {
+  constructor(p) { this.p = p; this.Vb = 0; this.reset(); }
+  reset() {
+    const p = this.p;
+    this.Vlv = 145; this.Vrv = 140;
+    this.Vla = p.V0la + 16 / p.Elamin;
+    this.Vra = p.V0ra + 7 / p.Eramin;
+    this.Va1 = p.V01 + p.C1 * 75; this.Va2 = p.V02 + p.C2 * 75; this.Va3 = p.V03 + p.C3 * 75;
+    this.Vlo = p.V0lo + p.Clo * 75; this.Vup = p.V0up + p.Cup * 75; this.Vcor = p.V0cor + p.Ccor * 65;
+    this.Vsv = p.V0sv + p.Csv * 8 + (p.stressedExtra || 0);
+    this.Vpa = p.V0pa + p.Cpa * 24; this.Vpv = p.V0pv + p.Cpv * 16;
+    this.Qav = 0; this.Q12 = 0; this.Q23 = 0; this.Q3lo = 0; this.Q1up = 0;
+    this.avOpen = false; this.regVol = 0; this.avEvent = 0;
+    this.Qmv = 0; this.Qci = 0;
+    this.pressures({ en: 0, ena: 0, contr: 1 });
+  }
+  totalVolume() {
+    return this.Vlv + this.Vla + this.Va1 + this.Va2 + this.Va3 + this.Vlo + this.Vup + this.Vcor + this.Vsv + this.Vra + this.Vrv + this.Vpa + this.Vpv;
+  }
+  pressures(a) {
+    const p = this.p, en = a.en, ena = a.ena;
+    const dvl = this.Vlv - p.V0lv;
+    this.Plv = en * p.Ees * a.contr * dvl + (1 - en) * p.Alv * (Math.exp(p.Blv * dvl) - 1);
+    const dvr = this.Vrv - p.V0rv;
+    this.Prv = en * p.Eesrv * a.contr * dvr + (1 - en) * p.Arv * (Math.exp(p.Brv * dvr) - 1);
+    this.Pla = (p.Elamin + (p.Elamax - p.Elamin) * ena) * (this.Vla - p.V0la);
+    this.Pra = (p.Eramin + (p.Eramax - p.Eramin) * ena) * (this.Vra - p.V0ra);
+    this.Pa1 = (this.Va1 - p.V01) / p.C1;
+    this.Pa2 = (this.Va2 + this.Vb - p.V02) / p.C2;
+    this.Pa3 = (this.Va3 - p.V03) / p.C3;
+    this.Plo = (this.Vlo - p.V0lo) / p.Clo;
+    this.Pup = (this.Vup - p.V0up) / p.Cup;
+    this.Pcor = (this.Vcor - p.V0cor) / p.Ccor;
+    this.Psv = (this.Vsv - p.V0sv) / p.Csv;
+    this.Ppa = (this.Vpa - p.V0pa) / p.Cpa;
+    this.Ppv = (this.Vpv - p.V0pv) / p.Cpv;
+  }
+  step(dt, a) {
+    const p = this.p;
+    this.pressures(a);
+    // aortic valve: inertial flow, closes after a small regurgitant volume
+    this.avEvent = 0;
+    if (!this.avOpen && this.Plv > this.Pa1) { this.avOpen = true; this.regVol = 0; this.Qav = 0; this.avEvent = 1; }
+    if (this.avOpen) {
+      this.Qav += dt * (this.Plv - this.Pa1 - p.Rav * this.Qav) / p.Lav;
+      if (this.Qav < 0) {
+        this.regVol -= this.Qav * dt;
+        if (this.regVol >= p.Vclose) { this.avOpen = false; this.Qav = 0; this.avEvent = -1; }
+      }
+    }
+    // inertial arterial segments
+    this.Q12 += dt * (this.Pa1 - this.Pa2 - p.R12 * this.Q12) / p.L12;
+    this.Q23 += dt * (this.Pa2 - this.Pa3 - p.R23 * this.Q23) / p.L23;
+    this.Q3lo += dt * (this.Pa3 - this.Plo - p.R3lo * this.Q3lo) / p.L3lo;
+    this.Q1up += dt * (this.Pa1 - this.Pup - p.R1up * this.Q1up) / p.L1up;
+    // resistive / diode flows
+    const Qmv = this.Pla > this.Plv ? (this.Pla - this.Plv) / p.Rmv : 0;
+    const Qtv = this.Pra > this.Prv ? (this.Pra - this.Prv) / p.Rtv : 0;
+    const Qpvv = this.Prv > this.Ppa ? (this.Prv - this.Ppa) / p.Rpvv : 0;
+    const Qlow = (this.Plo - this.Psv) / p.Rlow;
+    const Qupo = (this.Pup - this.Psv) / p.Rup;
+    const Qci = (this.Pa1 - this.Pcor) / p.Rcepi;
+    const Pback = Math.max(this.Pra + p.Pzf, p.kim * this.Plv);
+    const Qco = this.Pcor > Pback ? (this.Pcor - Pback) / p.Rcmic : 0;
+    const Qsr = (this.Psv - this.Pra) / p.Rsvra;
+    const Qpp = (this.Ppa - this.Ppv) / p.Rpulm;
+    const Qpl = (this.Ppv - this.Pla) / p.Rpvla;
+    this.Vlv += dt * (Qmv - this.Qav);
+    this.Vla += dt * (Qpl - Qmv);
+    this.Va1 += dt * (this.Qav - this.Q12 - this.Q1up - Qci);
+    this.Va2 += dt * (this.Q12 - this.Q23);
+    this.Va3 += dt * (this.Q23 - this.Q3lo);
+    this.Vlo += dt * (this.Q3lo - Qlow);
+    this.Vup += dt * (this.Q1up - Qupo);
+    this.Vcor += dt * (Qci - Qco);
+    this.Vsv += dt * (Qupo + Qlow - Qsr);
+    this.Vra += dt * (Qsr + Qco - Qtv);
+    this.Vrv += dt * (Qtv - Qpvv);
+    this.Vpa += dt * (Qpvv - Qpp);
+    this.Vpv += dt * (Qpp - Qpl);
+    this.Qmv = Qmv; this.Qci = Qci; this.Qlow = Qlow; this.Qupo = Qupo;
+  }
+}
+
+/* ---------- balloon + helium shuttle ---------- */
+class Balloon {
+  constructor() {
+    this.size = 40; this.Vb = 0; this.Vcmd = 0; this.L = 0;
+    this.Cc = 0.25;      // console-side gas compliance (mL/mmHg)
+    this.Rg0 = 0.030;    // gas path resistance (mmHg·s/mL)
+    this.restrict = 1;   // multiplier (kink / restriction)
+    this.fit = 1.0;      // fraction of nominal volume that can unfold freely
+    this.km = 12;        // membrane stiffness beyond free volume (mmHg/mL)
+    this.P0 = 6;         // console baseline (mmHg)
+    this.leakRate = 0;   // gas loss (mL/s)
+    this.Pc = this.P0; this.ramp = null;
+  }
+  command(t, to, dur, then) { this.ramp = { t0: t, dur: dur, from: this.Vcmd, to: to, then: then || null }; }
+  step(t, dt, Pa2) {
+    const r = this.ramp;
+    if (r) {
+      const x = (t - r.t0) / r.dur;
+      if (x >= 1) {
+        this.Vcmd = r.to;
+        this.ramp = r.then ? { t0: t, dur: r.then.dur, from: r.to, to: r.then.to, then: null } : null;
+      }
+      else if (x > 0) { const s = 0.5 - 0.5 * Math.cos(Math.PI * x); this.Vcmd = r.from + (r.to - r.from) * s; }
+    }
+    if (this.leakRate > 0) this.L += this.leakRate * dt * (this.Vb > 2 ? 1 : 0.35);
+    let Pc = this.P0 + (this.Vcmd - this.Vb - this.L) / this.Cc;
+    const Vfit = this.fit * this.size;
+    const ex = this.Vb - Vfit;
+    const Pmem = ex > 0 ? this.km * ex * (1 + 0.12 * ex) : 0;
+    const Rg = this.Rg0 * this.restrict;
+    let dV = (Pc - (Pa2 + Pmem)) / Rg * dt;
+    if (this.Vb <= 0 && dV < 0) dV = 0;
+    this.Vb = Math.max(0, this.Vb + dV);
+    this.Pc = this.P0 + (this.Vcmd - this.Vb - this.L) / this.Cc;
+  }
+}
+
+/* ---------- rhythm ---------- */
+class Rhythm {
+  constructor(seed) {
+    this.rng = mulberry32(seed); this.randn = makeRandn(this.rng);
+    this.mode = 'sinus'; this.hr = 80; this.beats = []; this.lastT = 0;
+    this.pvcProb = 0.16;
+    this.afPh = [this.rng() * 6.28, this.rng() * 6.28, this.rng() * 6.28];
+  }
+  meanRR() { return 60 / this.hr; }
+  tsFor(rr) { return 0.8 * Math.sqrt(clamp(rr, 0.36, 1.6) / 0.8); }
+  next() {
+    const rr0 = this.meanRR(), m = this.mode;
+    const last = this.beats.length ? this.beats[this.beats.length - 1] : null;
+    let b;
+    if (m === 'af') {
+      const rr = clamp(rr0 * Math.exp(0.24 * this.randn() - 0.029), 0.32, 2.2);
+      b = { t: this.lastT + rr, type: 'N', hasP: false, contr: 1 };
+    } else if (m === 'pvc') {
+      if (last && last.type === 'N' && !last.postPVC && this.rng() < this.pvcProb) {
+        b = { t: this.lastT + rr0 * 0.58, type: 'V', hasP: false, contr: 0.86 };
+      } else if (last && last.type === 'V') {
+        const prev = this.beats.length > 1 ? this.beats[this.beats.length - 2] : null;
+        const t = (prev ? prev.t : this.lastT - rr0 * 0.58) + 2 * rr0;
+        b = { t: t, type: 'N', hasP: true, contr: 1.12, postPVC: true };
+      } else {
+        b = { t: this.lastT + rr0 * (1 + 0.012 * this.randn()), type: 'N', hasP: true, contr: 1 };
+      }
+    } else if (m === 'vpace') {
+      b = { t: this.lastT + rr0, type: 'P', hasP: false, contr: 0.88, spikeV: true };
+    } else if (m === 'avpace') {
+      b = { t: this.lastT + rr0, type: 'AP', hasP: true, contr: 0.9, spikeA: true, spikeV: true };
+    } else { // sinus
+      b = { t: this.lastT + rr0 * (1 + 0.012 * this.randn()), type: 'N', hasP: true, contr: 1 };
+    }
+    b.rr = b.t - this.lastT;
+    b.Ts = this.tsFor(m === 'af' ? rr0 : rr0);
+    b.tT = DH_A2 * b.Ts - 0.07;     // T-wave peak (s after R)
+    this.beats.push(b); this.lastT = b.t;
+    return b;
+  }
+  ensure(tUntil) {
+    if (this.mode === 'vf') return;
+    let n = 0;
+    while (this.lastT < tUntil && n++ < 200) this.next();
+  }
+  prune(tBefore) {
+    let i = 0;
+    while (i < this.beats.length - 3 && this.beats[i].t < tBefore) i++;
+    if (i > 0) this.beats.splice(0, i);
+  }
+  reschedule(tNow) {
+    // drop future beats (keep one already imminent), continue from the last kept one
+    const keep = [];
+    for (const b of this.beats) if (b.t <= tNow + 0.03) keep.push(b);
+    this.beats = keep;
+    this.lastT = keep.length ? keep[keep.length - 1].t : tNow;
+    if (this.lastT < tNow - 2) this.lastT = tNow - 0.2;
+  }
+  setMode(m, tNow) { this.mode = m; this.reschedule(tNow); }
+  setHR(hr, tNow) { this.hr = hr; this.reschedule(tNow); }
+}
+
+/* ---------- ECG synthesis ---------- */
+function gs(x, s) { return Math.exp(-(x * x) / (2 * s * s)); }
+function tw(x, a, sl, sr) { const s = x < 0 ? sl : sr; return a * Math.exp(-(x * x) / (2 * s * s)); }
+function beatECG(b, d) {
+  let v = 0;
+  if (b.hasP) v += 0.12 * gs(d + 0.15, 0.022);
+  if (b.type === 'N') {
+    v += -0.09 * gs(d + 0.024, 0.006) + 1.15 * gs(d, 0.008) - 0.28 * gs(d - 0.022, 0.007);
+    v += tw(d - b.tT, 0.36, 0.05, 0.034);
+  } else if (b.type === 'V') {
+    v += 1.25 * gs(d - 0.01, 0.024) - 0.55 * gs(d - 0.07, 0.022);
+    v += tw(d - b.tT - 0.02, -0.4, 0.06, 0.05);
+  } else {
+    v += -0.95 * gs(d - 0.025, 0.022) + 0.35 * gs(d - 0.075, 0.02);
+    v += tw(d - b.tT - 0.02, 0.32, 0.06, 0.045);
+  }
+  return v;
+}
+
+/* ---------- per-cycle analysis ---------- */
+// A "cycle" runs from aortic-valve opening of one beat to the opening of the next beat.
+// Re-openings inside the same systole (valve flutter with a mistimed balloon) are merged.
+class Analyzer {
+  constructor() { this.reset(); }
+  reset() {
+    this.cycles = []; this.cur = null; this.carry = null; this.loopTag = 0; this.edpTrack = null; this.edpUntil = 0;
+    this.mvc = null; this.lvGtLa = false; this.newSys = false;
+    this.inSys = false; this.tti = 0; this.dpti = 0; this.dptiTarget = null; this.runMin = 1e9;
+  }
+  update(t, dt, c, a, P, bal, tR) {
+    const gt = c.Plv > c.Pla && a.en > 0.03;
+    if (gt && !this.lvGtLa) {
+      this.loopTag = this.cur && this.cur.assisted ? 1 : 0;
+      this.mvc = { t: t, V: c.Vlv, P: c.Plv, tR: tR };
+      this.newSys = true; this.inSys = true; this.tti = 0;
+      if (this.dptiTarget) { this.dptiTarget.dpti = this.dpti; this.dptiTarget = null; }
+    }
+    this.lvGtLa = gt;
+    if (this.inSys) this.tti += c.Plv * dt;
+    if (this.dptiTarget) this.dpti += (c.Pa1 - c.Plv) * dt;
+    const balOn = bal ? bal.Vb > 0.05 * bal.Vset : false;
+
+    if (c.avEvent === 1 && this.newSys) {
+      this.newSys = false;
+      const prev = this.cur;
+      if (prev) {
+        if (P < this.runMin) { prev.edp = P; prev.tEdp = t; } else { prev.edp = this.runMin; prev.tEdp = this.runMinT; }
+        prev.tNext = t; prev.dur = t - prev.tAVO;
+        prev.VbNext = bal ? bal.Vb : 0;
+        prev.meanP = prev.pInt / prev.dur;
+        if (!bal || bal.Vb < 0.15 * bal.Vset) { this.edpTrack = prev; this.edpUntil = t + 0.06; }
+        this.cycles.push(prev);
+        if (this.cycles.length > 80) this.cycles.shift();
+      }
+      const m = this.mvc || { t: t, V: c.Vlv, P: c.Plv, tR: tR };
+      this.cur = {
+        tR: m.tR, tMVC: m.t, tAVO: t, VAVO: c.Vlv, edv: m.V, lvedp: m.P,
+        sys: -1e9, dn: null, tAVC: null, aug: null, assisted: false,
+        infOn: null, defEnd: null, balOff: !balOn,
+        pInt: 0, cor: 0, tti: 0, dpti: 0, sv: 0, esv: 0,
+        prevAssisted: prev ? prev.assisted : false, reopen: false
+      };
+      this.carry = balOn && prev ? prev : null;
+      this.runMin = 1e9;
+    } else if (c.avEvent === 1 && this.cur && this.cur.tAVC !== null) {
+      this.cur.reopen = true;
+    }
+    if (this.edpTrack && c.avEvent !== 1) {
+      const e = this.edpTrack;
+      if (t > this.edpUntil || P > e.edp + 1.5) this.edpTrack = null;
+      else if (P < e.edp) { e.edp = P; e.tEdp = t; }
+    }
+    const cy = this.cur;
+    if (!cy) return;
+    cy.pInt += P * dt; cy.cor += c.Qci * dt;
+    if (bal) {
+      if (!balOn) {
+        if (this.carry && this.carry.defEnd === null) { this.carry.defEnd = t; }
+        this.carry = null;
+        cy.balOff = true;
+        if (cy.infOn !== null && cy.defEnd === null) cy.defEnd = t;
+      } else if (cy.balOff && cy.infOn === null) {
+        cy.infOn = t; cy.assisted = true;
+      }
+      if (cy.infOn !== null && cy.defEnd === null && (cy.aug === null || P > cy.aug)) cy.aug = P;
+    }
+    if (c.avOpen && cy.tAVC === null && cy.infOn === null && P > cy.sys) cy.sys = P;
+    if (c.avEvent === -1) {
+      if (cy.tAVC === null) { cy.tAVC = t; cy.dn = P; this.dptiTarget = cy; this.dpti = 0; this.runMin = P; this.runMinT = t; }
+      cy.sv = cy.VAVO - c.Vlv; cy.esv = c.Vlv; cy.tti = this.tti; this.inSys = false;
+    }
+    if (cy.tAVC !== null && P < this.runMin) { this.runMin = P; this.runMinT = t; }
+  }
+  recent(win, tNow) {
+    const out = [];
+    for (let i = this.cycles.length - 1; i >= 0; i--) {
+      const c = this.cycles[i];
+      if (tNow - c.tNext > win) break;
+      out.push(c);
+    }
+    return out.reverse();
+  }
+  stats(tNow, win) {
+    const cs = this.recent(win || 8, tNow);
+    if (cs.length < 2) return null;
+    let sv = 0, dur = 0, pI = 0, cor = 0, edp = 0, edv = 0, tti = 0, dpti = 0, esv = 0;
+    for (const c of cs) { sv += c.sv; dur += c.dur; pI += c.pInt; cor += c.cor; edp += c.lvedp; edv += c.edv; esv += c.esv; tti += c.tti; dpti += c.dpti; }
+    const n = cs.length;
+    return {
+      n: n, hr: 60 * n / dur, co: sv / dur * 60 / 1000, sv: sv / n, map: pI / dur, cor: cor / dur * 60,
+      lvedp: edp / n, edv: edv / n, esv: esv / n, ef: sv / edv, tti: tti / dur * 60, dpti: dpti / dur * 60,
+      evr: tti > 0 ? dpti / tti : 0
+    };
+  }
+  // natural (unassisted) R -> aortic valve closure delay
+  dnDelay() {
+    let s = 0, n = 0;
+    for (let i = this.cycles.length - 1; i >= 0 && n < 4; i--) {
+      const c = this.cycles[i];
+      if (c.tAVC !== null && c.tR !== null && c.tR !== undefined) { s += c.tAVC - c.tR; n++; }
+    }
+    return n ? s / n : null;
+  }
+}
+
+/* ---------- display trace ring buffer ---------- */
+const F = { INF: 1, TRIG: 2, ATRIG: 4, AVC: 8, AVO: 16, RDEF: 32, SPIKE: 64, ICMD: 128, DCMD: 256, ASYS: 512 };
+class Trace {
+  constructor(n) {
+    this.n = n; this.i = 0; this.len = 0;
+    this.t = new Float64Array(n); this.ecg = new Float32Array(n); this.pa = new Float32Array(n);
+    this.pb = new Float32Array(n); this.qc = new Float32Array(n); this.ps = new Float32Array(n);
+    this.vb = new Float32Array(n); this.fl = new Uint16Array(n);
+  }
+  push(t, e, pa, pb, qc, ps, vb, fl) {
+    const i = this.i;
+    this.t[i] = t; this.ecg[i] = e; this.pa[i] = pa; this.pb[i] = pb; this.qc[i] = qc; this.ps[i] = ps; this.vb[i] = vb; this.fl[i] = fl;
+    this.i = (i + 1) % this.n; if (this.len < this.n) this.len++;
+  }
+  // iterate samples from time t0 (oldest first)
+  indexFrom(t0) {
+    // returns array index of the first sample with t >= t0
+    let k = this.len, idx = (this.i - 1 + this.n) % this.n;
+    let found = -1;
+    while (k-- > 0) { if (this.t[idx] < t0) break; found = idx; idx = (idx - 1 + this.n) % this.n; }
+    return found;
+  }
+}
+
+/* ---------- the simulator ---------- */
+const INF_LEAD = 0.017;
+const DEF_LEAD = { ecg: 0.014, pace: -0.004, pressure: 0.070 };
+
+class Sim {
+  constructor(o) {
+    o = o || {};
+    const seed = o.seed || 7;
+    this.rng = mulberry32(seed * 7919 + 13); this.randn = makeRandn(this.rng);
+    this.t = 0;
+    this.p = defaultParams();
+    this.rhythm = new Rhythm(seed * 31 + 101);
+    this.circ = new Circ(this.p); this.shadow = new Circ(this.p);
+    this.bal = new Balloon();
+    this.set = {
+      pumping: true, ratio: 2, trigger: 'ecg', timing: 'auto', afMode: false, rSafety: true,
+      infOffset: 0, defOffset: 0, aug: 1.0, size: 40, internalRate: 80
+    };
+    this.fx = { leadOff: false, ecgGain: 1, cautery: false, damping: false, noise: 0.012 };
+    this.cs = {
+      lastTrig: null, avgRR: null, count: 0, infAt: null, defAt: null, cmd: 'def',
+      dnEst: { ecg: 0.33, pace: 0.36, pressure: 0.25 }, platEst: 100,
+      lastPP: 40, lastInt: 0, alarms: {}, stopped: false, standbySince: null, rrHist: [], rrGood: [], rrOdd: [], detEst: 0.04, lastAVO: null, restrictN: 0, hiTime: 0,
+      infTime: null, defTime: null, defReason: '', assisted: false, lastDef: ''
+    };
+    this.am = new Analyzer(); this.as = new Analyzer();
+    this.trace = new Trace(Math.ceil(45 / SDT));
+    this.pv = { n: 1100, i: 0, len: 0, V: new Float32Array(1100), P: new Float32Array(1100), tag: new Uint8Array(1100), sV: new Float32Array(1100), sP: new Float32Array(1100) };
+    this.pvSkip = 0;
+    this.sAcc = 0; this.flagAcc = 0;
+    this.pm = { y: 85, v: 0 };
+    this.pt = { min: 1e9, armed: true, hist: [], pDef: 0 };
+    this.cautery = { on: false, until: 0, next: 1 };
+    this.events = []; this.heTank = 4.3;
+    this.patientKey = 'standard';
+    this.applyPatient(o.patient || 'standard', true);
+  }
+
+  /* ----- configuration ----- */
+  applyPatient(key, reset) {
+    const P = PATIENTS[key]; if (!P) return;
+    const prevExtra = this.p.stressedExtra || 0;
+    Object.assign(this.p, defaultParams(), P.p);
+    this.patientKey = key;
+    if (reset) { this.circ.reset(); this.shadow.reset(); }
+    else {
+      const d = (this.p.stressedExtra || 0) - prevExtra;
+      this.circ.Vsv += d; this.shadow.Vsv += d;
+    }
+    this.setHR(P.hr);
+  }
+  setHR(hr) { this.rhythm.setHR(clamp(hr, 30, 180), this.t); }
+  setRhythm(m) { this.rhythm.setMode(m, this.t); }
+  setParam(k, v) { this.p[k] = v; }
+  setBalloonSize(v) { this.set.size = v; this.bal.size = v; }
+
+  /* ----- activation from rhythm ----- */
+  activation(t) {
+    const R = this.rhythm;
+    if (R.mode === 'vf') return { en: 0, ena: 0, contr: 1 };
+    let en = 0, contr = 1, ena = 0;
+    const bs = R.beats;
+    for (let i = bs.length - 1; i >= 0; i--) {
+      const b = bs[i], d = t - b.t;
+      if (d > 0.9) break;
+      if (b.hasP) { const aa = atrAct(d + 0.14); if (aa > ena) ena = aa; }
+      if (d > 0) { const e = dhill(d, b.Ts); if (e > en) { en = e; contr = b.contr; } }
+    }
+    return { en: en, ena: ena, contr: contr };
+  }
+
+  ecgAt(t) {
+    const R = this.rhythm;
+    let v = 0;
+    if (R.mode === 'vf') {
+      const ph = 2 * Math.PI * 4.7 * t + 0.9 * Math.sin(2 * Math.PI * 0.31 * t);
+      v = 0.55 * Math.sin(ph) * (0.65 + 0.35 * Math.sin(2 * Math.PI * 0.23 * t)) + 0.18 * Math.sin(2 * Math.PI * 7.3 * t + 1.3);
+    } else {
+      const bs = R.beats;
+      for (let i = bs.length - 1; i >= 0; i--) {
+        const b = bs[i], d = t - b.t;
+        if (d > 0.9) break;
+        if (d < -0.3) continue;
+        v += beatECG(b, d);
+      }
+      if (R.mode === 'af') v += 0.045 * Math.sin(2 * Math.PI * 5.6 * t + R.afPh[0]) + 0.03 * Math.sin(2 * Math.PI * 7.1 * t + R.afPh[1]) + 0.025 * Math.sin(2 * Math.PI * 4.3 * t + R.afPh[2]);
+    }
+    v *= this.fx.ecgGain;
+    v += 0.02 * Math.sin(2 * Math.PI * 0.27 * t) + this.fx.noise * this.randn();
+    return v;
+  }
+
+  /* ----- IABP console ----- */
+  vSet() { return this.set.size * this.set.aug; }
+  inflate(t) {
+    const b = this.bal;
+    const vhi = this.vSet() + b.Cc * (clamp(this.cs.platEst, 40, 170) - b.P0) + 0.5;
+    b.command(t, vhi, 0.046);
+    this.cs.cmd = 'inf'; this.cs.infTime = t; this.cs.hiTime = 0; this.flagAcc |= F.ICMD;
+  }
+  deflate(t, reason) {
+    const b = this.bal;
+    if (this.cs.cmd === 'inf' && t - this.cs.infTime > 0.12) {
+      const vs = this.vSet();
+      const restricted = (b.Vb < 0.7 * vs && b.Pc - this.circ.Pa2 > 30) || (b.Pc - this.circ.Pa2 > 55) || this.cs.hiTime > 0.03;
+      this.cs.restrictN = restricted ? this.cs.restrictN + 1 : 0;
+      if (this.cs.restrictN >= 2) this.raise('restrict', 'カテーテル要点検（バルーン圧が高い：屈曲・拡張制限）', true);
+    }
+    // remember the plateau for adaptive shuttle volume
+    if (this.cs.cmd === 'inf' && t - this.cs.infTime > 0.08) {
+      this.cs.platEst = 0.6 * this.cs.platEst + 0.4 * clamp(b.Pc, 30, 200);
+    }
+    b.command(t, -12, 0.032, { to: 0, dur: 0.11 });
+    this.cs.cmd = 'def'; this.cs.defTime = t; this.cs.defReason = reason || 'timed';
+    this.flagAcc |= F.DCMD; if (reason === 'R') this.flagAcc |= F.RDEF;
+  }
+  pumpingActive() { return this.set.pumping && !this.cs.stopped; }
+
+  onTrigger(t) {
+    const cs = this.cs, s = this.set;
+    if (cs.lastTrig !== null) {
+      const rr = t - cs.lastTrig;
+      cs.rrHist.push({ t: t, rr: rr }); if (cs.rrHist.length > 8) cs.rrHist.shift();
+      if (rr > 0.25 && rr < 2.5) {
+        const med = cs.rrGood.length ? median(cs.rrGood) : null;
+        if (med === null || (rr > 0.6 * med && rr < 1.6 * med)) {
+          cs.rrGood.push(rr); if (cs.rrGood.length > 5) cs.rrGood.shift(); cs.rrOdd = [];
+        } else {
+          // an interval far from the recent ones (missed or extra beat) is ignored,
+          // unless several in a row agree: then the rhythm really changed
+          cs.rrOdd.push(rr);
+          if (cs.rrOdd.length >= 3) { const m2 = median(cs.rrOdd); if (Math.max.apply(null, cs.rrOdd) < 1.3 * m2 && Math.min.apply(null, cs.rrOdd) > 0.7 * m2) { cs.rrGood = cs.rrOdd.slice(); cs.rrOdd = []; } else cs.rrOdd.shift(); }
+        }
+        if (cs.rrGood.length) cs.avgRR = median(cs.rrGood);
+      }
+    }
+    cs.lastTrig = t; cs.count++;
+    this.flagAcc |= F.TRIG;
+    if (s.trigger === 'pressure' && s.timing === 'auto' && cs.lastAVO !== null && t - cs.lastAVO < 0.15) cs.detEst = 0.75 * cs.detEst + 0.25 * (t - cs.lastAVO);
+    if (cs.cmd === 'inf' && (s.rSafety || s.afMode || s.trigger === 'pressure' || s.trigger === 'internal')) this.deflate(t, 'R');
+    cs.infAt = null;
+    if (!this.pumpingActive()) { cs.defAt = null; return; }
+    const assisted = (cs.count % s.ratio) === 0;
+    cs.assisted = assisted;
+    if (!assisted) { if (cs.cmd !== 'inf') cs.defAt = null; return; }
+    this.flagAcc |= F.ATRIG;
+    const kind = s.trigger;
+    if (kind === 'internal') {
+      const cyc = 60 / s.internalRate;
+      cs.infAt = t + 0.01; cs.defAt = t + Math.min(0.45 * cyc, 0.42);
+      return;
+    }
+    const avg = cs.avgRR || this.rhythm.meanRR();
+    cs.infAt = t + cs.dnEst[kind] - INF_LEAD + s.infOffset;
+    const lead = kind === 'pressure' ? cs.detEst + 0.085 : DEF_LEAD[kind];
+    if (s.afMode && kind !== 'pressure') cs.defAt = Infinity;
+    else cs.defAt = t + avg - lead + s.defOffset;
+    if (cs.defAt - cs.infAt < 0.06) { cs.infAt = null; cs.defAt = null; }
+  }
+
+  detectTriggers(t, tPrev) {
+    const s = this.set, R = this.rhythm;
+    if (s.trigger === 'internal') {
+      const cyc = 60 / s.internalRate;
+      if (t - this.cs.lastInt >= cyc) { this.cs.lastInt = t; this.onTrigger(t); }
+      return;
+    }
+    if (s.trigger === 'ecg') {
+      const ok = !this.fx.leadOff && this.fx.ecgGain >= 0.35 && R.mode !== 'vf';
+      if (ok) {
+        for (let i = R.beats.length - 1; i >= 0; i--) {
+          const b = R.beats[i]; const td = b.t + 0.008;
+          if (td <= tPrev - 0.01) break;
+          if (td > tPrev && td <= t) this.onTrigger(t);
+        }
+      }
+      if (this.fx.cautery && this.cautery.on && !this.fx.leadOff) {
+        if (this.rng() < 7 * DT) this.onTrigger(t);
+      }
+      return;
+    }
+    if (s.trigger === 'pace') {
+      for (let i = R.beats.length - 1; i >= 0; i--) {
+        const b = R.beats[i];
+        if (!b.spikeV) continue;
+        const ts = b.t - 0.03;
+        if (ts <= tPrev - 0.01) break;
+        if (ts > tPrev && ts <= t) this.onTrigger(t);
+      }
+    }
+    // pressure trigger is handled on the sampled pressure
+  }
+
+  pressureTrigger(t, P) {
+    const pt = this.pt, cs = this.cs;
+    pt.hist.push(P); if (pt.hist.length > 4) pt.hist.shift();
+    if (P < pt.min) pt.min = P;
+    const slope = pt.hist.length >= 3 ? (pt.hist[pt.hist.length - 1] - pt.hist[0]) / (SDT * (pt.hist.length - 1)) : 0;
+    // blank only the balloon's own pressure events: the inflation upstroke and the deflation drop.
+    // A heartbeat that arrives while the balloon is still inflated is still detected (and deflates it).
+    const sinceDef = cs.defTime !== null ? t - cs.defTime : 9;
+    if (cs.cmd === 'inf') {
+      if (pt.track) { cs.lastPP = clamp(0.6 * cs.lastPP + 0.4 * (pt.peak - pt.min0), 15, 120); pt.track = false; }
+      pt.pDef = P;
+      const sinceInf = t - cs.infTime;
+      if (sinceInf < 0.15) { pt.min = P; pt.hist.length = 0; return; }
+      // a heartbeat while the balloon is still inflated (short RR in AF, a PVC): the pressure climbs well
+      // above the slowly falling plateau. Detect it and deflate at once.
+      const sinceT = cs.lastTrig === null ? 9 : t - cs.lastTrig;
+      if (sinceT > 0.25 && P - pt.min > Math.max(8, 0.25 * cs.lastPP) && slope > 200) {
+        this.onTrigger(t);
+        pt.peak = P; pt.min0 = pt.min; pt.min = 1e9; pt.track = true; pt.trigT = t;
+      }
+      return;
+    }
+    if (sinceDef < 0.03) { pt.min = Math.min(pt.min, P); pt.hist.length = 0; return; }
+    const since = cs.lastTrig === null ? 9 : t - cs.lastTrig;
+    const rrE = cs.avgRR || 0.6;
+    const refr = Math.min(0.85 * rrE, Math.max(0.25, 0.6 * rrE, cs.dnEst.pressure + 0.09));
+    const rise = P - pt.min;
+    let ok;
+    if (sinceDef < 0.2) {
+      // right after deflation the pressure rebounds from the dip by itself. Count it as a heartbeat
+      // only if the rise is close to a real pulse, or it climbs back above the pressure held by the balloon
+      ok = rise > Math.max(14, 0.55 * cs.lastPP) || (rise > 10 && P > pt.pDef - 3);
+    } else {
+      // a systolic upstroke starts near end-diastolic pressure; the rise after the dicrotic notch does not
+      ok = rise > clamp(0.3 * cs.lastPP, 7, 20);
+    }
+    if (since > refr && ok && slope > 150) {
+      this.onTrigger(t);
+      pt.peak = P; pt.min0 = pt.min; pt.min = 1e9; pt.track = true; pt.trigT = t;
+    }
+    if (pt.track) {
+      if (P > pt.peak) pt.peak = P;
+      if (t - pt.trigT > 0.18) { cs.lastPP = clamp(0.6 * cs.lastPP + 0.4 * (pt.peak - pt.min0), 15, 120); pt.track = false; }
+    }
+  }
+
+  /* ----- alarms ----- */
+  raise(code, msg, stop) {
+    if (this.alarmsOff) return;
+    if (!this.cs.alarms[code]) {
+      this.cs.alarms[code] = { msg: msg, t: this.t, stop: !!stop };
+      this.events.push({ t: this.t, type: 'alarm', code: code, msg: msg });
+      if (stop) { this.cs.stopped = true; if (this.cs.cmd === 'inf') this.deflate(this.t, 'alarm'); this.cs.infAt = null; this.cs.defAt = null; }
+    }
+  }
+  clearAlarm(code) { delete this.cs.alarms[code]; }
+  resume() {
+    // operator restarts pumping after an alarm
+    this.cs.stopped = false; this.cs.alarms = {};
+    this.set.pumping = true; this.cs.resumeT = this.t; this.cs.restrictN = 0;
+  }
+  refill() { this.bal.L = 0; this.clearAlarm('leak'); this.heTank = Math.max(0.5, (this.heTank || 4.3) - 0.1); }
+  checkAlarms(t) {
+    const cs = this.cs, b = this.bal;
+    // trigger loss
+    if (this.set.pumping && this.set.trigger !== 'internal') {
+      const avg = cs.avgRR || this.rhythm.meanRR();
+      const ref = Math.max(cs.lastTrig === null ? 0 : cs.lastTrig, cs.resumeT || 0);
+      const gap = t - ref;
+      if (gap > Math.max(2.5 * avg, 2.0) && t > 2) this.raise('trigger', 'トリガー不良（トリガーを検出できません）', true);
+    }
+    // irregular / noisy triggering
+    if (this.set.pumping && this.set.trigger === 'ecg') {
+      let short = 0;
+      for (const h of cs.rrHist) if (t - h.t < 3 && h.rr < 0.3) short++;
+      if (short >= 3) this.raise('noise', '心電図ノイズ（誤トリガーの可能性）', false);
+      else if (cs.alarms.noise && t - cs.alarms.noise.t > 3) this.clearAlarm('noise');
+    }
+    // gas loss
+    if (b.L > 3.5 && this.set.pumping) this.raise('leak', 'ガスリーク（ヘリウム回路の漏れ）', true);
+  }
+
+  /* ----- main stepping ----- */
+  advance(T) {
+    const n = Math.max(1, Math.round(T / DT));
+    for (let k = 0; k < n; k++) this.step1();
+  }
+  step1() {
+    const tPrev = this.t;
+    const t = (this.t += DT);
+    const R = this.rhythm, cs = this.cs, s = this.set;
+    R.ensure(t + 1.2);
+    if ((k_prune_counter++ & 4095) === 0) R.prune(t - 5);
+
+    // electrocautery bursts
+    if (this.fx.cautery) {
+      const c = this.cautery;
+      if (t >= c.next) { c.on = !c.on; c.next = t + (c.on ? 0.8 + 1.6 * this.rng() : 0.6 + 1.6 * this.rng()); }
+    } else this.cautery.on = false;
+
+    if (s.trigger !== 'pressure') this.detectTriggers(t, tPrev);
+
+    // scheduled balloon commands
+    if (cs.cmd !== 'inf' && cs.infAt !== null && t >= cs.infAt) {
+      cs.infAt = null;
+      if (this.pumpingActive()) this.inflate(t);
+    }
+    if (cs.cmd === 'inf' && cs.defAt !== null && t >= cs.defAt) { cs.defAt = null; this.deflate(t, 'timed'); }
+    if (!this.pumpingActive() && cs.cmd === 'inf') this.deflate(t, 'stop');
+    if (!this.pumpingActive()) { if (cs.standbySince === null) cs.standbySince = t; } else cs.standbySince = null;
+
+    const a = this.activation(t);
+    this.bal.step(t, DT, this.circ.Pa2);
+    if (cs.cmd === 'inf' && this.bal.Pc - this.circ.Pa2 > 70) cs.hiTime += DT;
+    this.circ.Vb = this.bal.Vb;
+    this.circ.step(DT, a);
+    this.shadow.step(DT, a);
+
+    // measured (IAB tip) pressure — optional damping of the fluid line
+    let Pm = this.circ.Pa1;
+    if (this.fx.damping) {
+      const wn = 2 * Math.PI * 5.0, z = 1.0, pm = this.pm;
+      const acc = wn * wn * (Pm - pm.y) - 2 * z * wn * pm.v;
+      pm.v += acc * DT; pm.y += pm.v * DT; Pm = pm.y;
+    } else { this.pm.y = Pm; this.pm.v = 0; }
+    this.Pm = Pm;
+
+    // auto timing: learn dicrotic notch position from beats without premature inflation
+    const c = this.circ;
+    if (c.avEvent === -1) {
+      this.flagAcc |= F.AVC;
+      if (s.timing === 'auto' && cs.lastTrig !== null) {
+        const d = t - cs.lastTrig;
+        const preInf = cs.cmd === 'inf' && this.bal.Vb > 0.05 * this.vSet();
+        if (!preInf && d > 0.08 && d < 0.7) {
+          const k = s.trigger === 'pressure' ? 'pressure' : (s.trigger === 'pace' ? 'pace' : 'ecg');
+          cs.dnEst[k] = 0.75 * cs.dnEst[k] + 0.25 * (d + 0.004 * this.randn());
+        }
+      }
+    }
+    if (c.avEvent === 1) { this.flagAcc |= F.AVO; cs.lastAVO = t; }
+
+    let tR = null;
+    for (let i = R.beats.length - 1; i >= 0; i--) { if (R.beats[i].t <= t) { tR = R.beats[i].t; break; } }
+    const balInfo = { Vb: this.bal.Vb, Vset: this.vSet(), cmdInf: cs.cmd === 'inf' };
+    this.am.update(t, DT, c, a, Pm, balInfo, tR);
+    this.as.update(t, DT, this.shadow, a, this.shadow.Pa1, null, tR);
+
+    // display sampling
+    this.sAcc += DT;
+    if (this.sAcc >= SDT - 1e-9) {
+      this.sAcc -= SDT;
+      if (s.trigger === 'pressure') this.pressureTrigger(t, Pm);
+      let e = this.fx.leadOff ? NaN : this.ecgAt(t);
+      if (!this.fx.leadOff && this.fx.cautery && this.cautery.on) e += 1.3 * (this.rng() - 0.5) * 2 + 0.5 * Math.sin(2 * Math.PI * 47 * t);
+      // pacing spikes
+      for (let i = R.beats.length - 1; i >= 0; i--) {
+        const b = R.beats[i];
+        if (b.t + 0.2 < t - SDT) break;
+        if (b.spikeV) { const ts = b.t - 0.03; if (ts > t - SDT && ts <= t) { if (!this.fx.leadOff) e = 1.9; this.flagAcc |= F.SPIKE; } }
+        if (b.spikeA) { const ts = b.t - 0.18; if (ts > t - SDT && ts <= t) { if (!this.fx.leadOff) e = 1.6; this.flagAcc |= F.SPIKE; } }
+      }
+      let fl = this.flagAcc; this.flagAcc = 0;
+      if (cs.cmd === 'inf') fl |= F.INF;
+      this.trace.push(t, e, Pm, this.bal.Pc, c.Qci * 60, this.shadow.Pa1, this.bal.Vb, fl);
+      if ((this.pvSkip++ & 1) === 0) {
+        const pv = this.pv, j = pv.i;
+        pv.V[j] = c.Vlv; pv.P[j] = c.Plv; pv.tag[j] = this.am.loopTag; pv.sV[j] = this.shadow.Vlv; pv.sP[j] = this.shadow.Plv;
+        pv.i = (j + 1) % pv.n; if (pv.len < pv.n) pv.len++;
+      }
+      this.checkAlarms(t);
+    }
+  }
+
+  /* ----- numerics for the monitor ----- */
+  monitorValues() {
+    const cy = this.am.cycles, n = cy.length;
+    const st = this.am.stats(this.t, 6);
+    const out = { hr: null, sys: null, dia: null, map: null, aug: null };
+    if (this.rhythm.mode === 'vf') return out;
+    if (st && this.t - cy[n - 1].tNext < 3) { out.hr = st.hr; out.map = st.map; }
+    if (n >= 2 && this.t - cy[n - 1].tNext < 3) {
+      const a = cy[n - 1], b = cy[n - 2];
+      out.sys = Math.max(a.sys, b.sys); out.dia = Math.min(a.edp, b.edp);
+      const augs = [a.aug, b.aug].filter(v => v !== null);
+      out.aug = augs.length ? Math.max.apply(null, augs) : null;
+    }
+    return out;
+  }
+  extract(t0, t1) {
+    const tr = this.trace; let idx = tr.indexFrom(t0);
+    const o = { t: [], ecg: [], pa: [], pb: [], qc: [], ps: [], vb: [], fl: [] };
+    const last = (tr.i - 1 + tr.n) % tr.n;
+    while (idx !== -1) {
+      if (tr.t[idx] > t1) break;
+      o.t.push(tr.t[idx]); o.ecg.push(tr.ecg[idx]); o.pa.push(tr.pa[idx]); o.pb.push(tr.pb[idx]);
+      o.qc.push(tr.qc[idx]); o.ps.push(tr.ps[idx]); o.vb.push(tr.vb[idx]); o.fl.push(tr.fl[idx]);
+      if (idx === last) break;
+      idx = (idx + 1) % tr.n;
+    }
+    return o;
+  }
+
+  /* ----- evaluation ----- */
+  stats() { return { main: this.am.stats(this.t, 8), shadow: this.as.stats(this.t, 8) }; }
+
+  // timing assessment from the most recent assisted / unassisted pair
+  evalTiming() {
+    const cy = this.am.cycles;
+    const dnD = this.as.dnDelay();
+    for (let i = cy.length - 2; i >= 1; i--) {
+      const A = cy[i], B = cy[i + 1];
+      if (A.assisted && !A.prevAssisted && !B.assisted) {
+        const out = {
+          PSP: A.sys, DN: A.dn, PDP: A.aug, BAEDP: A.edp, APSP: B.sys, PAEDP: B.edp,
+          tA: A.tAVO, tB: B.tAVO, tEnd: B.tNext
+        };
+        out.dnT = (dnD !== null && A.tR !== null) ? A.tR + dnD : A.tAVC;
+        out.infDelta = A.infOn !== null && out.dnT !== null ? A.infOn - out.dnT : null;
+        out.vbAtAVO = A.VbNext / Math.max(1, this.vSet());
+        out.defGap = A.defEnd !== null ? A.tNext - A.defEnd : null;
+        out.troughLead = A.tEdp !== undefined ? A.tNext - A.tEdp : null;
+        out.tAVC_A = A.tAVC; out.tAVC_B = B.tAVC; out.infOn = A.infOn; out.defEnd = A.defEnd; out.tR_A = A.tR;
+        out.judge = judgeTiming(out);
+        return out;
+      }
+    }
+    return null;
+  }
+}
+let k_prune_counter = 0;
+
+function judgeTiming(o) {
+  let inf = 'ok', def = 'ok';
+  if (o.infDelta === null) inf = 'none';
+  else if (o.infDelta < -0.02) inf = 'early';
+  else if (o.infDelta > 0.045) inf = 'late';
+  if (o.vbAtAVO > 0.12) def = 'late';
+  else if (o.defGap !== null && o.defGap > 0.085) def = 'early';
+  return { inf: inf, def: def };
+}
+
+const api = { mulberry32, Sim, Circ, Balloon, Rhythm, Analyzer, Trace, PATIENTS, F, DT, SDT, judgeTiming, dhill, defaultParams };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else G.IABPCore = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function () {
+'use strict';
+const C = window.IABPCore;
+const { Sim, F } = C;
+
+/* ================= helpers ================= */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const isNum = v => v !== null && v !== undefined && isFinite(v);
+const r0 = v => isNum(v) ? String(Math.round(v)) : '--';
+const r1 = v => isNum(v) ? v.toFixed(1) : '--';
+const r2 = v => isNum(v) ? v.toFixed(2) : '--';
+const sgn = (v, d) => !isNum(v) ? '--' : (v > 0.0001 ? '+' : v < -0.0001 ? '−' : '±') + Math.abs(v).toFixed(d || 0);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const MON = {
+  bg: '#070b0e', grid: 'rgba(125,150,165,0.12)', gridStrong: 'rgba(125,150,165,0.26)', sep: 'rgba(125,150,165,0.18)',
+  ink: '#c9d6dd', dim: '#7d909a', ecg: '#45e08f', abp: '#ff6b6b', bal: '#6cc7ff', cor: '#ffcc4d',
+  abpDim: 'rgba(255,107,107,0.75)', balDim: 'rgba(108,199,255,0.8)',
+  shadow: 'rgba(176,196,206,0.62)', inf: 'rgba(255,214,102,0.15)', trigA: '#ffcc4d', trig: '#61798a', ann: '#ffffff', annBg: 'rgba(7,11,14,0.82)'
+};
+const MONO = '"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace';
+const UIF = '"BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", sans-serif';
+const TRIG_LABEL = { ecg: '心電図', pressure: '動脈圧', pace: 'ペーシング', internal: '内部' };
+
+function segSet(name, value, root) {
+  $$('[data-seg="' + name + '"] button', root).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(value))));
+}
+function segBind(name, fn, root) {
+  $$('[data-seg="' + name + '"] button', root).forEach(b => b.addEventListener('click', () => fn(b.dataset.v)));
+}
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function fitCanvas(cv, box) {
+  const r = box.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(40, r.width), h = Math.max(40, r.height);
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  return { w: w, h: h, dpr: dpr };
+}
+
+/* ================= alarm sound (only after the viewer switches it on) ================= */
+const sound = {
+  on: false, ctx: null,
+  enable(v) {
+    this.on = v;
+    if (v && !this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; } }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+  },
+  play(high) {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, t0 = c.currentTime + 0.02, n = high ? 3 : 2, f = high ? 960 : 700;
+    for (let i = 0; i < n; i++) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'square'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + i * 0.22);
+      g.gain.exponentialRampToValueAtTime(0.05, t0 + i * 0.22 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.22 + 0.15);
+      o.connect(g).connect(c.destination); o.start(t0 + i * 0.22); o.stop(t0 + i * 0.22 + 0.17);
+    }
+  }
+};
+
+/* ================= live monitor (console-style layout) ================= */
+const HEART_SVG = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.2 10.6 19.9C5.4 15.2 2 12.1 2 8.3 2 5.2 4.4 2.8 7.5 2.8c1.7 0 3.4.8 4.5 2.1 1.1-1.3 2.8-2.1 4.5-2.1 3.1 0 5.5 2.4 5.5 5.5 0 3.8-3.4 6.9-8.6 11.6L12 21.2z"/></svg>';
+class Monitor {
+  constructor(host, opts) {
+    this.opts = Object.assign({ buttons: true, pause: null, onResume: null, onRefill: null, onTiming: null }, opts || {});
+    host.classList.add('monitor');
+    const dis = this.opts.onTiming ? '' : ' disabled';
+    host.innerHTML =
+      '<div class="mon-top">' +
+        '<div class="mon-cv"><canvas aria-label="心電図、動脈圧、バルーン圧の波形"></canvas></div>' +
+        '<div class="mon-side">' +
+          '<div class="ms-clock"></div>' +
+          '<div class="ms hr"><span class="heart">' + HEART_SVG + '</span><span class="v">--</span></div>' +
+          '<div class="ms p"><span class="l">収縮期</span><span class="v" data-k="sys">--</span></div>' +
+          '<div class="ms p"><span class="l">AUG</span><span class="v" data-k="aug">--</span></div>' +
+          '<div class="ms p"><span class="l">拡張末期</span><span class="v" data-k="dia">--</span></div>' +
+          '<div class="ms p"><span class="l">平均</span><span class="v" data-k="map">--</span></div>' +
+          '<div class="ms-mode"><span class="l">タイミング <b class="tmode">自動</b></span><span class="trig">心電図</span><span class="l c">トリガー</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mon-bot">' +
+        '<div class="mb-timing">' +
+          '<div class="tm-rows">' +
+            '<label class="tm inf"><span class="tl">拡張</span><input type="range" min="-200" max="200" step="5" value="0" aria-label="拡張のタイミング"' + dis + '><span class="tv">±0</span></label>' +
+            '<label class="tm def"><span class="tl">収縮</span><input type="range" min="-260" max="160" step="5" value="0" aria-label="収縮のタイミング"' + dis + '><span class="tv">±0</span></label>' +
+          '</div>' +
+          '<div class="mb-status" role="status"><span class="st-msg">駆動中</span><span class="st-sub"></span><span class="acts"></span>' +
+            (this.opts.pause ? '<button type="button" class="st-pause" data-act="pause">一時停止</button>' : '') + '</div>' +
+        '</div>' +
+        '<div class="mb-box ratio"><span class="bl">アシスト比</span><span class="bv">1:1</span></div>' +
+        '<div class="mb-box vol"><span class="bl">ボリューム</span><div class="vbar"><i></i></div><span class="bs">40 mL</span></div>' +
+        '<div class="mb-box he"><span class="bl">ヘリウム (MPa)</span><span class="bs he-v">4.3</span><div class="tank"><i></i></div></div>' +
+        '<div class="mb-box batt"><span class="bl">バッテリー (V)</span><span class="bt"><span class="bk">INT</span>27.3</span><span class="bt"><span class="bk">EXT</span>27.3</span></div>' +
+      '</div>';
+    this.host = host;
+    this.cv = $('canvas', host); this.ctx = this.cv.getContext('2d'); this.box = $('.mon-cv', host);
+    this.el = {
+      clock: $('.ms-clock', host), heart: $('.ms.hr .heart', host), hr: $('.ms.hr .v', host),
+      sys: $('[data-k="sys"]', host), aug: $('[data-k="aug"]', host), dia: $('[data-k="dia"]', host), map: $('[data-k="map"]', host),
+      tmode: $('.tmode', host), trig: $('.trig', host),
+      inf: $('.tm.inf input', host), def: $('.tm.def input', host), infV: $('.tm.inf .tv', host), defV: $('.tm.def .tv', host),
+      status: $('.mb-status', host), msg: $('.st-msg', host), sub: $('.st-sub', host), acts: $('.mb-status .acts', host), pause: $('.st-pause', host),
+      ratio: $('.ratio .bv', host), volFill: $('.vbar i', host), vol: $('.vol .bs', host), he: $('.he-v', host), tank: $('.tank i', host)
+    };
+    this.sim = null; this.sweep = 25; this.showShadow = true; this.showCor = false; this.paused = false;
+    this.range = 160; this.rangeCheck = 0; this.alarmKey = ''; this.beat = false;
+    this.size = { w: 300, h: 300, dpr: 1 };
+    const ro = new ResizeObserver(() => { this.size = fitCanvas(this.cv, this.box); this.draw(); });
+    ro.observe(this.box);
+    this.size = fitCanvas(this.cv, this.box);
+    this.el.status.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.act === 'pause') { if (this.opts.pause) this.opts.pause(); return; }
+      if (b.dataset.act === 'resume' && this.opts.onResume) this.opts.onResume();
+      if (b.dataset.act === 'refill' && this.opts.onRefill) this.opts.onRefill();
+      this.alarmKey = '';
+      this.updateText();
+    });
+    if (this.opts.onTiming) {
+      this.el.inf.addEventListener('input', e => this.opts.onTiming('inf', +e.target.value));
+      this.el.def.addEventListener('input', e => this.opts.onTiming('def', +e.target.value));
+    }
+  }
+  setSim(s) { this.sim = s; this.alarmKey = ''; this.updateText(); this.draw(); }
+  layout() {
+    const H = this.size.h;
+    const ecgH = H * (this.showCor ? 0.24 : 0.29), mkH = Math.max(14, H * 0.07);
+    const L = { ecg: { y0: 0, y1: ecgH }, mk: { y0: ecgH, y1: ecgH + mkH } };
+    let y = ecgH + mkH;
+    if (this.showCor) { L.cor = { y0: y, y1: y + H * 0.17 }; y += H * 0.17; }
+    L.p = { y0: y, y1: H };
+    return L;
+  }
+  ymap(r, lo, hi, padTop, padBot) {
+    const top = r.y0 + (padTop === undefined ? 16 : padTop), bot = r.y1 - (padBot === undefined ? 6 : padBot);
+    return v => bot - (clamp(v, lo - (hi - lo) * 0.04, hi + (hi - lo) * 0.02) - lo) / (hi - lo) * (bot - top);
+  }
+  draw() {
+    const s = this.sim; if (!s) return;
+    const { w: W, h: H, dpr } = this.size, c = this.ctx;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.fillStyle = MON.bg; c.fillRect(0, 0, W, H);
+    const tr = s.trace;
+    const pxs = this.sweep * 3.78, Tsw = W / pxs, gap = Math.max(0.05, Tsw * 0.022);
+    const i0 = tr.indexFrom(s.t - Tsw + gap);
+    const L = this.layout();
+    if (s.t - this.rangeCheck > 1 || s.t < this.rangeCheck) {
+      this.rangeCheck = s.t;
+      let mx = 0;
+      if (i0 >= 0) { let idx = i0; let k = ((tr.i - 1 - i0 + tr.n) % tr.n) + 1; while (k-- > 0) { if (tr.pa[idx] > mx) mx = tr.pa[idx]; idx = (idx + 1) % tr.n; } }
+      this.range = mx <= 112 ? 120 : mx <= 152 ? 160 : 200;
+    }
+    const yE = this.ymap(L.ecg, -0.8, 1.6, 18, 4);
+    const yA = this.ymap(L.p, 0, this.range, 18, 8);
+    const yB = this.ymap(L.p, -50, 300, 18, 8);
+    const yC = L.cor ? this.ymap(L.cor, -300, 900, 14, 4) : null;
+    this.grid(L, W, yA, yB, yC);
+    if (i0 >= 0) {
+      const cnt = ((tr.i - 1 - i0 + tr.n) % tr.n) + 1;
+      const xOf = t => (((t % Tsw) + Tsw) % Tsw) / Tsw * W;
+      // inflation intervals (pressure area)
+      c.fillStyle = MON.inf;
+      let run = -1, px = -1, idx = i0;
+      const bandY = L.p.y0 + 16, bandH = L.p.y1 - L.p.y0 - 18;
+      for (let k = 0; k < cnt; k++) {
+        const x = xOf(tr.t[idx]); const on = (tr.fl[idx] & F.INF) !== 0;
+        if (run >= 0 && (x < px || !on)) { c.fillRect(run, bandY, Math.max(1, px - run), bandH); run = -1; }
+        if (on && run < 0) run = x;
+        px = x; idx = (idx + 1) % tr.n;
+      }
+      if (run >= 0) c.fillRect(run, bandY, Math.max(1, px - run), bandH);
+      // traces
+      this.path(tr, i0, cnt, tr.ecg, yE, xOf, MON.ecg, 1.4);
+      if (yC) this.path(tr, i0, cnt, tr.qc, yC, xOf, MON.cor, 1.4);
+      if (this.showShadow) this.path(tr, i0, cnt, tr.ps, yA, xOf, MON.shadow, 1.2, [5, 4]);
+      this.path(tr, i0, cnt, tr.pb, yB, xOf, MON.bal, 1.4);
+      this.path(tr, i0, cnt, tr.pa, yA, xOf, MON.abp, 1.8);
+      // trigger marks: dotted lines under the ECG
+      idx = i0;
+      c.lineWidth = 2; c.setLineDash([2, 3]);
+      for (let k = 0; k < cnt; k++) {
+        const f = tr.fl[idx];
+        if (f & F.TRIG) {
+          const x = Math.round(xOf(tr.t[idx])) + 0.5;
+          c.strokeStyle = (f & F.ATRIG) ? MON.trigA : MON.trig;
+          c.beginPath(); c.moveTo(x, L.mk.y0 + 2); c.lineTo(x, L.mk.y1 - 2); c.stroke();
+        }
+        idx = (idx + 1) % tr.n;
+      }
+      c.setLineDash([]);
+      const hx = xOf(s.t);
+      c.fillStyle = 'rgba(201,214,221,0.22)'; c.fillRect(hx, 0, 1.5, H);
+    }
+    // balloon zero reference markers (left / right edges)
+    const y0b = yB(0);
+    c.fillStyle = MON.bal;
+    c.beginPath(); c.moveTo(1, y0b - 6); c.lineTo(9, y0b); c.lineTo(1, y0b + 6); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(W - 1, y0b - 6); c.lineTo(W - 9, y0b); c.lineTo(W - 1, y0b + 6); c.closePath(); c.fill();
+    // status overlays
+    const last = (tr.i - 1 + tr.n) % tr.n;
+    c.font = '600 12px ' + UIF; c.textAlign = 'center';
+    if (tr.len && !isFinite(tr.ecg[last])) { c.fillStyle = '#ffd36b'; c.fillText('心電図：誘導はずれ', W / 2, L.ecg.y0 + (L.ecg.y1 - L.ecg.y0) * 0.62); }
+    else if (s.rhythm.mode === 'vf') { c.fillStyle = '#ff9d8f'; c.fillText('心室細動', W / 2, L.ecg.y0 + 13); }
+    c.textAlign = 'left';
+    // heart blinks on each detected trigger
+    let beat = false;
+    if (tr.len) { let k = 0, j = last; while (k++ < 30) { if (tr.fl[j] & F.TRIG) { beat = true; break; } j = (j - 1 + tr.n) % tr.n; } }
+    if (beat !== this.beat) { this.beat = beat; this.el.heart.classList.toggle('on', beat); }
+  }
+  grid(L, W, yA, yB, yC) {
+    const c = this.ctx;
+    c.strokeStyle = MON.sep; c.lineWidth = 1;
+    for (const r of [L.mk, L.cor, L.p]) { if (!r) continue; c.beginPath(); c.moveTo(0, Math.round(r.y0) + 0.5); c.lineTo(W, Math.round(r.y0) + 0.5); c.stroke(); }
+    const small = L.p.y1 - L.p.y0 < 150;
+    const al = this.range === 120 ? (small ? [0, 60, 120] : [0, 40, 80, 120]) : this.range === 160 ? (small ? [0, 80, 160] : [0, 40, 80, 120, 160]) : (small ? [0, 100, 200] : [0, 50, 100, 150, 200]);
+    c.font = '10.5px ' + MONO;
+    for (const v of al) {
+      const y = Math.round(yA(v)) + 0.5;
+      c.strokeStyle = MON.grid; c.setLineDash([2, 4]);
+      c.beginPath(); c.moveTo(34, y); c.lineTo(W - 34, y); c.stroke(); c.setLineDash([]);
+      c.fillStyle = MON.abpDim; c.textAlign = 'left'; c.fillText(String(v), 4, y + 3.5);
+    }
+    // balloon scale on the right
+    c.textAlign = 'right';
+    for (const v of [0, 200]) {
+      const y = Math.round(yB(v)) + 0.5;
+      c.fillStyle = MON.balDim; c.fillText(String(v), W - 12, y + 3.5);
+    }
+    c.strokeStyle = 'rgba(108,199,255,0.28)'; c.beginPath(); c.moveTo(12, Math.round(yB(0)) + 0.5); c.lineTo(W - 12, Math.round(yB(0)) + 0.5); c.stroke();
+    if (yC) {
+      for (const v of [0, 800]) { const y = Math.round(yC(v)) + 0.5; c.strokeStyle = MON.grid; c.setLineDash([2, 4]); c.beginPath(); c.moveTo(34, y); c.lineTo(W, y); c.stroke(); c.setLineDash([]); c.textAlign = 'left'; c.fillStyle = MON.dim; c.fillText(String(v), 4, y + 3.5); }
+    }
+    // labels
+    c.textAlign = 'left'; c.font = '600 11px ' + UIF;
+    c.fillStyle = MON.ecg; c.fillText('ECG Ⅱ', 6, L.ecg.y0 + 13);
+    const narrow = W < 560;
+    c.fillStyle = MON.abp; c.fillText(narrow ? '動脈圧' : '動脈圧（IAB先端） mmHg', 36, L.p.y0 + 13);
+    c.textAlign = 'right'; c.fillStyle = MON.bal; c.fillText(narrow ? 'バルーン圧' : 'バルーン圧 mmHg', W - 12, L.p.y0 + 13);
+    if (L.cor) { c.textAlign = 'left'; c.fillStyle = MON.cor; c.fillText('冠動脈血流 mL/分', 36, L.cor.y0 + 12); }
+    // legend (top right of the ECG area)
+    c.textAlign = 'right'; c.font = '10.5px ' + MONO;
+    let x = W - 8; const y = L.ecg.y0 + 13;
+    const put = (txt, col) => { c.fillStyle = col; c.fillText(txt, x, y); x -= c.measureText(txt).width + 12; };
+    put(this.sweep + ' mm/秒', MON.dim);
+    if (this.showShadow) { put('IABPなし', MON.dim); c.strokeStyle = MON.shadow; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(x - 6, y - 4); c.lineTo(x + 8, y - 4); c.stroke(); c.setLineDash([]); x -= 20; }
+    put('拡張中', MON.dim); c.fillStyle = 'rgba(255,214,102,0.35)'; c.fillRect(x - 4, y - 9, 11, 10);
+    c.textAlign = 'left';
+  }
+  path(tr, i0, cnt, arr, ymap, xOf, color, width, dash) {
+    const c = this.ctx;
+    c.beginPath();
+    let pen = false, px = -1, idx = i0;
+    for (let k = 0; k < cnt; k++) {
+      const v = arr[idx], x = xOf(tr.t[idx]);
+      if (!isFinite(v)) pen = false;
+      else { const y = ymap(v); if (!pen || x < px) { c.moveTo(x, y); pen = true; } else c.lineTo(x, y); }
+      px = x; idx = (idx + 1) % tr.n;
+    }
+    c.strokeStyle = color; c.lineWidth = width; c.lineJoin = 'round'; c.setLineDash(dash || []);
+    c.stroke(); c.setLineDash([]);
+  }
+  updateText() {
+    const s = this.sim; if (!s) return;
+    const st = s.set, cs = s.cs, el = this.el;
+    const running = st.pumping && !cs.stopped;
+    // clock
+    const d = new Date();
+    el.clock.textContent = d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0') + '  ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    // numerics
+    const mv = s.monitorValues();
+    el.hr.textContent = r0(mv.hr);
+    el.sys.textContent = r0(mv.sys); el.aug.textContent = running ? r0(mv.aug) : '--';
+    el.dia.textContent = r0(mv.dia); el.map.textContent = r0(mv.map);
+    el.tmode.textContent = (st.timing === 'auto' ? '自動' : '手動') + (st.afMode ? '・AF' : '');
+    el.trig.textContent = TRIG_LABEL[st.trigger];
+    // bottom strip
+    el.ratio.textContent = '1:' + st.ratio;
+    const augPct = Math.round(st.aug * 100);
+    el.volFill.style.height = augPct + '%';
+    el.vol.textContent = st.size + ' mL・' + augPct + '%';
+    const he = isNum(s.heTank) ? s.heTank : 4.3;
+    el.he.textContent = he.toFixed(1);
+    el.tank.style.height = clamp(he / 15 * 100, 4, 100) + '%';
+    const io = Math.round(st.infOffset * 1000), dO = Math.round(st.defOffset * 1000);
+    if (document.activeElement !== el.inf) el.inf.value = io;
+    if (document.activeElement !== el.def) el.def.value = dO;
+    el.infV.textContent = (io === 0 ? '±0' : sgn(io)) + ' ms'; el.defV.textContent = (dO === 0 ? '±0' : sgn(dO)) + ' ms';
+    if (el.pause) el.pause.textContent = this.paused ? '再生' : '一時停止';
+    // status / alarms
+    const al = Object.keys(cs.alarms).map(k => Object.assign({ code: k }, cs.alarms[k]));
+    const stopAl = al.filter(a => a.stop);
+    const top = stopAl[0] || al[0];
+    const key = top ? top.code + (top.stop ? 's' : '') : '';
+    if (key !== this.alarmKey) {
+      if (top) sound.play(!!top.stop);
+      this.alarmKey = key;
+      let acts = '';
+      if (top && top.stop && this.opts.buttons) {
+        if (top.code === 'leak') acts += '<button type="button" data-act="refill">ヘリウムを補充</button>';
+        acts += '<button type="button" data-act="resume">再開</button>';
+      }
+      el.acts.innerHTML = acts;
+    }
+    let cls = 'mb-status', msg, sub = '';
+    if (top && top.stop) { cls += ' alarm'; msg = top.msg; sub = 'ポンプ停止'; }
+    else if (!st.pumping) { cls += ' standby'; msg = 'スタンバイ'; }
+    else { msg = '駆動中'; if (top) { cls += ' caution'; sub = top.msg; } }
+    if (cs.standbySince !== null && cs.standbySince !== undefined) {
+      const sec = Math.max(0, Math.floor(s.t - cs.standbySince));
+      sub = (sub ? sub + '　' : '') + '停止 ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    }
+    if (el.status.className !== cls) el.status.className = cls;
+    if (el.msg.textContent !== msg) el.msg.textContent = msg;
+    if (el.sub.textContent !== sub) el.sub.textContent = sub;
+  }
+}
+
+/* ================= static strip (quiz / explanation) ================= */
+function drawStrip(cv, strip, o) {
+  const box = cv.parentElement;
+  const { w: W, h: H, dpr } = fitCanvas(cv, box);
+  const c = cv.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = MON.bg; c.fillRect(0, 0, W, H);
+  if (!strip || !strip.t.length) return;
+  const chs = o.chans || ['ecg', 'abp'];
+  const key = chs.join(',');
+  const frac = key === 'ecg,abp' ? { ecg: .3, abp: .7 } : key === 'abp,bal' ? { abp: .45, bal: .55 } : (o.balFocus ? { ecg: .2, abp: .34, bal: .46 } : { ecg: .22, abp: .45, bal: .33 });
+  let y = 0; const lay = {};
+  for (const k of chs) { const h = H * frac[k]; lay[k] = { y0: y, y1: y + h }; y += h; }
+  const t0 = strip.t[0], t1 = strip.t[strip.t.length - 1];
+  const xOf = t => 6 + (t - t0) / (t1 - t0) * (W - 12);
+  let pmax = 0; for (const v of strip.pa) if (v > pmax) pmax = v;
+  const range = o.abpMax || (pmax <= 112 ? 120 : pmax <= 152 ? 160 : 200);
+  const sc = k => {
+    const L = lay[k], top = L.y0 + 16, bot = L.y1 - 6;
+    let lo, hi;
+    if (k === 'ecg') { lo = -0.8; hi = 1.6; } else if (k === 'abp') { lo = 0; hi = range; } else { lo = -100; hi = 260; }
+    return v => bot - (clamp(v, lo - (hi - lo) * .04, hi + (hi - lo) * .02) - lo) / (hi - lo) * (bot - top);
+  };
+  // grid + labels
+  c.font = '10.5px ' + MONO;
+  for (const k of chs) {
+    const L = lay[k], ym = sc(k);
+    if (L.y0 > 0) { c.strokeStyle = MON.sep; c.beginPath(); c.moveTo(0, L.y0 + .5); c.lineTo(W, L.y0 + .5); c.stroke(); }
+    const lines = k === 'abp' ? (range === 120 ? [0, 40, 80, 120] : range === 160 ? [0, 40, 80, 120, 160] : [0, 50, 100, 150, 200]) : k === 'bal' ? [0, 100, 200] : [];
+    for (const v of lines) {
+      const yy = Math.round(ym(v)) + .5;
+      c.strokeStyle = v === 0 && k === 'bal' ? MON.gridStrong : MON.grid; c.setLineDash(v === 0 && k === 'bal' ? [] : [2, 4]);
+      c.beginPath(); c.moveTo(30, yy); c.lineTo(W, yy); c.stroke(); c.setLineDash([]);
+      c.fillStyle = MON.dim; c.fillText(String(v), 3, yy + 3.5);
+    }
+    c.fillStyle = k === 'ecg' ? MON.ecg : k === 'abp' ? MON.abp : MON.bal;
+    c.font = '600 11px ' + UIF;
+    c.fillText(k === 'ecg' ? 'ECG Ⅱ' : k === 'abp' ? '動脈圧（IAB先端） mmHg' : 'バルーン圧 mmHg', 32, L.y0 + 12);
+    c.font = '10.5px ' + MONO;
+  }
+  // inflation band
+  if (o.band !== false && lay.abp) {
+    c.fillStyle = MON.inf; let run = -1;
+    for (let i = 0; i < strip.t.length; i++) {
+      const on = (strip.fl[i] & F.INF) !== 0, x = xOf(strip.t[i]);
+      if (on && run < 0) run = x;
+      if (!on && run >= 0) { c.fillRect(run, lay.abp.y0 + 14, x - run, lay.abp.y1 - lay.abp.y0 - 16); run = -1; }
+    }
+    if (run >= 0) c.fillRect(run, lay.abp.y0 + 14, xOf(t1) - run, lay.abp.y1 - lay.abp.y0 - 16);
+  }
+  const line = (arr, k, col, wd, dash) => {
+    const ym = sc(k); c.beginPath(); let pen = false;
+    for (let i = 0; i < strip.t.length; i++) {
+      const v = arr[i]; if (!isFinite(v)) { pen = false; continue; }
+      const x = xOf(strip.t[i]), yy = ym(v);
+      if (!pen) { c.moveTo(x, yy); pen = true; } else c.lineTo(x, yy);
+    }
+    c.strokeStyle = col; c.lineWidth = wd; c.lineJoin = 'round'; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]);
+  };
+  if (lay.ecg) line(strip.ecg, 'ecg', MON.ecg, 1.3);
+  if (lay.abp) { if (o.shadow) line(strip.ps, 'abp', MON.shadow, 1.2, [5, 4]); line(strip.pa, 'abp', MON.abp, 1.9); }
+  if (lay.bal) line(strip.pb, 'bal', MON.bal, 1.5);
+  // annotations (labels are nudged so they never overlap)
+  if (o.ann && lay.abp) {
+    const ym = sc('abp'), placed = [], A = lay.abp;
+    const dots = [];
+    for (const a of o.ann) {
+      const x = xOf(a.t);
+      if (a.vline) {
+        c.strokeStyle = 'rgba(255,255,255,0.55)'; c.setLineDash([3, 3]); c.lineWidth = 1;
+        c.beginPath(); c.moveTo(x, A.y0 + 14); c.lineTo(x, A.y1 - 4); c.stroke(); c.setLineDash([]);
+        placeTag(c, a.label, x, A.y1 - 8, W, placed, A, [0, -16, -32]);
+        continue;
+      }
+      const yy = ym(a.v); dots.push([x, yy]);
+      c.fillStyle = MON.ann; c.beginPath(); c.arc(x, yy, 3.2, 0, Math.PI * 2); c.fill();
+      const txt = a.label + (a.showV === false ? '' : ' ' + Math.round(a.v));
+      placeTag(c, txt, x, a.below ? yy + 17 : yy - 9, W, placed, A, a.below ? [0, 16, 32, -36] : [0, -16, -32, 36]);
+    }
+  }
+}
+function placeTag(c, text, x, y, W, placed, A, offs) {
+  c.font = '600 11px ' + MONO;
+  const w = c.measureText(text).width + 8, h = 15;
+  const lx = clamp(x - w / 2, 2, W - w - 2);
+  let best = null;
+  for (const d of offs) {
+    const top = clamp(y + d - 11, A.y0 + 16, A.y1 - h - 1);
+    const r = { x: lx, y: top, w: w, h: h };
+    const hit = placed.some(p => r.x < p.x + p.w && p.x < r.x + r.w && r.y < p.y + p.h && p.y < r.y + r.h);
+    if (!hit) { best = r; break; }
+    if (!best) best = r;
+  }
+  placed.push(best);
+  c.fillStyle = MON.annBg; c.fillRect(best.x, best.y, best.w, best.h);
+  c.fillStyle = MON.ann; c.textAlign = 'left'; c.fillText(text, best.x + 4, best.y + 11);
+}
+// key points of a 1:2 pair, located on the strip
+function pairPoints(strip, ev) {
+  const find = (a, b, fn) => {
+    let bi = -1, bv = fn === 'max' ? -1e9 : 1e9;
+    for (let i = 0; i < strip.t.length; i++) {
+      const t = strip.t[i]; if (t < a || t > b) continue;
+      const v = strip.pa[i];
+      if ((fn === 'max' && v > bv) || (fn === 'min' && v < bv)) { bv = v; bi = i; }
+    }
+    return bi < 0 ? null : { t: strip.t[bi], v: bv };
+  };
+  // end-diastolic trough: lowest point before the valve opens, extended a little past opening
+  // while the pressure keeps falling (same rule as the model's measurement)
+  const trough = (a, tOpen, extend) => {
+    let bi = -1, bv = 1e9;
+    for (let i = 0; i < strip.t.length; i++) {
+      const t = strip.t[i]; if (t < a) continue;
+      const v = strip.pa[i];
+      if (t > tOpen + 0.004) { if (!extend || t > tOpen + 0.06 || v > bv + 1.5) break; }
+      if (v < bv) { bv = v; bi = i; }
+    }
+    return bi < 0 ? null : { t: strip.t[bi], v: bv };
+  };
+  const pspEnd = ev.infOn !== null && ev.infOn < ev.tAVC_A ? ev.infOn : ev.tAVC_A;
+  return {
+    PSP: find(ev.tA, pspEnd, 'max'),
+    PDP: ev.infOn !== null ? find(ev.infOn, Math.min(ev.tB, (ev.defEnd || ev.tB) + 0.02), 'max') : null,
+    BAEDP: trough(Math.min(ev.tAVC_A, ev.infOn || 9e9), ev.tB, ev.vbAtAVO < 0.15),
+    APSP: find(ev.tB, ev.tAVC_B, 'max'),
+    PAEDP: trough(ev.tAVC_B, ev.tEnd, true),
+    DN: { t: ev.dnT }
+  };
+}
+function pairAnn(strip, ev) {
+  const p = pairPoints(strip, ev), out = [{ t: p.DN.t, vline: true, label: 'DN' }];
+  if (p.PSP) out.push({ t: p.PSP.t, v: p.PSP.v, label: 'PSP' });
+  if (p.PDP) out.push({ t: p.PDP.t, v: p.PDP.v, label: 'PDP' });
+  if (p.BAEDP) out.push({ t: p.BAEDP.t, v: p.BAEDP.v, label: 'BAEDP', below: true });
+  if (p.APSP) out.push({ t: p.APSP.t, v: p.APSP.v, label: 'APSP' });
+  if (p.PAEDP) out.push({ t: p.PAEDP.t, v: p.PAEDP.v, label: 'PAEDP', below: true });
+  return out;
+}
+
+/* ================= PV loop ================= */
+class PVPlot {
+  constructor(cv) {
+    this.cv = cv; this.ctx = cv.getContext('2d'); this.box = cv.parentElement; this.size = fitCanvas(cv, this.box);
+    new ResizeObserver(() => { this.size = fitCanvas(this.cv, this.box); }).observe(this.box);
+    this.ax = null;
+  }
+  draw(sim) {
+    const { w: W, h: H, dpr } = this.size, c = this.ctx;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    const col = { a: cssVar('--pv-a'), u: cssVar('--pv-u'), n: cssVar('--pv-n'), ink: cssVar('--ink-2'), ink3: cssVar('--ink-3'), line: cssVar('--line'), panel: cssVar('--panel') };
+    c.fillStyle = col.panel; c.fillRect(0, 0, W, H);
+    const pv = sim.pv; if (pv.len < 60) return;
+    const mv = sim.monitorValues();
+    const hr = isNum(mv.hr) ? mv.hr : sim.rhythm.hr;
+    const cyc = Math.round(60 / Math.max(30, hr) / 0.008 * 1.04);
+    const N = Math.min(pv.len, cyc * 3 + 10);
+    const at = k => (pv.i - N + k + pv.n) % pv.n;
+    // runs by tag
+    const runs = []; let cur = null;
+    for (let k = 0; k < N; k++) {
+      const j = at(k), tg = pv.tag[j];
+      if (!cur || cur.tag !== tg) { cur = { tag: tg, idx: [] }; runs.push(cur); }
+      cur.idx.push(j);
+    }
+    const pick = tg => {
+      const rs = runs.filter(r => r.tag === tg);
+      if (!rs.length) return null;
+      let r = rs.length > 1 && rs[rs.length - 1] === runs[runs.length - 1] ? rs[rs.length - 2] : rs[rs.length - 1];
+      let idx = r.idx;
+      if (idx.length > cyc) idx = idx.slice(idx.length - cyc);
+      return idx.length > 20 ? idx : null;
+    };
+    const loopA = pick(1), loopU = pick(0);
+    const shIdx = []; for (let k = Math.max(0, N - cyc); k < N; k++) shIdx.push(at(k));
+    // axes
+    let vmin = 1e9, vmax = -1e9, pmax = 0;
+    const scan = (idx, V, P) => { if (!idx) return; for (const j of idx) { vmin = Math.min(vmin, V[j]); vmax = Math.max(vmax, V[j]); pmax = Math.max(pmax, P[j]); } };
+    scan(loopA, pv.V, pv.P); scan(loopU, pv.V, pv.P); scan(shIdx, pv.sV, pv.sP);
+    const v0 = Math.max(0, Math.floor((vmin - 15) / 25) * 25), v1 = Math.ceil((vmax + 15) / 25) * 25;
+    const p1 = Math.max(80, Math.ceil((pmax + 8) / 20) * 20);
+    const L = 44, R = 10, T = 12, B = 34;
+    const x = v => L + (v - v0) / (v1 - v0) * (W - L - R);
+    const y = p => H - B - p / p1 * (H - T - B);
+    c.font = '11px ' + MONO; c.fillStyle = col.ink3; c.strokeStyle = col.line; c.lineWidth = 1;
+    for (let p = 0; p <= p1; p += p1 > 160 ? 40 : 20) {
+      c.beginPath(); c.moveTo(L, Math.round(y(p)) + .5); c.lineTo(W - R, Math.round(y(p)) + .5); c.stroke();
+      c.textAlign = 'right'; c.fillText(String(p), L - 6, y(p) + 4);
+    }
+    const vstep = (v1 - v0) > 150 ? 50 : 25;
+    for (let v = Math.ceil(v0 / vstep) * vstep; v <= v1; v += vstep) {
+      c.textAlign = 'center'; c.fillText(String(v), x(v), H - B + 15);
+    }
+    c.textAlign = 'center'; c.font = '11px ' + UIF; c.fillStyle = col.ink;
+    c.fillText('左室容積（mL）', L + (W - L - R) / 2, H - 4);
+    c.save(); c.translate(11, T + (H - T - B) / 2); c.rotate(-Math.PI / 2); c.fillText('左室圧（mmHg）', 0, 0); c.restore();
+    // ESPVR
+    const p = sim.p, eV0 = p.V0lv, eV1 = Math.min(v1, eV0 + p1 / p.Ees);
+    if (eV1 > v0) {
+      c.strokeStyle = col.ink3; c.setLineDash([2, 4]); c.beginPath();
+      c.moveTo(x(Math.max(v0, eV0)), y(Math.max(0, (Math.max(v0, eV0) - eV0) * p.Ees))); c.lineTo(x(eV1), y((eV1 - eV0) * p.Ees)); c.stroke(); c.setLineDash([]);
+      c.fillStyle = col.ink3; c.textAlign = 'left'; c.font = '10.5px ' + MONO;
+      c.fillText('ESPVR', Math.min(x(eV1) + 4, W - R - 40), Math.max(T + 10, y((eV1 - eV0) * p.Ees) + 4));
+    }
+    const draw = (idx, V, P, color, wd, dash) => {
+      if (!idx) return;
+      c.beginPath(); c.moveTo(x(V[idx[0]]), y(P[idx[0]]));
+      for (let k = 1; k < idx.length; k++) c.lineTo(x(V[idx[k]]), y(P[idx[k]]));
+      c.strokeStyle = color; c.lineWidth = wd; c.setLineDash(dash || []); c.lineJoin = 'round'; c.stroke(); c.setLineDash([]);
+    };
+    draw(shIdx, pv.sV, pv.sP, col.n, 1.6, [5, 4]);
+    draw(loopU, pv.V, pv.P, col.u, 2);
+    draw(loopA, pv.V, pv.P, col.a, 2);
+    c.textAlign = 'left';
+  }
+}
+
+/* ================= timing evaluation panel ================= */
+const TI = {
+  inf: {
+    ok: { cls: 'good', label: '拡張：適正' },
+    early: { cls: 'bad', label: '拡張が早い（Early inflation）', text: 'DNより前に膨らみ、大動脈弁が早く閉じます。一回拍出量が減り、左室拡張末期の容積と圧（PCWP）が上がり、壁応力と心筋酸素需要が増えます。大動脈弁逆流の恐れもあります。' },
+    late: { cls: 'warn', label: '拡張が遅い（Late inflation）', text: 'DNが見えてから膨らんでいます。鋭いV字にならず、オーグメンテーションと冠灌流が不十分になります。' },
+    none: { cls: 'neutral', label: '拡張：判定できません' }
+  },
+  def: {
+    ok: { cls: 'good', label: '収縮：適正' },
+    early: { cls: 'warn', label: '収縮が早い（Early deflation）', text: '拡張期の途中でしぼみ、圧が急に下がってから戻ります（U字）。BAEDPがPAEDPに近づき、APSPが下がりません。後負荷が十分に下がらず、冠動脈や頸動脈で逆流が起こり得ます。' },
+    late: { cls: 'bad', label: '収縮が遅い（Late deflation）', text: 'バルーンが膨らんだまま左室が駆出を始めます。BAEDPがPAEDP以上になり、アシスト後の収縮期の立ち上がりがゆるやかになります。後負荷と心筋酸素需要が増えます。' }
+  }
+};
+function evalHTML(sim, show) {
+  const s = sim.set, cs = sim.cs;
+  if (!s.pumping || cs.stopped) return '<div class="empty">ポンプが止まっています。作動させると評価を表示します。</div>';
+  if (s.trigger === 'internal') return '<div class="empty">内部トリガーは心臓の動きと同期しません。自己心拍がある時には使いません（心肺バイパス中や心静止など、心臓の収縮がない時に使います）。</div>';
+  if (s.ratio === 1) return '<div class="empty">1:1では比べる拍がありません。1:2にすると、アシストされた拍とされていない拍を並べて比べられます。<button class="btn" type="button" data-act="ratio2">1:2にする</button></div>';
+  const ev = sim.evalTiming();
+  if (!ev) return '<div class="empty">波形を集めています…</div>';
+  const row = (ab, jp, v) => '<tr><td><span class="abbr">' + ab + '</span><span class="jp">' + jp + '</span></td><td class="v">' + r0(v) + '</td></tr>';
+  let h = '<table class="eval-table"><thead><tr><th>指標</th><th style="text-align:right">mmHg</th></tr></thead><tbody>' +
+    row('PSP', 'アシストされていない収縮期圧', ev.PSP) +
+    row('PDP', 'オーグメンテーション圧', ev.PDP) +
+    row('PAEDP', 'アシストされていない拡張末期圧', ev.PAEDP) +
+    row('BAEDP', 'アシストされた拡張末期圧', ev.BAEDP) +
+    row('APSP', 'アシストされた収縮期圧', ev.APSP) + '</tbody></table>';
+  const ck = (state, text, detail) => {
+    const st = show ? state : 'neutral';
+    const mk = st === 'good' ? '✓' : st === 'bad' ? '×' : st === 'warn' ? '!' : '・';
+    return '<div class="check ' + st + '"><span class="mk" aria-hidden="true">' + mk + '</span><span>' + text + '</span><span class="d">' + (detail || '') + '</span></div>';
+  };
+  const j = ev.judge;
+  const dPDP = isNum(ev.PDP) ? ev.PDP - ev.PSP : null, dB = ev.BAEDP - ev.PAEDP, dA = ev.APSP - ev.PSP;
+  h += '<div class="checks">' +
+    ck(j.inf === 'ok' ? 'good' : j.inf === 'none' ? 'neutral' : 'bad', '拡張がDNで始まり、鋭いV字になっている', show && isNum(ev.infDelta) ? 'DN ' + sgn(ev.infDelta * 1000) + ' ms' : '') +
+    ck(isNum(dPDP) ? (dPDP >= 0 ? 'good' : 'warn') : 'neutral', 'PDP ≥ PSP（理想）', sgn(dPDP)) +
+    (ev.vbAtAVO >= 0.15
+      ? ck('bad', '収縮後の谷が、収縮期の立ち上がりの直前にある', '膨らんだまま')
+      : ck(isNum(ev.troughLead) && ev.troughLead <= 0.1 ? 'good' : 'bad', '収縮後の谷が、収縮期の立ち上がりの直前にある', isNum(ev.troughLead) ? Math.max(0, Math.round(ev.troughLead * 1000)) + ' ms前' : '')) +
+    ck(dB < -1 ? 'good' : 'bad', 'BAEDP が PAEDP より低い', sgn(dB)) +
+    ck(dA < -0.5 ? 'good' : 'bad', 'APSP が PSP より低い', sgn(dA)) +
+    '</div>';
+  if (show) {
+    const a = TI.inf[j.inf] || TI.inf.none, b = TI.def[j.def];
+    const texts = [a.text, b.text].filter(Boolean);
+    h += '<div class="verdict"><div class="chips"><span class="chip ' + a.cls + '"><span class="ic">' + (a.cls === 'good' ? '✓' : '!') + '</span>' + a.label + '</span>' +
+      '<span class="chip ' + b.cls + '"><span class="ic">' + (b.cls === 'good' ? '✓' : '!') + '</span>' + b.label + '</span></div>' +
+      (texts.length ? texts.map(t => '<p>' + t + '</p>').join('') : '<p>DNで膨らみ、収縮期の直前にしぼんでいます。PDPが上がり、BAEDPとAPSPが下がっていることを確認できます。</p>') +
+      '<p class="note">大動脈弁が開く時のバルーン残量 ' + Math.round(ev.vbAtAVO * 100) + '%・しぼみ終わりから駆出まで ' + (isNum(ev.defGap) ? Math.round(ev.defGap * 1000) + ' ms' : '--') + '</p></div>';
+  }
+  return h;
+}
+
+/* ================= haemodynamics table ================= */
+const HEMO_ROWS = [
+  { k: 'co', l: '心拍出量', u: 'L/分', d: 2, better: 1 },
+  { k: 'map', l: '平均動脈圧', u: 'mmHg', d: 0, better: 1 },
+  { k: 'lvedp', l: '左室拡張末期圧', u: 'mmHg', d: 1, better: -1 },
+  { k: 'cor', l: '冠動脈血流', u: 'mL/分', d: 0, better: 1 },
+  { k: 'tti', l: '収縮期の仕事（TTI）', u: 'mmHg·秒/分', d: 0, better: -1 },
+  { k: 'evr', l: '心筋の酸素需給比', u: 'DPTI/TTI', d: 2, better: 1 }
+];
+function hemoHTML(sim) {
+  const st = sim.stats(), m = st.main, s = st.shadow;
+  if (!m || !s) return HEMO_ROWS.map(r => '<tr><td>' + r.l + '<span class="u">' + r.u + '</span></td><td>--</td><td>--</td><td>--</td></tr>').join('');
+  return HEMO_ROWS.map(r => {
+    const a = s[r.k], b = m[r.k], d = b - a;
+    const thr = r.d === 0 ? 1 : r.d === 1 ? 0.3 : 0.02;
+    const cls = Math.abs(d) < thr ? 'neutral' : (d * r.better > 0 ? 'good' : 'bad');
+    const fx = v => r.d === 0 ? r0(v) : r.d === 1 ? r1(v) : r2(v);
+    return '<tr><td>' + r.l + '<span class="u">' + r.u + '</span></td><td>' + fx(a) + '</td><td>' + fx(b) + '</td><td class="delta ' + cls + '">' + sgn(d, r.d) + '</td></tr>';
+  }).join('');
+}
+
+/* ================= FREE MODE ================= */
+const free = {
+  sim: null, mon: null, pv: null, speed: 1, paused: false,
+  init() {
+    this.sim = new Sim({ seed: 11, patient: 'standard' });
+    this.sim.advance(8);
+    this.mon = new Monitor($('#free-monitor'), {
+      buttons: true, pause: () => { this.paused = !this.paused; this.mon.paused = this.paused; this.mon.updateText(); },
+      onResume: () => { this.sim.resume(); this.sync(); }, onRefill: () => { this.sim.refill(); },
+      onTiming: (k, ms) => { if (k === 'inf') this.sim.set.infOffset = ms / 1000; else this.sim.set.defOffset = ms / 1000; this.sync(); }
+    });
+    this.mon.sweep = window.innerWidth > 900 ? 50 : 25;
+    this.mon.setSim(this.sim);
+    this.pv = new PVPlot($('#pv-canvas'));
+    const s = () => this.sim;
+    segBind('pump', v => { if (v === 'on') s().resume(); else { s().set.pumping = false; } this.sync(); });
+    segBind('ratio', v => { s().set.ratio = +v; this.sync(); });
+    segBind('trigger', v => { s().set.trigger = v; if (v === 'internal') s().cs.lastInt = s().t; this.sync(); });
+    segBind('timing', v => { s().set.timing = v; this.sync(); });
+    segBind('sweep', v => { this.mon.sweep = +v; this.sync(); });
+    segBind('speed', v => { this.speed = +v; this.sync(); });
+    $('#f-aug').addEventListener('input', e => { s().set.aug = +e.target.value / 100; this.sync(); });
+    $('#f-size').addEventListener('change', e => { s().setBalloonSize(+e.target.value); this.sync(); });
+    $('#f-inf').addEventListener('input', e => { s().set.infOffset = +e.target.value / 1000; this.sync(); });
+    $('#f-def').addEventListener('input', e => { s().set.defOffset = +e.target.value / 1000; this.sync(); });
+    $('#f-reset').addEventListener('click', () => { s().set.infOffset = 0; s().set.defOffset = 0; this.sync(); });
+    $('#f-af').addEventListener('change', e => { s().set.afMode = e.target.checked; });
+    $('#f-rsafe').addEventListener('change', e => { s().set.rSafety = e.target.checked; });
+    $('#p-preset').addEventListener('change', e => { s().applyPatient(e.target.value); this.sync(); });
+    $('#p-rhythm').addEventListener('change', e => { s().setRhythm(e.target.value); this.sync(); });
+    $('#p-hr').addEventListener('input', e => { s().setHR(+e.target.value); this.sync(); });
+    $('#p-ees').addEventListener('input', e => { s().p.Ees = +e.target.value; this.sync(); });
+    $$('[data-fx]').forEach(el => el.addEventListener('change', () => {
+      const v = el.checked, k = el.dataset.fx, S = s();
+      if (k === 'leadOff') S.fx.leadOff = v;
+      if (k === 'cautery') S.fx.cautery = v;
+      if (k === 'damping') S.fx.damping = v;
+      if (k === 'leak') S.bal.leakRate = v ? 0.25 : 0;
+      if (k === 'kink') S.bal.restrict = v ? 10 : 1;
+      if (k === 'fit') S.bal.fit = v ? 0.6 : 1;
+    }));
+    $('#fx-refill').addEventListener('click', () => s().refill());
+    $('#fx-resume').addEventListener('click', () => { s().resume(); this.sync(); });
+    $('#d-shadow').addEventListener('change', e => { this.mon.showShadow = e.target.checked; this.mon.updateText(); });
+    $('#d-cor').addEventListener('change', e => { this.mon.showCor = e.target.checked; });
+    $('#d-sound').addEventListener('change', e => sound.enable(e.target.checked));
+    $('#eval-show').addEventListener('change', () => this.slow());
+    $('#eval-body').addEventListener('click', e => {
+      const b = e.target.closest('[data-act="ratio2"]'); if (b) { s().set.ratio = 2; this.sync(); }
+    });
+    this.sync();
+  },
+  sync() {
+    const S = this.sim, st = S.set;
+    segSet('pump', st.pumping ? 'on' : 'off');
+    segSet('ratio', st.ratio); segSet('trigger', st.trigger); segSet('timing', st.timing);
+    segSet('sweep', this.mon.sweep); segSet('speed', this.speed);
+    $('#f-aug').value = Math.round(st.aug * 100); $('#f-aug-o').textContent = Math.round(st.aug * 100) + '%';
+    $('#f-size').value = String(st.size);
+    const io = Math.round(st.infOffset * 1000), dO = Math.round(st.defOffset * 1000);
+    $('#f-inf').value = io; $('#f-def').value = dO;
+    const lab = (el, v) => { el.textContent = (v === 0 ? '±0' : sgn(v)) + ' ms'; el.className = 'val' + (v < 0 ? ' early' : v > 0 ? ' late' : ''); };
+    lab($('#f-inf-o'), io); lab($('#f-def-o'), dO);
+    $('#f-af').checked = st.afMode; $('#f-rsafe').checked = st.rSafety;
+    $('#p-preset').value = S.patientKey; $('#p-rhythm').value = S.rhythm.mode;
+    $('#p-hr').value = Math.round(S.rhythm.hr); $('#p-hr-o').textContent = Math.round(S.rhythm.hr) + ' /分';
+    $('#p-ees').value = S.p.Ees; $('#p-ees-o').textContent = S.p.Ees.toFixed(2);
+    $('#p-hr').disabled = S.rhythm.mode === 'vf';
+    $('[data-fx="leadOff"]').checked = S.fx.leadOff; $('[data-fx="cautery"]').checked = S.fx.cautery; $('[data-fx="damping"]').checked = S.fx.damping;
+    $('[data-fx="leak"]').checked = S.bal.leakRate > 0; $('[data-fx="kink"]').checked = S.bal.restrict > 1; $('[data-fx="fit"]').checked = S.bal.fit < 1;
+    this.mon.updateText();
+  },
+  loadCase(cfg) {
+    const S = new Sim({ seed: 11 + Math.floor(Math.random() * 1000), patient: cfg.patient });
+    S.setHR(cfg.hr); Object.assign(S.set, cfg.set);
+    S.advance(8);
+    this.sim = S; this.mon.setSim(S); this.sync();
+  },
+  frame(dt) {
+    if (!this.paused) this.sim.advance(dt * this.speed);
+    this.mon.draw();
+  },
+  slow() {
+    this.mon.updateText();
+    $('#eval-body').innerHTML = evalHTML(this.sim, $('#eval-show').checked);
+    $('#hemo-table tbody').innerHTML = hemoHTML(this.sim);
+    this.pv.draw(this.sim);
+    const st = this.sim.set;
+    $('#eval-hint').textContent = st.ratio === 1 ? '1:2にすると評価できます' : '1:' + st.ratio + '：アシストあり・なしの2拍で比べます';
+  }
+};
+
+/* ================= QUIZ ================= */
+const QOPT = {
+  timing: [['ok', '適正', 'Correct timing'], ['einf', '拡張が早い', 'Early inflation'], ['linf', '拡張が遅い', 'Late inflation'], ['edef', '収縮が早い', 'Early deflation'], ['ldef', '収縮が遅い', 'Late deflation']],
+  balloon: [['normal', '正常', 'Normal'], ['leak', 'ガスリーク', 'Gas loss'], ['restrict', '屈曲・拡張制限', 'Restriction'], ['tachy', '頻脈による変化', 'Tachycardia']]
+};
+const QEXP = {
+  ok: { h: '適正なタイミング', pts: ['DNで膨らみ、鋭いV字になっている。', 'PDPがPSPより高い（理想）。', 'BAEDPがPAEDPより低く、APSPもPSPより低い：後負荷が下がっている。'] },
+  einf: { h: '拡張が早い（Early inflation）', pts: ['DNより前、収縮期の終わりに膨らみ始め、オーグメンテーションが収縮期に食い込んでいます（点線のDNより前）。', '大動脈弁が早く閉じ、一回拍出量が減ります。左室拡張末期の容積と圧（PCWP）が上がり、心筋酸素需要が増えます。', '直し方：拡張を遅らせ、DNで鋭いV字になる位置に合わせます。'] },
+  linf: { h: '拡張が遅い（Late inflation）', pts: ['DNの切れ込みがはっきり見え、そのあと遅れて膨らんでいます。鋭いV字がありません。', 'オーグメンテーションが小さくなり、冠灌流が不十分です。', '直し方：拡張を早め、DNで膨らむように合わせます。'] },
+  edef: { h: '収縮が早い（Early deflation）', pts: ['オーグメンテーションの後、拡張期の途中で急に下がり、収縮期の前に圧が戻っています（U字）。', 'BAEDPがPAEDPに近く、APSPがPSPとほぼ同じ：後負荷が十分に下がっていません。', '冠動脈や頸動脈で逆流が起こり得ます。直し方：収縮を遅らせ、拡張末期の谷が収縮期の立ち上がりの直前になるようにします。'] },
+  ldef: { h: '収縮が遅い（Late deflation）', pts: ['BAEDPがPAEDP以上で、アシスト後の収縮期の立ち上がりがゆるやかです。オーグメンテーションが幅広く見えます。', '左室がまだ膨らんだバルーンに向かって駆出を始めるため、後負荷と心筋酸素需要が増えます。', '直し方：収縮を早めます。装置によってはR波検出で収縮させる安全機能があり、この問題では学習のためにその機能を外して再現しています。'] },
+  normal: { h: '正常なバルーン圧波形', pts: ['基線（0よりわずかに上）→ 急な立ち上がり → オーバーシュート → プラトー → 急な下降とアンダーシュート → 基線。', 'プラトーの高さはオーグメンテーション圧とほぼ同じ（〜20 mmHg程度高い）です。'] },
+  leak: { h: 'ガスリーク', pts: ['バルーンがしぼんでいる時の基線が0より下がっています。閉じた回路のヘリウムが減っているサインです。', 'ゆっくり下がるならリークやガスの拡散、急に下がるなら接続のはずれや破裂を疑います。', 'まず回路チューブ内に血液がないかを確認します。血液があれば再開しません。'] },
+  restrict: { h: '屈曲・拡張制限', pts: ['高く丸い形で、平らなプラトーが消えるか、高い位置にあります。', 'カテーテルや延長チューブの屈曲、膜が広がっていない、シースの中にある、大動脈に対して大きすぎる、などで起こります。', 'まず刺入側の下肢とチューブを確認し、外に原因がなければX線で確認します。'] },
+  tachy: { h: '頻脈による変化（異常ではありません）', pts: ['形は正常で、拡張している時間が短いためプラトーが短くなっています。', 'プラトーの長さは心拍数に、高さは動脈圧に左右されます。'] }
+};
+const quiz = {
+  kind: 'timing', right: 0, total: 0, cur: null, answered: false, seed: 4100, last: '',
+  init() {
+    segBind('qkind', v => { this.kind = v; segSet('qkind', v); this.next(); });
+    $('#q-next').addEventListener('click', () => this.next());
+    $('#q-band').addEventListener('change', () => this.draw());
+    $('#q-nums').addEventListener('change', () => this.draw());
+    $('#q-try').addEventListener('click', () => {
+      const c = this.cur; if (!c || !c.cfg) return;
+      free.loadCase(c.cfg); tabs.show('free');
+    });
+    $('#q-opts').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !this.answered) this.answer(b.dataset.k); });
+    window.addEventListener('resize', () => this.draw());
+    segSet('qkind', this.kind);
+  },
+  pick() {
+    const ks = QOPT[this.kind].map(o => o[0]);
+    let k; do { k = ks[Math.floor(Math.random() * ks.length)]; } while (k === this.last && ks.length > 1);
+    this.last = k; return k;
+  },
+  genTiming(kind) {
+    for (let tries = 0; tries < 8; tries++) {
+      const seed = this.seed++;
+      const rng = C.mulberry32(seed * 131 + 7);
+      const pats = ['standard', 'standard', 'near', 'shock'];
+      const patient = pats[Math.floor(rng() * pats.length)];
+      const S = new Sim({ seed: seed, patient: patient });
+      const hr = Math.round(patient === 'shock' ? 92 + rng() * 16 : 62 + rng() * 34);
+      S.setHR(hr); S.set.ratio = 2; S.alarmsOff = true;
+      const set = { ratio: 2, infOffset: 0, defOffset: 0, rSafety: true };
+      if (kind === 'einf') set.infOffset = -(0.07 + 0.06 * rng());
+      if (kind === 'linf') set.infOffset = 0.085 + 0.06 * rng();
+      if (kind === 'edef') set.defOffset = -(0.16 + 0.1 * rng());
+      if (kind === 'ldef') { set.defOffset = 0.06 + 0.06 * rng(); set.rSafety = false; }
+      Object.assign(S.set, set);
+      S.advance(10);
+      const ev = S.evalTiming(); if (!ev) continue;
+      const j = ev.judge;
+      const got = j.inf === 'early' ? 'einf' : j.inf === 'late' ? 'linf' : j.def === 'early' ? 'edef' : j.def === 'late' ? 'ldef' : (j.inf === 'ok' && j.def === 'ok' ? 'ok' : '?');
+      const both = (j.inf !== 'ok') && (j.def !== 'ok');
+      if (got !== kind || both) continue;
+      const strip = S.extract(ev.tA - 0.32, ev.tEnd + 0.42);
+      return { kind: kind, ev: ev, strip: strip, cfg: { patient: patient, hr: hr, set: Object.assign({ timing: 'auto', pumping: true }, set) } };
+    }
+    return null;
+  },
+  genBalloon(kind) {
+    const seed = this.seed++;
+    const rng = C.mulberry32(seed * 977 + 3);
+    const S = new Sim({ seed: seed, patient: rng() < 0.7 ? 'standard' : 'near' });
+    S.alarmsOff = true; S.set.ratio = 1;
+    let hr = Math.round(66 + rng() * 26); if (kind === 'tachy') hr = Math.round(124 + rng() * 12);
+    S.setHR(hr);
+    if (kind === 'restrict') { if (rng() < 0.5) S.bal.restrict = 9 + rng() * 4; else S.bal.fit = 0.55 + rng() * 0.1; }
+    S.advance(6);
+    if (kind === 'leak') S.bal.L = 3.0 + rng() * 0.9;
+    S.advance(4);
+    return { kind: kind, strip: S.extract(S.t - 2.9, S.t), cfg: null, mv: S.monitorValues() };
+  },
+  next() {
+    const k = this.pick();
+    const c = this.kind === 'timing' ? this.genTiming(k) : this.genBalloon(k);
+    if (!c) { this.last = ''; return this.next(); }
+    this.cur = c; this.answered = false;
+    $('#q-title').textContent = this.kind === 'timing' ? 'この波形のタイミングは？' : 'このバルーン圧波形は？';
+    $('#q-lead').textContent = this.kind === 'timing'
+      ? 'アシスト比 1:2 の動脈圧（IAB先端）です。アシストされた拍とされていない拍を比べてください。'
+      : 'アシスト比 1:1。下段のバルーン圧波形の形（基線、プラトー、全体の高さ）に注目してください。';
+    $('#q-opts').innerHTML = QOPT[this.kind].map(o => '<button type="button" data-k="' + o[0] + '"><span>' + o[1] + '</span><span class="en">' + o[2] + '</span></button>').join('');
+    $('#q-fb').hidden = true; $('#q-try').hidden = true;
+    this.draw();
+  },
+  draw() {
+    const c = this.cur; if (!c) return;
+    const showN = $('#q-nums').checked;
+    if (this.kind === 'timing') {
+      drawStrip($('#q-canvas'), c.strip, { chans: ['ecg', 'abp'], band: $('#q-band').checked, ann: this.answered ? pairAnn(c.strip, c.ev) : null });
+      const vals = $('#q-vals');
+      vals.hidden = !showN && !this.answered;
+      const e = c.ev;
+      vals.innerHTML = [['PSP', e.PSP], ['PDP', e.PDP], ['PAEDP', e.PAEDP], ['BAEDP', e.BAEDP], ['APSP', e.APSP]].map(a => '<div class="qv"><span class="l">' + a[0] + '</span><span class="v">' + r0(a[1]) + '</span></div>').join('');
+    } else {
+      drawStrip($('#q-canvas'), c.strip, { chans: ['ecg', 'abp', 'bal'], band: $('#q-band').checked, balFocus: true });
+      $('#q-vals').hidden = true;
+    }
+  },
+  answer(k) {
+    const c = this.cur; this.answered = true; this.total++;
+    const ok = k === c.kind; if (ok) this.right++;
+    $$('#q-opts button').forEach(b => {
+      b.disabled = true;
+      if (b.dataset.k === c.kind) b.classList.add('right');
+      else if (b.dataset.k === k) b.classList.add('wrong');
+    });
+    const ex = QEXP[c.kind];
+    let h = '<h3>' + (ok ? '正解：' : '不正解。正しくは：') + ex.h + '</h3><ul>' + ex.pts.map(p => '<li>' + p + '</li>').join('') + '</ul>';
+    if (this.kind === 'timing') {
+      const e = c.ev;
+      h += '<p class="note">この拍：BAEDP − PAEDP = ' + sgn(e.BAEDP - e.PAEDP) + ' mmHg、APSP − PSP = ' + sgn(e.APSP - e.PSP) + ' mmHg' + (isNum(e.PDP) ? '、PDP − PSP = ' + sgn(e.PDP - e.PSP) + ' mmHg' : '') + '</p>';
+    }
+    $('#q-fb').innerHTML = h; $('#q-fb').hidden = false;
+    $('#q-try').hidden = !c.cfg || c.kind === 'ok';
+    $('#q-score').textContent = '正解 ' + this.right + ' / ' + this.total;
+    this.draw();
+  }
+};
+
+/* ================= SCENARIOS ================= */
+const BED = {
+  ecg: '心電図電極', tube: 'IAB回路チューブ', leg: '刺入側の下肢', lrad: '左橈骨動脈', urine: '尿量', line: '動脈圧ライン', cautery: '電気メス', temp: '体温', conn: '回路の接続部', xray: '胸部X線', rhythm: '心電図の調律', note: 'メモ'
+};
+const SCEN = [
+  {
+    id: 'leadoff', title: '心電図電極のはがれ', level: '基本', tags: ['トリガー'],
+    sum: '体位変換のあとにトリガーが消え、バルーンが止まる。原因を波形で絞り込みます。',
+    situ: 'CCU。低心機能の患者にIABP（1:1、心電図トリガー）を使用中。体位変換を終えたところです。',
+    setup: s => { s.applyPatient('standard', true); s.setHR(84); s.set.ratio = 1; },
+    bed: { ecg: '胸部3点（体位変換の前に確認）', tube: '異常なし', leg: 'まっすぐ', lrad: '触知良好' },
+    events: [{ at: 4, run: s => { s.fx.leadOff = true; } }],
+    steps: [
+      { when: s => !!s.cs.alarms.trigger, q: 'アラームが鳴り、バルーンが止まりました。最初にすることは？', opts: [
+        { t: '患者の状態（意識、動脈圧波形、脈拍）を確認する', ok: true, fb: 'まず患者を見ます。動脈圧の波形は保たれ、自己心拍で循環しています。バルーンが止まったこと自体より、患者の循環を先に確かめます。' },
+        { t: 'すぐに再開ボタンを押す', fb: 'トリガーが入らない原因が残っているので、再開してもまた止まります（モニターを見てください）。', act: s => s.resume() },
+        { t: 'IABPの電源を入れ直す', fb: '原因が分からないまま電源を入れ直しても解決せず、バルーンの停止時間が長くなります。' }
+      ] },
+      { q: '心電図は平坦ですが、動脈圧波形は規則的に出ています。考えられる原因は？', opts: [
+        { t: '心電図の電極や誘導コードのはずれ', ok: true, fb: '動脈圧が保たれているのに心電図だけが平坦なら、心静止ではなく電極の問題を考えます。2つの波形を見比べることが大切です。', act: (s, x) => x.bed('ecg', '左胸の電極がはがれている', 'alert') },
+        { t: '心静止', fb: '心静止なら動脈圧波形も平坦になります。' },
+        { t: 'バルーンの破裂', fb: '破裂ではガスリークのアラームや、回路内の血液が見られます。今回は心電図だけが消えています。' }
+      ] },
+      { roles: ['common', 'ns'], q: '電極がはがれていました。次に行うことは？', opts: [
+        { t: '電極を貼り直し（必要なら新しい電極に交換）、心電図とトリガーが戻ったことを確かめて再開する。医師・CEに報告する', ok: true, fb: '心電図が戻り、再開できました。どの誘導をトリガーに使っているかを把握しておくと、はがれた時にすぐ気づけます。', act: (s, x) => { s.fx.leadOff = false; s.resume(); x.bed('ecg', '貼り直した', 'fresh'); } },
+        { t: '心電図が戻るまでIABPを止めたままにする', fb: 'バルーンを長く止めたままにすると、表面に血栓ができる恐れがあります。止めてよい時間は製品ごとに決められています（例：30分以内）。早く原因を取り除きます。' },
+        { t: '内部トリガーで再開する', fb: '内部トリガーは心臓の動きと関係なく膨らむので、自己心拍がある時は使いません。収縮期に膨らむ危険があります。' }
+      ] },
+      { roles: ['ce'], q: '処置中で、すぐには電極を貼り直せません。補助を続けるには？', opts: [
+        { t: '調律が規則的で動脈圧波形も良好なので、動脈圧トリガーに切り替えて再開する', ok: true, fb: '心電図が使えない時の代替です。圧波形がなまっていないこと、脈圧が十分であることが条件です（必要な脈圧は装置により異なります）。', act: s => { s.set.trigger = 'pressure'; s.resume(); } },
+        { t: '内部トリガーで再開する', fb: '内部トリガーは心臓の動きと同期しません。自己心拍がある時には使いません。' },
+        { t: 'アシスト比を1:3にして再開する', fb: 'トリガーが入らないので、アシスト比を変えても再開できません。' }
+      ] },
+      { roles: ['ce'], q: '処置が終わり、電極を貼り直しました。トリガーをどうしますか？', opts: [
+        { t: 'R波が十分に高い誘導を選び、心電図トリガーに戻してタイミングを確認する', ok: true, fb: 'R波が十分にあれば、心電図トリガーが第一選択です。', act: (s, x) => { s.fx.leadOff = false; s.set.trigger = 'ecg'; s.resume(); x.bed('ecg', '貼り直した', 'fresh'); } },
+        { t: 'このまま動脈圧トリガーを続ける', fb: '動脈圧トリガーは圧ラインのトラブルや不整脈に弱いため、心電図が使えるようになったら戻します。' },
+        { t: 'ペーシングトリガーにする', fb: 'ペーシング調律ではないので、トリガーが入りません。' }
+      ] }
+    ],
+    debrief: {
+      common: ['アラームでは、まず患者を見て、次に原因を波形で絞り込む（心電図・動脈圧・バルーン圧）。', '心電図だけが平坦で動脈圧が保たれていれば、電極やコードのはずれを考える。', 'バルーンを長く止めない。止めてよい時間は製品の指示に従う。'],
+      ns: ['電極は汗、体位変換、清拭ではがれやすい。予備の電極を準備し、固定を工夫する。', 'トリガーに使っている誘導を把握しておく。'],
+      ce: ['心電図が使えない時は動脈圧トリガーが代替になる（規則的な調律、十分な脈圧、良好な圧波形が条件）。', '内部トリガーは、心臓の収縮がない時（心肺バイパス中、心静止など）だけに使う。']
+    }
+  },
+  {
+    id: 'cautery', title: '電気メス使用中の誤トリガー', level: '基本', tags: ['トリガー'],
+    sum: '手術中、心電図のノイズでバルーンの動きが乱れる。トリガー源を選び直します。',
+    situ: '手術室。IABP（1:1、心電図トリガー）を使用中に執刀が始まり、電気メスが使われ始めました。',
+    setup: s => { s.applyPatient('standard', true); s.setHR(78); s.set.ratio = 1; },
+    bed: { cautery: '使用前', line: '圧波形良好、ゼロ点確認済み', ecg: 'Ⅱ誘導をトリガーに使用' },
+    events: [{ at: 4, run: (s, x) => { s.fx.cautery = true; x.bed('cautery', '使用中', 'alert'); } }],
+    steps: [
+      { when: (s, x) => !!s.cs.alarms.noise || x.el > 9, q: '心電図にノイズが入り、バルーンの動きが不規則になりました。何が起きていますか？', opts: [
+        { t: '電気メスのノイズをR波と誤って検出している（誤トリガー）', ok: true, fb: 'ノイズのたびにトリガーが入り、膨らむタイミングが心周期とずれています。動脈圧波形が規則的なので、心臓のリズムは変わっていません。' },
+        { t: '心室細動が起きた', fb: '動脈圧波形が規則的に保たれているので、心室細動ではありません。' },
+        { t: 'バルーンの位置がずれた', fb: '位置のずれでは、心電図のノイズやトリガーの乱れは起きません。' }
+      ] },
+      { q: '補助を続けるための対応は？', opts: [
+        { t: 'トリガーを動脈圧に切り替える', ok: true, fb: '電気メスの影響を受けない動脈圧でトリガーします。圧波形が良好で、調律が規則的であることが条件です。', act: s => { s.set.trigger = 'pressure'; s.resume(); } },
+        { t: 'アシスト比を1:3に下げる', fb: '誤トリガーは減りません。ノイズのたびに膨らむ問題が残ります。' },
+        { t: '手術が終わるまでポンプを止める', fb: '補助が必要な患者でポンプを長く止めると、循環の悪化やバルーンの血栓につながります。' }
+      ] },
+      { roles: ['ns'], q: '外回りの看護師として、この間に気をつけることは？', opts: [
+        { t: '動脈圧ラインが正しく測れているか（波形のなまり、ゼロ点、トランスデューサーの高さ）を確かめ、CE・麻酔科医と共有する', ok: true, fb: '動脈圧トリガーでは、圧ラインの質がそのままトリガーとタイミングの質になります。' },
+        { t: '電気メスの対極板を外す', fb: '対極板は電気メスを安全に使うために必要で、外してはいけません。' },
+        { t: '心電図の電極をすべて外す', fb: '心電図は患者の観察に必要です。トリガーを動脈圧にしたうえで、心電図のモニターは続けます。' }
+      ] },
+      { roles: ['ce'], q: '手術が終わり、電気メスを使わなくなりました。トリガーは？', opts: [
+        { t: '心電図の波形を確認して、心電図トリガーに戻す', ok: true, fb: '心電図が安定していれば、第一選択の心電図トリガーに戻します。', act: (s, x) => { s.fx.cautery = false; s.set.trigger = 'ecg'; s.resume(); x.bed('cautery', '使用終了', 'fresh'); } },
+        { t: '動脈圧トリガーのまま続ける', fb: '使えるなら心電図トリガーが第一選択です。動脈圧トリガーは圧ラインのトラブルや不整脈に弱くなります。' },
+        { t: '内部トリガーにする', fb: '自己心拍がある時に内部トリガーは使いません。' }
+      ] }
+    ],
+    debrief: {
+      common: ['電気メスの使用中は心電図トリガーが乱れやすい。動脈圧波形が規則的なら、心臓のリズムは変わっていない。', '動脈圧トリガーに切り替えると補助を続けられる。'],
+      ns: ['動脈圧トリガー中は、圧ラインの管理（ゼロ点、高さ、なまり）がそのままIABPの質になる。'],
+      ce: ['使用後は心電図トリガーに戻す。装置によってはノイズへの対策機能がある（取扱説明書で確認する）。']
+    }
+  },
+  {
+    id: 'af', title: '心房細動の出現', level: '中級', tags: ['不整脈', 'タイミング'],
+    sum: '調律が不規則になり、予測による収縮が合わなくなる。AF向けの設定を選びます。',
+    situ: '心筋梗塞のPCI後。IABP（1:1、心電図トリガー、自動）。夜間に脈が不規則になりました。',
+    setup: s => { s.applyPatient('standard', true); s.setHR(86); s.set.ratio = 1; },
+    bed: { rhythm: '洞調律', note: '血圧は安定していた' },
+    events: [{ at: 4, run: (s, x) => { s.setRhythm('af'); s.setHR(104); x.bed('rhythm', '不規則（P波なし）', 'alert'); } }],
+    steps: [
+      { when: (s, x) => x.el > 11, q: '心房細動になりました。RR間隔の長い拍に注目すると、動脈圧波形で何が起きていますか？', opts: [
+        { t: 'RRの長い拍で、収縮期の前に圧が下がってから戻っている（早期収縮）', ok: true, fb: '装置は前の拍から次のR波を予測して収縮させます。RRが不規則だと予測が外れ、長い拍では収縮が早すぎます。短い拍では、R波を検出した時点で収縮しています。' },
+        { t: 'すべての拍で拡張が遅すぎる', fb: '拡張はDNに合っています。問題は収縮の予測です。' },
+        { t: 'トリガーが入らず、バルーンが止まっている', fb: 'トリガーは入っています。膨らむ拍と収縮のタイミングを見てください。' }
+      ] },
+      { roles: ['ce'], q: '装置の設定でできる対応は？', opts: [
+        { t: 'R波で収縮するモード（AFモードなど。名称は装置により異なる）に切り替える', ok: true, fb: '予測ではなく、R波を検出した時点で収縮させます。長い拍での早期収縮がなくなります。', act: s => { s.set.afMode = true; } },
+        { t: '収縮のタイミングを手動で大きく遅らせる', fb: 'RRが拍ごとに違うので、固定の調整では合いません。短い拍で遅延収縮になり危険です。' },
+        { t: '内部トリガーに切り替える', fb: '内部トリガーは心臓の動きと同期しません。自己心拍がある時は使いません。' }
+      ] },
+      { roles: ['common', 'ns'], q: 'まず行うこととして適切なのは？', opts: [
+        { t: '不整脈の出現と血圧の変化を医師・CEに報告し、患者の状態（血圧、意識、自覚症状）を観察する', ok: true, fb: '心房細動では心拍出量が下がりやすく、IABPのタイミングも合いにくくなります。装置の設定変更は施設の役割分担に従って行います（この後、R波で収縮するモードに切り替えます）。', act: s => { s.set.afMode = true; } },
+        { t: '血圧が保たれていれば、朝まで様子を見る', fb: '新しく出た不整脈は報告が必要です。IABPのタイミングにも影響します。' },
+        { t: 'ポンプを止めて、洞調律に戻るのを待つ', fb: '止める必要はありません。不整脈に合った設定で補助を続けます。' }
+      ] },
+      { q: 'R波で収縮するモードに切り替えた後、波形で確認することは？', opts: [
+        { t: 'RRが長い拍でも短い拍でも、収縮期の直前（R波）でしぼんでいること', ok: true, fb: '長い拍の途中で圧が下がる「U字」が消えていれば、収縮が収縮期の直前に合っています。' },
+        { t: 'すべての拍でオーグメンテーションの高さがそろっていること', fb: '心房細動では拍ごとに一回拍出量が違うため、高さはそろいません。' },
+        { t: '心拍数が80回/分以下になっていること', fb: '心拍数の治療は別の問題です。ここではタイミングを確認します。' }
+      ] }
+    ],
+    debrief: {
+      common: ['IABPは前の拍から次の拍を予測して収縮する。不規則な調律では予測が外れる。', '長い拍では早期収縮、短い拍ではR波での収縮になりやすい。', '多くの装置にR波で収縮するモードがある（名称は装置により異なる）。'],
+      ns: ['不整脈の出現、血圧・心拍数の変化を早く伝える。'],
+      ce: ['AFではR波で収縮するモードを使い、長い拍・短い拍の両方でタイミングを確認する。']
+    }
+  },
+  {
+    id: 'leak', title: 'ガスリークのアラーム', level: '中級', tags: ['回路', 'バルーン圧'],
+    sum: 'バルーン圧の基線が下がり、ガスリークで停止。血液の有無を確かめ、再発に備えます。',
+    situ: 'IABP（1:1）で補助中の患者。38℃台の発熱があります。',
+    setup: s => { s.applyPatient('standard', true); s.setHR(92); s.set.ratio = 1; },
+    bed: { temp: '38.2℃', tube: '未確認', conn: '未確認' },
+    events: [{ at: 3, run: s => { s.bal.leakRate = 0.35; } }],
+    steps: [
+      { when: (s, x) => x.el > 8, q: 'バルーン圧波形の基線（しぼんでいる時の圧）が少しずつ下がっています。何が起きていますか？', opts: [
+        { t: '回路からヘリウムが失われている（ガスリーク）', ok: true, fb: '基線が0より下がるのは、閉じた回路のガスが減っているサインです。' },
+        { t: '動脈圧が下がっている', fb: '動脈圧はほぼ変わっていません。下がっているのはバルーン圧の基線です。' },
+        { t: 'カテーテルが屈曲している', fb: '屈曲では、バルーン圧が高く丸い形になります。' }
+      ] },
+      { when: s => !!s.cs.alarms.leak, q: 'ガスリークのアラームでポンプが止まりました。まず確認することは？', opts: [
+        { t: '患者の状態と、IAB回路チューブの中に血液が混じっていないかを確認する', ok: true, fb: '血液が見えればバルーン破裂を疑い、再開しません。今回は血液はなく、接続部がゆるんでいました。', act: (s, x) => { x.bed('tube', '血液なし（透明）', 'fresh'); x.bed('conn', '延長チューブとの接続がゆるい', 'alert'); } },
+        { t: 'すぐにヘリウムを補充して再開する', fb: '先に回路の血液を確認します。破裂していた場合、再開は危険です。' },
+        { t: '医師が来るまで何もしない', fb: '患者の観察と回路の確認は、その場ですぐにできます。' }
+      ] },
+      { q: '回路に血液はなく、接続部がゆるんでいました。次は？', opts: [
+        { t: '接続部を締め直し、ヘリウムを補充してから再開する', ok: true, fb: '原因を取り除いてからガスを補充し、再開しました。', act: (s, x) => { s.refill(); s.bal.leakRate = 0.3; s.resume(); x.bed('conn', '締め直した', 'fresh'); } },
+        { t: '接続はそのままで、補充だけして再開する', fb: '漏れの原因が残っているので、すぐにまたアラームになります。' },
+        { t: 'アラームを消して、補充せずに再開する', fb: 'ガスが減ったままでは、バルーンが十分に膨らみません。' }
+      ] },
+      { when: s => !!s.cs.alarms.leak, q: '再開しましたが、しばらくして再びガスリークのアラームが鳴りました（実際には数分〜数時間後のこともあります）。考えることは？', opts: [
+        { t: 'バルーン膜の小さな穴を疑い、医師に報告して抜去・入れ替えを相談する', ok: true, fb: 'くり返すガスリークはバルーンの損傷を疑います。穴が血栓でふさがり、血液が見えないこともあります。発熱や頻脈ではガスの拡散が増えることもありますが、まず損傷を否定します。' },
+        { t: '補充と再開をくり返す', fb: '原因が分からないまま再開をくり返すと、破裂を見逃す恐れがあります。' },
+        { t: 'アラームの設定を変える', fb: 'アラームは異常を知らせるためのものです。設定ではなく原因に対応します。' }
+      ] }
+    ],
+    debrief: {
+      common: ['バルーン圧の基線が0より下がる → 回路のガスが減っている。', 'ガスリークのアラームでは、まず回路内の血液を確認する。血液があれば再開しない。', 'くり返すアラームはバルーンの損傷を疑う。破裂してもアラームが鳴らないことがあるので、回路の目視確認を日頃から行う。'],
+      ns: ['回路チューブを訪室のたびに見る。発熱や頻脈はCEにも伝える。'],
+      ce: ['接続部の確認、ガスの補充、再発時の判断。発熱・頻脈ではガスの拡散が増え、補充の間隔に影響することがある（製品の指示に従う）。']
+    }
+  },
+  {
+    id: 'rupture', title: '回路内の血液（バルーン破裂の疑い）', level: '重要', tags: ['回路', '緊急'],
+    sum: 'IABの回路チューブに茶色い粒。再開してはいけない状況を判断します。',
+    situ: 'IABP（1:1）で補助中。ガスリークのアラームが鳴りました。',
+    setup: s => { s.applyPatient('standard', true); s.setHR(88); s.set.ratio = 1; },
+    bed: { tube: '異常なし', leg: 'まっすぐ' },
+    events: [{ at: 3, run: (s, x) => { s.bal.leakRate = 1.4; } }, { at: 6, run: (s, x) => x.bed('tube', '茶色〜赤色の粒が付着している', 'alert') }],
+    steps: [
+      { when: (s, x) => !!s.cs.alarms.leak && x.el > 6, q: 'ガスリークのアラーム。IAB回路チューブに茶色〜赤色の粒が見えます。考えられることは？', opts: [
+        { t: 'バルーンが破れ、血液が回路に入った（バルーン破裂）', ok: true, fb: '回路内の血液はバルーン破裂を示します。' },
+        { t: '結露なので問題ない', fb: '結露は透明な水滴です。茶色や赤色の粒は血液を疑います。' },
+        { t: '動脈圧ラインからの逆血', fb: '動脈圧ライン（中心ルーメン）とガスの回路は別の通り道です。' }
+      ] },
+      { q: '対応として正しいのは？', opts: [
+        { t: 'ポンプを止めて再開しない。すぐに医師へ連絡し、速やかな抜去の準備をする', ok: true, fb: '破れたバルーンの中で血液が固まると、バルーンが抜けなくなる（外科的な摘出が必要になることがある）ため、速やかに抜去します。', act: s => { s.set.pumping = false; } },
+        { t: 'ヘリウムを補充して再開する', fb: '破れたバルーンを膨らませると、ガスが血管内に入る恐れがあります。' },
+        { t: 'シリンジで手動で膨らませて様子を見る', fb: 'リークを疑う時に手で膨らませてはいけません（添付文書で禁止されている製品があります）。' }
+      ] },
+      { roles: ['ce'], q: 'CEとして装置側で行うことは？', opts: [
+        { t: '製品の手順に沿ってスタンバイのまま回路を切り離し、カテーテル側をクランプする。血液がコンソールまで達していないか確認する', ok: true, fb: '血液がコンソールに入った場合は、その装置の使用を中止します（製品の指示に従う）。' },
+        { t: '回路を外して乾かし、再接続する', fb: '破裂が疑われる回路は再使用しません。' },
+        { t: 'アラーム履歴を消去する', fb: '記録は原因の確認に必要です。' }
+      ] },
+      { roles: ['ns'], q: '看護師として、抜去までに行うことは？', opts: [
+        { t: '医師の指示を確認して抜去と止血の物品を準備し、バイタルサイン、下肢の血流、神経症状を観察する', ok: true, fb: 'ガスが血管内に入った可能性があるため、神経症状にも注意します。体位（頭低位など）は医師の指示に従います。' },
+        { t: '座位にして楽な姿勢にする', fb: '刺入側の股関節を曲げる体位は避けます。体位は医師の指示を確認します。' },
+        { t: 'カテーテルを自分で少し引いておく', fb: '抜去や位置の調整は医師が行います。' }
+      ] }
+    ],
+    debrief: {
+      common: ['回路内の血液 = バルーン破裂。ポンプを止め、再開しない。', '破れたバルーンの中で血液が固まると抜けなくなる。速やかに抜去する。', '破裂してもアラームが鳴らないことがある。回路の目視確認が大切。'],
+      ns: ['抜去の準備と観察（下肢の血流、神経症状）。体位は医師の指示で。'],
+      ce: ['製品ごとの手順（スタンバイ、回路の切り離し、クランプ）を事前に確認しておく。']
+    }
+  },
+  {
+    id: 'kink', title: 'カテーテルの屈曲', level: '基本', tags: ['回路', 'バルーン圧'],
+    sum: 'バルーン圧が高く丸くなり停止。屈曲を見つけて再発を防ぎます。',
+    situ: 'IABP（1:1）で補助中。患者が寝返りを打とうとしています。',
+    setup: s => { s.applyPatient('standard', true); s.setHR(82); s.set.ratio = 1; },
+    bed: { leg: 'まっすぐ', tube: '異常なし' },
+    events: [{ at: 4, run: (s, x) => { s.bal.restrict = 10; x.bed('leg', '膝を立て、股関節を曲げている', 'alert'); } }],
+    steps: [
+      { when: s => !!s.cs.alarms.restrict, q: '「カテーテル要点検（高圧）」のアラーム。止まる直前のバルーン圧は高く丸い形でした。まず確認することは？', opts: [
+        { t: '刺入側の下肢の屈曲と、カテーテル・延長チューブの折れ曲がりを確認する', ok: true, fb: 'バルーン圧が高く丸くなるのは、ガスの通り道が狭くなっているサインです。' },
+        { t: 'ヘリウムを補充する', fb: 'ガスは減っていません。圧が高い時は、通り道の妨げを疑います。' },
+        { t: 'オーグメンテーションを上げる', fb: '通り道が狭いままでは、圧がさらに上がるだけです。' }
+      ] },
+      { q: '刺入側の股関節が曲がっていました。対応は？', opts: [
+        { t: '下肢をまっすぐに戻し、チューブに折れがないことを確かめてから再開する', ok: true, fb: '通り道が戻り、バルーン圧波形にプラトーが戻りました。', act: (s, x) => { s.bal.restrict = 1; s.resume(); x.bed('leg', 'まっすぐに戻した', 'fresh'); } },
+        { t: '膝を曲げたまま再開する', fb: '屈曲が残っているので、すぐにまたアラームになります。', act: s => s.resume() },
+        { t: 'バルーンサイズの設定を下げる', fb: '原因は屈曲です。設定ではなく体位を直します。' }
+      ] },
+      { roles: ['common', 'ns'], q: '再発を防ぐために行うことは？', opts: [
+        { t: '刺入側の股関節を曲げないよう説明し、頭部挙上は30度以下（施設により15〜30度）に保つ', ok: true, fb: '理由を説明すると、患者の協力を得やすくなります。' },
+        { t: '頭部を45度以上に上げて楽な姿勢にする', fb: '頭部を高く上げると股関節が曲がり、カテーテルが折れやすくなります。' },
+        { t: '説明はせずに様子を見る', fb: '患者が理由を知らないと、同じ動きをくり返します。' }
+      ] },
+      { roles: ['ce'], q: '下肢もチューブも問題ないのにアラームが続く場合は？', opts: [
+        { t: '体内での屈曲、膜が広がっていない、バルーンがシースの中にある、などを疑い、医師に報告してX線で確認する', ok: true, fb: '体外に原因がなければ、体内の状態をX線で確認します。オーグメンテーション圧が非常に高い時に同じアラームが出る装置もあります。' },
+        { t: 'オーグメンテーションを100%に上げる', fb: '通り道が狭いままでは解決しません。' },
+        { t: 'アラームを止めて使い続ける', fb: 'バルーンが十分に膨らまず、補助になっていない可能性があります。' }
+      ] }
+    ],
+    debrief: {
+      common: ['高く丸いバルーン圧波形 → ガスの通り道が狭い（屈曲・拡張制限）。', 'まず体外（下肢・チューブ）の屈曲を確かめる。'],
+      ns: ['刺入側の股関節を曲げない説明と体位の工夫。頭部挙上は30度以下（施設の基準に従う）。'],
+      ce: ['体外に原因がなければ、X線で体内の屈曲・膜の未展開・シースの位置を確認する。']
+    }
+  },
+  {
+    id: 'damp', title: '動脈圧ラインのなまり', level: '中級', tags: ['圧ライン', 'タイミング'],
+    sum: '圧波形がなまり、遅延収縮のように見える。タイミングを動かす前に波形の質を確かめます。',
+    situ: 'IABP（1:2でタイミングを確認中、自動）。動脈圧はIABの中心ルーメンで測っています。',
+    setup: s => { s.applyPatient('standard', true); s.setHR(80); s.set.ratio = 2; },
+    bed: { line: '加圧バッグ 300 mmHg、気泡なし' },
+    events: [{ at: 4, run: (s, x) => { s.fx.damping = true; x.bed('line', '加圧バッグの圧が下がっている', 'alert'); } }],
+    steps: [
+      { when: (s, x) => x.el > 10, q: '動脈圧波形がなまり、ディクロティックノッチが見えません。BAEDPがPAEDPより高く見えます。まず考えることは？', opts: [
+        { t: '圧ラインのなまりを疑い、タイミングを動かす前に圧波形の質を確かめる', ok: true, fb: 'なまった波形では、DNも拡張末期の谷も正しく見えません。本当のタイミングは適正なのに、遅延収縮のように見えています。' },
+        { t: '遅延収縮なので、収縮を早める', fb: 'なまった波形に合わせて動かすと、本当の波形では早期収縮になってしまいます。' },
+        { t: '拡張を遅らせる', fb: 'DNが見えないのは波形のなまりのためです。' }
+      ] },
+      { roles: ['common', 'ns'], q: '確認すること・対応は？', opts: [
+        { t: '加圧バッグの圧（300 mmHg程度）、回路の気泡、トランスデューサーの高さとゼロ点を確かめ、CEに伝える', ok: true, fb: '加圧バッグの圧を戻すと、波形が戻りました。IABの中心ルーメンからは採血しません（製品の指示）。', act: (s, x) => { s.fx.damping = false; x.bed('line', '加圧バッグを300 mmHgに戻した', 'fresh'); } },
+        { t: '中心ルーメンから採血して、詰まっていないか確かめる', fb: 'IABの中心ルーメンからの採血は行いません。' },
+        { t: '勢いよく手でフラッシュする', fb: '詰まっている時に強くフラッシュすると、血栓を大動脈に押し流す恐れがあります。' }
+      ] },
+      { roles: ['ce'], q: 'CEとして中心ルーメンをどう確かめますか？', opts: [
+        { t: 'スタンバイにして少量を吸引・廃棄し、血液が引ければフラッシュする。引けなければ詰まりと判断し、別の動脈圧を使う（製品の手順に従う）', ok: true, fb: '血液が引けることを確かめてからフラッシュします。今回は加圧バッグの圧も戻し、波形が戻りました。', act: (s, x) => { s.fx.damping = false; x.bed('line', '吸引・フラッシュ後、加圧バッグを戻した', 'fresh'); } },
+        { t: '吸引せずに高速フラッシュする', fb: '詰まった状態での高速フラッシュは、血栓を飛ばす恐れがあります。' },
+        { t: '動脈圧トリガーに切り替えて対応する', fb: 'なまった圧波形では、圧トリガーもタイミングも不安定になります。' }
+      ] },
+      { q: '波形が戻りました。次に行うことは？', opts: [
+        { t: '1:2のまま、タイミングを評価し直す', ok: true, fb: '圧波形の質を確かめてから、タイミングを評価します。' },
+        { t: 'なまっていた間の設定のままでよいので評価しない', fb: '波形が変わったので、改めて評価します。' },
+        { t: '念のため拡張と収縮を両方遅らせる', fb: '根拠なく動かすと、タイミング異常をつくってしまいます。' }
+      ] }
+    ],
+    debrief: {
+      common: ['タイミングは波形で判断する。先に波形の質（なまり）を確かめる。', 'なまった波形はDNを消し、拡張末期の谷を浅く見せる。遅延収縮のように見えることがある。'],
+      ns: ['加圧バッグ、気泡、ゼロ点、トランスデューサーの高さ。中心ルーメンから採血しない。'],
+      ce: ['中心ルーメンの確認手順（吸引・フラッシュ・使えない時の代替）を、製品の指示で確認しておく。']
+    }
+  },
+  {
+    id: 'position', title: 'バルーン位置の異常', level: '基本', tags: ['観察'],
+    sum: '左橈骨動脈の脈だけが弱い。位置の異常を観察から疑います。',
+    situ: 'IABP挿入後に病棟へ戻りました（1:1）。看護師が観察を始めます。',
+    setup: s => { s.applyPatient('standard', true); s.setHR(84); s.set.ratio = 1; },
+    bed: { lrad: '触知が弱い（右は良好）', urine: '40 mL/時', leg: 'まっすぐ、足背動脈 触知良好', xray: '帰室後まだ撮影していない' },
+    events: [],
+    steps: [
+      { when: (s, x) => x.el > 3, q: '左の橈骨動脈の脈だけが弱く触れます。考えられることは？', opts: [
+        { t: 'バルーンが高い位置にあり、左鎖骨下動脈の入口をふさいでいる可能性', ok: true, fb: 'バルーンの先端は、左鎖骨下動脈の分岐部から少し（約1〜2 cm）遠位に置きます。高すぎると左鎖骨下動脈をふさぎます。' },
+        { t: 'バルーンが低すぎる', fb: '低すぎる場合は腎動脈をふさぎ、尿量が減ることがあります。' },
+        { t: '刺入側の下肢の虚血', fb: '下肢の虚血では刺入側の下肢の脈や色が変わります。今回は左腕です。' }
+      ] },
+      { q: '対応は？', opts: [
+        { t: '医師に報告し、胸部X線で先端の位置（第2〜3肋間、気管分岐部の高さかやや上）を確かめる', ok: true, fb: '位置の調整は医師が行います。', act: (s, x) => x.bed('xray', '先端が高い → 医師が位置を調整', 'fresh') },
+        { t: '看護師がカテーテルを少し引き抜く', fb: 'カテーテルの位置の調整は医師が行います。' },
+        { t: '次の勤務帯まで様子を見る', fb: '左腕や脳への血流に関わるため、すぐに報告します。' }
+      ] },
+      { roles: ['common', 'ns'], q: '位置の異常を早く見つけるために、日頃から観察することは？', opts: [
+        { t: '左橈骨動脈の脈、尿量、刺入側の下肢の血流、腹痛など', ok: true, fb: '高すぎると左鎖骨下動脈（左腕、脳）、低すぎると腎動脈・腸間膜動脈（尿量、腹痛）に影響します。' },
+        { t: '体温だけ', fb: '体温だけでは位置の異常は分かりません。' },
+        { t: '心電図だけ', fb: '心電図では位置の異常は分かりません。' }
+      ] },
+      { roles: ['ce'], q: 'CEとしてモニター上で気づけることがある変化は？', opts: [
+        { t: '位置が低いと、オーグメンテーションが小さくなることがある', ok: true, fb: 'バルーンが腹部大動脈まで下がると、冠動脈側へ押し出す効果が小さくなります。観察所見と合わせて判断します。' },
+        { t: '位置が高いと、バルーン圧の基線が0より下がる', fb: '基線の低下はガスリークのサインです。' },
+        { t: '位置が高いと、心電図のR波が小さくなる', fb: '位置と心電図のR波は関係しません。' }
+      ] }
+    ],
+    debrief: {
+      common: ['先端は左鎖骨下動脈の分岐部から約1〜2 cm遠位。胸部X線では第2〜3肋間、気管分岐部の高さかやや上。', '高すぎ：左鎖骨下動脈（左腕、脳）への影響。低すぎ：腎動脈・腸間膜動脈（尿量、腹痛）、オーグメンテーションの低下。'],
+      ns: ['左橈骨動脈、尿量、下肢の血流を、時間を決めて観察する。'],
+      ce: ['位置の確認はX線で。波形の変化は観察所見と合わせて判断する。']
+    }
+  }
+];
+const ROLE_LABEL = { common: '共通', ce: '臨床工学技士', ns: '看護師' };
+const scen = {
+  role: 'common', def: null, sim: null, mon: null, steps: [], k: -1, phase: 'idle', t0: 0, wrong: 0, ev: 0, bedState: {}, done: {}, active: false, stepShown: false,
+  init() {
+    segBind('role', v => { this.role = v; segSet('role', v); this.renderList(); });
+    segSet('role', this.role);
+    this.mon = new Monitor($('#scen-monitor'), { buttons: false });
+    $('#scen-back').addEventListener('click', () => this.back());
+    $('#scen-list').addEventListener('click', e => { const b = e.target.closest('[data-sid]'); if (b) this.start(b.dataset.sid); });
+    $('#scen-dec').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.opt !== undefined) this.choose(+b.dataset.opt);
+      if (b.dataset.act === 'next') this.advanceStep();
+      if (b.dataset.act === 'again') this.start(this.def.id);
+      if (b.dataset.act === 'list') this.back();
+    });
+    this.renderList();
+  },
+  stepsFor(def) { return def.steps.filter(st => !st.roles || st.roles.indexOf(this.role) >= 0); },
+  renderList() {
+    $('#scen-list').innerHTML = SCEN.map(d => {
+      const n = this.stepsFor(d).length;
+      return '<button type="button" class="scen-card" data-sid="' + d.id + '"><div class="meta"><span class="chip neutral">' + d.level + '</span>' + d.tags.map(t => '<span class="role-tag">' + t + '</span>').join('') + (this.done[d.id + '|' + this.role] ? '<span class="done">完了</span>' : '') + '</div>' +
+        '<h3>' + d.title + '</h3><p>' + d.sum + '</p><span class="note">設問 ' + n + '問・' + ROLE_LABEL[this.role] + '</span></button>';
+    }).join('');
+  },
+  start(id) {
+    const def = SCEN.find(d => d.id === id); if (!def) return;
+    this.def = def; this.steps = this.stepsFor(def); this.k = 0; this.wrong = 0; this.ev = 0; this.stepShown = false; this.answered = false;
+    const S = new Sim({ seed: 300 + Math.floor(Math.random() * 500) });
+    def.setup(S); S.advance(5);
+    this.sim = S; this.t0 = S.t; this.mon.setSim(S);
+    this.bedState = {};
+    Object.keys(def.bed).forEach(k => { this.bedState[k] = { v: def.bed[k], cls: '' }; });
+    $('#scen-select').hidden = true; $('#scen-run').hidden = false;
+    $('#scen-title').textContent = def.title;
+    $('#scen-role-tag').textContent = ROLE_LABEL[this.role];
+    $('#scen-situ').textContent = def.situ;
+    this.active = true; this.phase = 'run';
+    this.renderBed(); this.renderSteps(); this.renderDecision();
+    window.scrollTo({ top: 0, behavior: reduceMotionPref() ? 'auto' : 'smooth' });
+  },
+  back() { this.active = false; this.phase = 'idle'; $('#scen-run').hidden = true; $('#scen-select').hidden = false; this.renderList(); },
+  ctx() {
+    const self = this;
+    return { el: this.sim.t - this.t0, bed: (k, v, cls) => { self.bedState[k] = { v: v, cls: cls || '' }; self.renderBed(); } };
+  },
+  frame(dt) {
+    if (!this.active) return;
+    const S = this.sim;
+    S.advance(dt);
+    const x = this.ctx();
+    const evs = this.def.events;
+    while (this.ev < evs.length && x.el >= evs[this.ev].at) { evs[this.ev].run(S, x); this.ev++; }
+    if (this.phase === 'run' && !this.stepShown) {
+      const st = this.steps[this.k];
+      if (st && (!st.when || st.when(S, x))) { this.stepShown = true; this.answered = false; this.renderDecision(); }
+    }
+    this.mon.draw();
+  },
+  slow() {
+    if (!this.active) return;
+    this.mon.updateText();
+    const el = Math.max(0, Math.floor(this.sim.t - this.t0));
+    $('#scen-clock').textContent = '経過 ' + Math.floor(el / 60) + ':' + String(el % 60).padStart(2, '0');
+  },
+  renderBed() {
+    $('#scen-bed').innerHTML = Object.keys(this.bedState).map(k => {
+      const b = this.bedState[k];
+      return '<div class="' + b.cls + '"><dt>' + (BED[k] || k) + '</dt><dd>' + esc(b.v) + '</dd></div>';
+    }).join('');
+  },
+  renderSteps() {
+    $('#scen-steps').innerHTML = this.steps.map((s, i) => '<span class="' + (i < this.k ? 'ok' : i === this.k ? 'on' : '') + '"></span>').join('');
+  },
+  renderDecision() {
+    const box = $('#scen-dec');
+    if (this.phase === 'debrief') return this.renderDebrief();
+    const st = this.steps[this.k];
+    if (!st || !this.stepShown) {
+      box.innerHTML = '<div class="wait"><span class="dot"></span>モニターとベッドサイドを観察してください…</div>';
+      return;
+    }
+    // present the options in a fresh random order each time a step is shown
+    const order = st.opts.map((o, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const tmp = order[i]; order[i] = order[j]; order[j] = tmp; }
+    box.innerHTML = '<p class="q">' + st.q + '</p><div class="opts">' + order.map(i => '<button type="button" data-opt="' + i + '">' + st.opts[i].t + '</button>').join('') + '</div><div class="fbk-wrap"></div>';
+  },
+  choose(i) {
+    const st = this.steps[this.k]; if (!st || this.answered) return;
+    const o = st.opts[i];
+    const btn = $('#scen-dec [data-opt="' + i + '"]');
+    const fbw = $('#scen-dec .fbk-wrap');
+    if (o.act) o.act(this.sim, this.ctx());
+    if (o.ok) {
+      this.answered = true;
+      btn.classList.add('right');
+      $$('#scen-dec [data-opt]').forEach(b => { b.disabled = true; });
+      fbw.innerHTML = '<div class="fbk good">' + o.fb + '</div><div class="row" style="margin-top:8px"><button class="btn primary" type="button" data-act="next">' + (this.k === this.steps.length - 1 ? '振り返りへ' : '次へ') + '</button></div>';
+    } else {
+      this.wrong++;
+      btn.classList.add('wrong'); btn.disabled = true;
+      fbw.innerHTML = '<div class="fbk bad">' + o.fb + '</div>';
+    }
+  },
+  advanceStep() {
+    this.k++; this.stepShown = false;
+    if (this.k >= this.steps.length) { this.phase = 'debrief'; this.done[this.def.id + '|' + this.role] = true; }
+    this.renderSteps(); this.renderDecision();
+  },
+  renderDebrief() {
+    const d = this.def.debrief, keys = this.role === 'common' ? ['common'] : ['common', this.role];
+    let h = '<div class="debrief"><h3>振り返り</h3><p>選び直した回数：' + this.wrong + ' 回</p>';
+    for (const k of keys) h += '<p class="sub-h">' + (k === 'common' ? '共通のポイント' : ROLE_LABEL[k] + 'のポイント') + '</p><ul>' + d[k].map(x => '<li>' + x + '</li>').join('') + '</ul>';
+    if (this.role === 'common') h += '<p class="note">役割を「臨床工学技士」「看護師」にすると、職種別の設問と振り返りが加わります。</p>';
+    h += '<div class="row"><button class="btn primary" type="button" data-act="again">もう一度</button><button class="btn" type="button" data-act="list">一覧に戻る</button></div></div>';
+    $('#scen-dec').innerHTML = h;
+  }
+};
+function reduceMotionPref() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+/* ================= LEARN ================= */
+const learn = {
+  built: false,
+  build() {
+    if (this.built) return; this.built = true;
+    $('#learn-body').innerHTML = LEARN_HTML;
+    const jobs = [
+      ['ex-pair', () => exampleTiming('ok', 21), true],
+      ['ex-einf', () => exampleTiming('einf', 22)],
+      ['ex-linf', () => exampleTiming('linf', 23)],
+      ['ex-edef', () => exampleTiming('edef', 24)],
+      ['ex-ldef', () => exampleTiming('ldef', 25)],
+      ['ex-bnorm', () => exampleBalloon('normal', 31)],
+      ['ex-bleak', () => exampleBalloon('leak', 32)],
+      ['ex-brest', () => exampleBalloon('restrict', 33)]
+    ];
+    this.cases = {};
+    const run = () => {
+      const j = jobs.shift(); if (!j) return;
+      this.cases[j[0]] = j[1]();
+      this.drawOne(j[0]);
+      setTimeout(run, 0);
+    };
+    setTimeout(run, 30);
+    window.addEventListener('resize', () => Object.keys(this.cases).forEach(k => this.drawOne(k)));
+  },
+  drawOne(k) {
+    const c = this.cases[k], cv = document.getElementById(k); if (!c || !cv) return;
+    if (c.ev) drawStrip(cv, c.strip, { chans: ['ecg', 'abp'], band: true, shadow: k === 'ex-pair', ann: pairAnn(c.strip, c.ev) });
+    else if (c.plain) drawStrip(cv, c.strip, { chans: ['ecg', 'abp'], band: true });
+    else drawStrip(cv, c.strip, { chans: ['abp', 'bal'], band: true });
+  }
+};
+function exampleTiming(kind, seed) {
+  const S = new Sim({ seed: seed, patient: 'standard' }); S.alarmsOff = true; S.setHR(76); S.set.ratio = 2;
+  if (kind === 'einf') S.set.infOffset = -0.1;
+  if (kind === 'linf') S.set.infOffset = 0.11;
+  if (kind === 'edef') S.set.defOffset = -0.2;
+  if (kind === 'ldef') { S.set.defOffset = 0.09; S.set.rSafety = false; }
+  S.advance(10);
+  const ev = S.evalTiming();
+  if (!ev) return { strip: S.extract(S.t - 2.6, S.t), plain: true };
+  return { ev: ev, strip: S.extract(ev.tA - 0.3, ev.tEnd + 0.35) };
+}
+function exampleBalloon(kind, seed) {
+  const S = new Sim({ seed: seed, patient: 'standard' }); S.alarmsOff = true; S.setHR(78); S.set.ratio = 1;
+  if (kind === 'restrict') S.bal.restrict = 11;
+  S.advance(6);
+  if (kind === 'leak') S.bal.L = 3.6;
+  S.advance(4);
+  return { strip: S.extract(S.t - 2.3, S.t) };
+}
+const LEARN_HTML = `
+<section id="l-principle">
+  <h2>IABPのしくみ</h2>
+  <p>バルーンは胸部下行大動脈（左鎖骨下動脈の分岐部から約1〜2 cm遠位）に置き、ヘリウムで膨らませます。心臓の動きに合わせて、次の2つの働きをくり返します。</p>
+  <div class="diagram">
+    <svg viewBox="0 0 760 300" role="img" aria-label="拡張期にバルーンが膨らみ、収縮期の直前にしぼむ模式図">
+      <defs><marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+      <g font-family="BIZ UDPGothic, sans-serif" font-size="13" fill="var(--ink-2)">
+        <g>
+          <text x="20" y="22" font-size="14" font-weight="700" fill="var(--ink)">拡張期：バルーンが膨らむ</text>
+          <path d="M100 250 L100 130 C100 55 260 55 260 130 L260 285" fill="none" stroke="var(--line)" stroke-width="30" stroke-linecap="round"/>
+          <path d="M100 250 L100 130 C100 55 260 55 260 130 L260 285" fill="none" stroke="var(--panel-2)" stroke-width="22" stroke-linecap="round"/>
+          <path d="M150 74 L150 40 M180 66 L180 34 M210 74 L210 40" stroke="var(--line)" stroke-width="9" stroke-linecap="round"/>
+          <path d="M100 222 L58 205" stroke="var(--line)" stroke-width="8" stroke-linecap="round"/>
+          <ellipse cx="80" cy="268" rx="46" ry="24" fill="var(--panel-2)" stroke="var(--line)" stroke-width="2"/>
+          <text x="58" y="273">左室</text>
+          <ellipse cx="260" cy="205" rx="9" ry="52" fill="var(--pv-a)" fill-opacity=".85"/>
+          <path d="M100 250 m-11 -4 l22 0" stroke="var(--ink-2)" stroke-width="3"/>
+          <text x="118" y="258" font-size="12">大動脈弁：閉</text>
+          <path d="M286 170 L286 120" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#arw)"/>
+          <path d="M286 240 L286 285" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#arw)"/>
+          <path d="M70 196 L44 186" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#arw)"/>
+          <text x="20" y="176" font-size="12">冠動脈へ</text>
+          <text x="296" y="150" font-size="12">上へ押し出す</text>
+          <text x="296" y="266" font-size="12">下へも</text>
+        </g>
+        <g transform="translate(390 0)">
+          <text x="20" y="22" font-size="14" font-weight="700" fill="var(--ink)">収縮期の直前：バルーンがしぼむ</text>
+          <path d="M100 250 L100 130 C100 55 260 55 260 130 L260 285" fill="none" stroke="var(--line)" stroke-width="30" stroke-linecap="round"/>
+          <path d="M100 250 L100 130 C100 55 260 55 260 130 L260 285" fill="none" stroke="var(--panel-2)" stroke-width="22" stroke-linecap="round"/>
+          <path d="M150 74 L150 40 M180 66 L180 34 M210 74 L210 40" stroke="var(--line)" stroke-width="9" stroke-linecap="round"/>
+          <path d="M100 222 L58 205" stroke="var(--line)" stroke-width="8" stroke-linecap="round"/>
+          <ellipse cx="80" cy="268" rx="46" ry="24" fill="var(--panel-2)" stroke="var(--line)" stroke-width="2"/>
+          <text x="58" y="273">左室</text>
+          <ellipse cx="260" cy="205" rx="2.5" ry="50" fill="var(--pv-a)" fill-opacity=".55"/>
+          <text x="118" y="258" font-size="12">大動脈弁：開</text>
+          <path d="M100 236 L100 160" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#arw)"/>
+          <text x="114" y="196" font-size="12">送り出しやすい</text>
+          <text x="276" y="210" font-size="12">容積が抜ける</text>
+          <text x="276" y="228" font-size="12">→ 後負荷↓</text>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <ul>
+    <li><b>拡張（インフレーション）</b>：大動脈弁が閉じた直後（ディクロティックノッチ、DN）に膨らみ、拡張期の大動脈圧を上げます（オーグメンテーション）。冠動脈の灌流圧が上がります。</li>
+    <li><b>収縮（デフレーション）</b>：左室が血液を送り出す直前（等容収縮期）にしぼみ、大動脈の中の容積を急に減らします。左室が送り出すときの抵抗（後負荷）が下がり、心筋の酸素需要が減って、心拍出量が少し増えます。</li>
+  </ul>
+  <p class="callout">ここでの「拡張」はバルーンが膨らむこと（INF）で、心臓の「拡張期」とは別の言葉です。</p>
+</section>
+
+<section id="l-read">
+  <h2>1:2で波形を読む</h2>
+  <p>タイミングの評価は、アシスト比を1:2にして、アシストされた拍とされていない拍を並べて行います。点線はこのモデルで同時に計算した「IABPなし」の圧です。</p>
+  <div class="ex"><div class="strip"><div class="strip-cv" style="height:280px"><canvas id="ex-pair"></canvas></div></div>
+    <p class="cap">適正なタイミングの例（標準の患者、心拍数76）。黄色の帯がバルーンの膨らんでいる区間です。</p></div>
+  <div class="tbl"><table>
+    <thead><tr><th>確認すること</th><th>意味</th></tr></thead>
+    <tbody>
+      <tr><td>拡張がDNで始まり、鋭いV字になっている</td><td>大動脈弁が閉じた直後に膨らんでいる</td></tr>
+      <tr><td>PDP（オーグメンテーション圧）がPSP以上</td><td>理想。循環血液量が少ない、バルーンが小さいなどでは満たさないこともあります</td></tr>
+      <tr><td>収縮後の谷が、収縮期の立ち上がりの直前にある</td><td>早くしぼむと、谷のあとに圧が戻る（U字）。遅いと谷が収縮期に入り込む</td></tr>
+      <tr><td>BAEDP がPAEDPより低い</td><td>収縮期の直前に大動脈圧が下がり、後負荷が軽くなっている（差の目安は10〜20 mmHg前後とする資料があります）</td></tr>
+      <tr><td>APSP がPSPより低い</td><td>アシスト後の拍で、左室の仕事が減っている（数mmHg程度）</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li>心電図での目安：拡張はT波の頂点よりやや後（T波の下り）、収縮はR波の頂点〜QRSの直前。最終的な調整は動脈圧波形で行います。</li>
+    <li>橈骨動脈などの末梢の圧は、中心大動脈より遅れて届きます。タイミングの評価にはIAB先端（中心大動脈）の圧を使います。</li>
+  </ul>
+</section>
+
+<section id="l-errors">
+  <h2>タイミング異常</h2>
+  <div class="ex-grid two">
+    <div class="ex"><div class="strip"><div class="strip-cv"><canvas id="ex-einf"></canvas></div></div><p class="cap"><b>拡張が早い</b>：DNより前に膨らみ、オーグメンテーションが収縮期に食い込む。</p></div>
+    <div class="ex"><div class="strip"><div class="strip-cv"><canvas id="ex-linf"></canvas></div></div><p class="cap"><b>拡張が遅い</b>：DNが見えてから膨らむ。鋭いV字がない。</p></div>
+    <div class="ex"><div class="strip"><div class="strip-cv"><canvas id="ex-edef"></canvas></div></div><p class="cap"><b>収縮が早い</b>：拡張期の途中で急に下がり、U字に戻る。</p></div>
+    <div class="ex"><div class="strip"><div class="strip-cv"><canvas id="ex-ldef"></canvas></div></div><p class="cap"><b>収縮が遅い</b>：BAEDPがPAEDP以上。収縮期の立ち上がりがゆるやか。</p></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>異常</th><th>波形の特徴</th><th>起きること</th></tr></thead>
+    <tbody>
+      <tr><td>拡張が早い<br><span class="mono">Early inflation</span></td><td>DNより前に膨らむ。オーグメンテーションが収縮期に食い込む</td><td>大動脈弁が早く閉じる。一回拍出量の低下、左室拡張末期容積・圧（PCWP）の上昇、壁応力と心筋酸素需要の増加、大動脈弁逆流の恐れ</td></tr>
+      <tr><td>拡張が遅い<br><span class="mono">Late inflation</span></td><td>DNが見えた後に膨らむ。鋭いV字がない</td><td>オーグメンテーションと冠灌流が不十分</td></tr>
+      <tr><td>収縮が早い<br><span class="mono">Early deflation</span></td><td>オーグメンテーションの後に急に下がり、U字に戻る。BAEDPがPAEDPと同じか低い。APSPが下がらない</td><td>後負荷の軽減が不十分。冠動脈・頸動脈での逆流、狭心症の恐れ</td></tr>
+      <tr><td>収縮が遅い<br><span class="mono">Late deflation</span></td><td>BAEDPがPAEDP以上。アシスト後の収縮期の立ち上がりがゆるやか。オーグメンテーションが幅広く見える</td><td>膨らんだバルーンに向かって駆出する。後負荷と心筋酸素需要の増加、心拍出量の低下</td></tr>
+    </tbody></table></div>
+  <p class="note">遅延収縮の例は、学習のために「R波検出で必ず収縮」をオフにして計算しています。</p>
+</section>
+
+<section id="l-balloon">
+  <h2>バルーン圧波形</h2>
+  <p>コンソール側で測るヘリウムの圧です。形を見ると、回路やバルーンの状態が分かります。</p>
+  <div class="ex-grid">
+    <div class="ex"><div class="strip"><div class="strip-cv"><canvas id="ex-bnorm"></canvas></div></div><p class="cap"><b>正常</b>：立ち上がり → オーバーシュート → プラトー → 急な下降とアンダーシュート → 基線。</p></div>
+    <div class="ex"><div class="strip"><div class="strip-cv"><canvas id="ex-bleak"></canvas></div></div><p class="cap"><b>ガスリーク</b>：基線が0より下がる。</p></div>
+    <div class="ex"><div class="strip"><div class="strip-cv"><canvas id="ex-brest"></canvas></div></div><p class="cap"><b>屈曲・拡張制限</b>：高く丸い形で、プラトーが消える。</p></div>
+  </div>
+  <ul>
+    <li>プラトーの高さは動脈圧（オーグメンテーション圧とほぼ同じ〜20 mmHg程度高い）に、長さは心拍数に左右されます。頻脈ではプラトーが短くなります。</li>
+    <li>ガスリーク：ゆっくり下がるならリークやガスの拡散、急に下がるなら接続のはずれや破裂を疑います。回路内の血液を必ず確認します。</li>
+    <li>屈曲・拡張制限：カテーテルや延長チューブの屈曲、膜が広がっていない、シースの中にある、大動脈に対して大きすぎる、などで起こります。</li>
+  </ul>
+</section>
+
+<section id="l-trigger">
+  <h2>トリガーの選び方</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>トリガー</th><th>使う場面</th><th>注意</th></tr></thead>
+    <tbody>
+      <tr><td>心電図</td><td>第一選択。R波が十分に高く、ノイズの少ない誘導で</td><td>電極のはがれ、電気メスのノイズで乱れる</td></tr>
+      <tr><td>動脈圧</td><td>心電図が使えない時（電気メスの使用中など）。調律が規則的な時</td><td>一定以上の脈圧が必要（必要な値は装置により異なる）。圧ラインのなまりに弱い</td></tr>
+      <tr><td>ペーシング</td><td>すべての拍がペーシングの時</td><td>自己心拍が混じると合わない</td></tr>
+      <tr><td>内部</td><td>心臓の機械的な収縮がない時（心肺バイパス中、心静止など）</td><td>自己心拍がある時は使わない。心肺蘇生中は胸骨圧迫の圧でトリガーする手順もある</td></tr>
+    </tbody></table></div>
+  <p>心房細動では、前の拍から次の拍を予測して収縮させる方法が外れやすくなります。多くの装置に、R波を検出した時点で収縮させるモードがあります（名称は装置により異なります）。</p>
+</section>
+
+<section id="l-care">
+  <h2>観察とケア</h2>
+  <ul>
+    <li>刺入側の股関節を曲げない。頭部挙上は30度以下（施設により15〜30度）。</li>
+    <li>下肢の虚血（色、冷感、足背動脈）、左橈骨動脈の脈（バルーンが高いと弱くなる）、尿量（低すぎて腎動脈をふさぐと減る）、腹痛、刺入部の出血、血小板数。</li>
+    <li>バルーンを長く止めたままにしない。止めてよい時間は製品によって決められています（例：30分以内）。</li>
+    <li>IABの回路チューブを日頃から目で確認する。破裂してもアラームが鳴らないことがあります。</li>
+    <li>IABの中心ルーメンから採血しない（製品の指示）。加圧バッグ、気泡、ゼロ点、トランスデューサーの高さを確かめる。</li>
+  </ul>
+  <p class="callout">具体的な数値や手順は、施設のマニュアルと製品の添付文書・取扱説明書に従ってください。</p>
+</section>
+
+<section id="l-model">
+  <h2>このモデルについて</h2>
+  <ul>
+    <li>左心・右心・肺循環・大動脈（上行〜弓部、下行、腹部）・上半身・下半身・冠循環をつないだ集中定数モデルです。左室と右室は時間とともに硬さが変わるモデル（時変エラスタンス）で動きます。</li>
+    <li>バルーンは下行大動脈の中で血液を押しのけます。ヘリウムの流れは簡単な気体のモデルで計算し、バルーン圧波形はここから得ています。</li>
+    <li>「IABPなし」は、同じ心臓・同じ調律でバルーンがない場合を同時に計算した比較用です。</li>
+    <li>数値は教育用モデルの計算値で、個々の患者や装置の動きを正確に表すものではありません。トリガーの検出やアラームの条件も簡略化しています。</li>
+  </ul>
+</section>
+
+<section id="l-refs">
+  <h2>参考資料</h2>
+  <ul class="refs">
+    <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK542233/" target="_blank" rel="noopener">StatPearls: Intra-Aortic Balloon Pump</a></li>
+    <li><a href="https://cmefix.emcrit.org/ibcc/iabp/" target="_blank" rel="noopener">IBCC: Intra-aortic balloon pump</a></li>
+    <li><a href="https://litfl.com/intra-aortic-balloon-pump-trouble-shooting/" target="_blank" rel="noopener">LITFL: Intra-aortic balloon pump troubleshooting</a></li>
+    <li><a href="https://pure.psu.edu/en/publications/intraaortic-balloon-pump-timing-discrepancies-in-adult-patients/" target="_blank" rel="noopener">Pantalos GM, et al. Intraaortic balloon pump timing discrepancies in adult patients (2011)</a></li>
+    <li><a href="https://www.thieme-connect.de/products/ejournals/html/10.12945/j.aorta.2015.15.006" target="_blank" rel="noopener">Bhamidipaty V, et al. Intra-aortic balloon pump rupture (Aorta, 2016)</a></li>
+    <li><a href="https://derangedphysiology.com/main/required-reading/cardiovascular-intensive-care/Chapter-517/abnormal-iabp-balloon-pressure-waveforms" target="_blank" rel="noopener">Deranged Physiology: Abnormal IABP balloon pressure waveforms</a></li>
+    <li>各製品の添付文書・取扱説明書（医薬品医療機器総合機構の検索で閲覧できます）</li>
+  </ul>
+</section>`;
+
+/* ================= tabs & main loop ================= */
+const tabs = {
+  cur: 'free',
+  init() {
+    $$('.tabs [data-tab]').forEach(b => b.addEventListener('click', () => this.show(b.dataset.tab)));
+    let h = '';
+    try { h = (location.hash || '').replace('#', ''); } catch (e) { h = ''; }
+    if (['free', 'quiz', 'scen', 'learn'].indexOf(h) >= 0) this.show(h); else this.show('free');
+  },
+  show(t) {
+    this.cur = t;
+    $$('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    ['free', 'quiz', 'scen', 'learn'].forEach(k => { $('#tab-' + k).hidden = k !== t; });
+    if (t === 'quiz' && !quiz.cur) quiz.next();
+    if (t === 'quiz') requestAnimationFrame(() => quiz.draw());
+    if (t === 'learn') learn.build();
+    if (t === 'free') requestAnimationFrame(() => free.slow());
+  }
+};
+
+function boot() {
+  free.init(); quiz.init(); scen.init(); tabs.init();
+  let last = performance.now(), acc = 0;
+  const loop = now => {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    if (tabs.cur === 'free') free.frame(dt);
+    if (tabs.cur === 'scen') scen.frame(dt);
+    acc += dt;
+    if (acc > 0.25) { acc = 0; if (tabs.cur === 'free') free.slow(); if (tabs.cur === 'scen') scen.slow(); }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { free.slow(); if (quiz.cur) quiz.draw(); });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+</script>
+
+
+</body></html>
+
+</body></html>

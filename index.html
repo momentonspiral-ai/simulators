@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>教育用シミュレータ</title>
-<meta name="description" content="心臓電気生理検査とペースメーカの教育用シミュレータ集">
+<meta name="description" content="心臓電気生理検査・ペースメーカ・補助循環の教育用シミュレータ集">
 <meta name="theme-color" content="#0a2a78">
 <style>
 :root{
@@ -71,7 +71,7 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid rgba(120,170,255,.1
 <main>
   <div class="hud"><i></i>Simulation Tank<span class="depth" id="depth">DEPTH 38.0 m</span></div>
   <h1>教育用シミュレータ</h1>
-  <p class="lead">心臓電気生理検査とペースメーカの練習用シミュレータです。ブラウザだけで動きます。</p>
+  <p class="lead">心臓電気生理検査、ペースメーカ、補助循環・体外循環の練習用シミュレータです。ブラウザだけで動きます。</p>
   <div class="grid">
     <a class="card" href="eps-trainer/" style="--c:#6fd0ff">
       <span class="tag">EPS</span>
@@ -89,6 +89,24 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid rgba(120,170,255,.1
       <span class="tag">PACEMAKER</span>
       <b>ペースメーカ総合演習</b>
       <span class="d">症例ごとに測定と設定変更を行う総合演習です。</span>
+      <span class="go">ENTER</span>
+    </a>
+    <a class="card" href="iabp/" style="--c:#ffd36b">
+      <span class="tag">IABP</span>
+      <b>IABPシミュレーター</b>
+      <span class="d">大動脈内バルーンパンピングの波形、タイミング、トラブル対応を、心臓と血管の計算モデルで練習します。</span>
+      <span class="go">ENTER</span>
+    </a>
+    <a class="card" href="ecmo-cannula/" style="--c:#ff8fa3">
+      <span class="tag">ECMO</span>
+      <b>ECMOカニューレ選択</b>
+      <span class="d">必要流量から、圧力損失が許容範囲に収まるカニューレを探します。ポンプ・人工肺の適正と DO₂/VO₂ も計算します。</span>
+      <span class="go">ENTER</span>
+    </a>
+    <a class="card" href="scp-flow/" style="--c:#9fb4ff">
+      <span class="tag">SCP</span>
+      <b>脳分離カニューレ分流シミュレータ</b>
+      <span class="d">分岐した脳分離送血で、カニューレの組み合わせごとに各分枝へ流れる量を推定します。</span>
       <span class="go">ENTER</span>
     </a>
   </div>

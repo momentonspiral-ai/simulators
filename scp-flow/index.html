@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>脳分離カニューレ分流シミュレータ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* 計器盤のレイアウト: 上から条件 → 各分枝の設定 → 結果。分枝ごとに固定の色を割り当てる */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --ink:#18222d; --muted:#5b6876; --line:#d3dae1; --soft:#f5f7f9;
+  --accent:#0f6e78; --b1:#b23a3a; --b2:#2a5fa8; --b3:#7a4fb0;
+  --ok:#1f7a4d; --warn:#a86a00; --ng:#b3261e; --ok-bg:#e3f3ea; --warn-bg:#fbefd6; --ng-bg:#fbe4e2;
+  --f-body:"IBM Plex Sans JP","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
+  --f-num:"IBM Plex Mono","SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){color-scheme:dark;
+    --bg:#11161b; --panel:#1a2128; --ink:#e4e9ee; --muted:#96a3b0; --line:#2e3943; --soft:#151b21;
+    --accent:#4fb6c1; --b1:#e37a76; --b2:#6f9fe0; --b3:#b08ce0;
+    --ok:#5cc08d; --warn:#e0a94a; --ng:#f0827a; --ok-bg:#16301f; --warn-bg:#35290f; --ng-bg:#3a1a18;}
+}
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#11161b; --panel:#1a2128; --ink:#e4e9ee; --muted:#96a3b0; --line:#2e3943; --soft:#151b21;
+  --accent:#4fb6c1; --b1:#e37a76; --b2:#6f9fe0; --b3:#b08ce0;
+  --ok:#5cc08d; --warn:#e0a94a; --ng:#f0827a; --ok-bg:#16301f; --warn-bg:#35290f; --ng-bg:#3a1a18;}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:20px}
+.brand{display:flex;align-items:center;gap:14px;margin:0;font-weight:400}
+.brand svg{width:44px;height:44px;flex:none}
+.brand .bw{display:block;font-family:"Syncopate",var(--f-body);font-weight:700;font-size:26px;letter-spacing:.14em;line-height:1}
+.brand .bs{display:block;font-family:"Syncopate",var(--f-body);font-size:10px;letter-spacing:.5em;color:var(--muted);margin-top:6px}
+.brand .bj{display:block;font-size:12px;letter-spacing:.2em;color:var(--muted);margin-top:5px}
+header p{margin:12px 0 0;color:var(--muted);font-size:13px;max-width:65ch}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px}
+h2{font-size:16px;margin:0 0 12px;font-weight:700;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h2 small{font-weight:400;color:var(--muted);font-size:12px}
+h3{font-size:14px;margin:0 0 8px;font-weight:600}
+.grid{display:grid;gap:18px}
+.two{grid-template-columns:minmax(0,340px) minmax(0,1fr)}
+.cols{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+@media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+input,select,textarea{font:inherit;font-family:var(--f-num);font-size:14px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:6px 8px;width:100%;min-width:0}
+select,input[type=text]{font-family:var(--f-body)}
+textarea{min-height:110px;resize:vertical}
+input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--accent);height:28px;cursor:pointer}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;font-size:13px;font-weight:600;color:var(--panel);background:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:6px 12px;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent)}
+button.del{background:transparent;color:var(--ng);border-color:var(--line);padding:2px 8px;font-weight:500}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.big{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:34px;font-weight:600;line-height:1.1}
+.big span{font-size:14px;font-weight:400;color:var(--muted);margin-left:4px}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+.banner{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:8px 12px;font-size:13px;font-weight:500}
+.err{color:var(--ng);font-size:13px;font-weight:500}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:11px;color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right} td.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:11px;font-weight:700;border-radius:3px;padding:1px 7px;border:1px solid currentColor}
+.pill.ok{color:var(--ok);background:var(--ok-bg)} .pill.warn{color:var(--warn);background:var(--warn-bg)} .pill.ng{color:var(--ng);background:var(--ng-bg)}
+.tag{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 5px;margin-left:4px}
+.br{border-left:4px solid var(--c);padding-left:12px}
+.br h3{color:var(--c)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px}
+.bar{display:flex;height:34px;border-radius:4px;overflow:hidden;border:1px solid var(--line);margin:10px 0 4px}
+.bar div{background:var(--c);color:#fff;font-family:var(--f-num);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;min-width:0}
+.knob{width:150px;height:150px;flex:none;touch-action:none;cursor:grab;border-radius:50%}
+.knob:active{cursor:grabbing}
+.knob .kt{fill:none;stroke:var(--muted);stroke-width:8;stroke-dasharray:2 9.31;opacity:.55}
+.knob .kb{fill:var(--soft);stroke:var(--ink);stroke-width:2.5}
+.knob .ki{stroke:var(--accent);stroke-width:6;stroke-linecap:round}
+.knob .kd{fill:var(--line)}
+svg.ch{width:100%;height:auto;display:block;margin-top:8px}
+svg.ch text{font-family:var(--f-num);font-size:11px;fill:var(--muted)}
+svg.ch .ax{stroke:var(--line);stroke-width:1}
+svg.ch .ln{fill:none;stroke-width:2.4}
+svg.ch .req{stroke:var(--ink);stroke-width:1.4}
+svg.ch .tg{stroke-width:1;stroke-dasharray:5 4}
+svg.ch .pt{stroke:var(--panel);stroke-width:1.5}
+svg.ch text.lab{font-weight:600}
+/* 起動時のアニメーション: 1本の幹が3本の枝に分かれるしるし。配色は固定の暗色 */
+#intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;cursor:pointer;color:#eef3f8;
+  background:radial-gradient(60% 50% at 50% 42%,#16202c 0%,#0a0f15 70%);animation:introOut .8s cubic-bezier(.6,0,.2,1) 4.1s forwards}
+#intro .mark{width:min(230px,46vw);height:auto;overflow:visible;margin:0;animation:introLift .9s cubic-bezier(.3,.8,.2,1) 1.75s both}
+#intro .ln{fill:none;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+#intro .tr{stroke:#e8eef5;filter:drop-shadow(0 0 6px rgba(232,238,245,.6));animation:introDraw .55s cubic-bezier(.65,0,.25,1) .15s forwards}
+#intro .b1{stroke:#ff4d5e;filter:drop-shadow(0 0 7px rgba(255,77,94,.8));animation:introDraw .85s cubic-bezier(.65,0,.25,1) .75s forwards}
+#intro .b2{stroke:#4c8dff;filter:drop-shadow(0 0 7px rgba(76,141,255,.8));animation:introDraw .85s cubic-bezier(.65,0,.25,1) .83s forwards}
+#intro .b3{stroke:#9a6bff;filter:drop-shadow(0 0 7px rgba(154,107,255,.8));animation:introDraw .85s cubic-bezier(.65,0,.25,1) .91s forwards}
+#intro .tick{fill:none;stroke:#8fa3b8;stroke-width:5;stroke-dasharray:1 8.9;opacity:0;transform-origin:120px 122px;animation:introTick 1s ease .2s forwards,introSpin 50s linear infinite}
+#intro .orb{fill:none;stroke:#fff;stroke-width:4.5;stroke-linecap:round;stroke-dasharray:.001 .999;opacity:0;filter:drop-shadow(0 0 6px #fff);animation:introOrbit 1.5s cubic-bezier(.4,0,.6,1) 1.75s infinite,introShow .3s ease 1.75s forwards}
+#intro .o2{animation-delay:2.0s,2.0s} #intro .o3{animation-delay:2.25s,2.25s}
+#intro .jn{fill:#0a0f15;stroke:#e8eef5;stroke-width:2;transform-origin:120px 130px;transform:rotate(45deg) scale(0);animation:introPop .45s cubic-bezier(.3,1.6,.5,1) .7s forwards}
+#intro .tip{transform:scale(0);filter:drop-shadow(0 0 8px currentColor);animation:introPopDot .45s cubic-bezier(.3,1.6,.5,1) forwards}
+#intro .t1{fill:#ff4d5e;color:#ff4d5e;transform-origin:56px 34px;animation-delay:1.55s} #intro .t2{fill:#4c8dff;color:#4c8dff;transform-origin:120px 30px;animation-delay:1.63s} #intro .t3{fill:#9a6bff;color:#9a6bff;transform-origin:184px 34px;animation-delay:1.71s}
+#intro .word{display:flex;gap:.2em;margin-top:26px;font-family:"Syncopate","IBM Plex Sans JP",sans-serif;font-weight:700;font-size:clamp(40px,10vw,88px);line-height:1;padding-left:.2em}
+#intro .word span{display:block;opacity:0;transform:translateY(.35em);filter:blur(8px);animation:introLetter .7s cubic-bezier(.2,.8,.2,1) forwards}
+#intro .word span:nth-child(1){animation-delay:2.0s} #intro .word span:nth-child(2){animation-delay:2.09s} #intro .word span:nth-child(3){animation-delay:2.18s}
+#intro .rule{height:2px;width:0;margin-top:18px;background:linear-gradient(90deg,#ff4d5e,#4c8dff 50%,#9a6bff);animation:introRule .8s cubic-bezier(.6,0,.2,1) 2.45s forwards}
+#intro .sub{margin-top:14px;font-family:"Syncopate","IBM Plex Sans JP",sans-serif;font-weight:400;font-size:clamp(9px,2vw,14px);letter-spacing:.55em;padding-left:.55em;color:#b9c7d6;opacity:0;animation:introTrack .9s cubic-bezier(.2,.8,.2,1) 2.6s forwards}
+#intro .jp{margin-top:12px;font-family:var(--f-body);font-size:13px;letter-spacing:.34em;padding-left:.34em;color:#6f8399;opacity:0;animation:introShow .8s ease 2.95s forwards}
+@keyframes introDraw{to{stroke-dashoffset:0}}
+@keyframes introShow{to{opacity:1}}
+@keyframes introTick{to{opacity:.22}}
+@keyframes introSpin{to{transform:rotate(360deg)}}
+@keyframes introOrbit{from{stroke-dashoffset:0}to{stroke-dashoffset:-1}}
+@keyframes introPop{to{transform:rotate(45deg) scale(1)}}
+@keyframes introPopDot{to{transform:scale(1)}}
+@keyframes introLift{from{transform:translateY(34px) scale(1.12)}to{transform:none}}
+@keyframes introLetter{to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes introRule{to{width:min(300px,62vw)}}
+@keyframes introTrack{from{opacity:0;letter-spacing:1em}to{opacity:1;letter-spacing:.55em}}
+@keyframes introOut{to{opacity:0;visibility:hidden;transform:scale(1.06)}}
+@media (prefers-reduced-motion: reduce){#intro{display:none}}
+</style>
+</head>
+<body>
+<div id="intro" aria-hidden="true">
+  <svg class="mark" viewBox="0 0 240 240">
+    <circle class="tick" cx="120" cy="122" r="108"/>
+    <path class="ln tr" pathLength="1" d="M120 214 V130"/>
+    <path class="ln b1" pathLength="1" d="M120 130 C120 80 60 90 56 34"/>
+    <path class="ln b2" pathLength="1" d="M120 130 V30"/>
+    <path class="ln b3" pathLength="1" d="M120 130 C120 80 180 90 184 34"/>
+    <path class="orb" pathLength="1" d="M120 214 V130 C120 80 60 90 56 34"/>
+    <path class="orb o2" pathLength="1" d="M120 214 V130 V30"/>
+    <path class="orb o3" pathLength="1" d="M120 214 V130 C120 80 180 90 184 34"/>
+    <rect class="jn" x="112" y="122" width="16" height="16" rx="3"/>
+    <circle class="tip t1" cx="56" cy="34" r="6"/><circle class="tip t2" cx="120" cy="30" r="6"/><circle class="tip t3" cx="184" cy="34" r="6"/>
+  </svg>
+  <div class="word"><span>S</span><span>C</span><span>P</span></div>
+  <div class="rule"></div>
+  <div class="sub">FLOW SPLIT SIMULATOR</div>
+  <div class="jp">脳分離カニューレ分流シミュレータ</div>
+</div>
+<div class="wrap">
+<header>
+  <a href="../" style="display:inline-block;margin-bottom:10px;font-size:12px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px">← 一覧へ</a>
+  <h1 class="brand" aria-label="脳分離カニューレ分流シミュレータ">
+    <svg viewBox="0 0 240 240" aria-hidden="true"><path d="M120 214 V130" fill="none" stroke="var(--ink)" stroke-width="18" stroke-linecap="round"/><path d="M120 130 C120 80 60 90 56 34" fill="none" stroke="var(--b1)" stroke-width="18" stroke-linecap="round"/><path d="M120 130 V30" fill="none" stroke="var(--b2)" stroke-width="18" stroke-linecap="round"/><path d="M120 130 C120 80 180 90 184 34" fill="none" stroke="var(--b3)" stroke-width="18" stroke-linecap="round"/></svg>
+    <span><span class="bw">SCP</span><span class="bs">FLOW SPLIT SIMULATOR</span><span class="bj">脳分離カニューレ分流シミュレータ</span></span>
+  </h1>
+  <p>1台のポンプから分岐した脳分離送血で、カニューレの組み合わせによって各分枝へ何 mL/min 流れるかを推定します。教育・検討用の計算補助であり、実際の灌流は各枝の流量計と圧で確認してください。</p>
+</header>
+
+<div id="demoBanner" class="banner" hidden>いま使っているカニューレは動作確認用の架空データです。実データを登録するとデモは自動的に消えます。</div>
+
+<section>
+  <h2>1. 送血条件</h2>
+  <div class="grid two">
+    <div class="fields">
+      <label>分岐<select id="nb"><option value="3">3分枝（腕頭・左総頸・左鎖骨下）</option><option value="2">2分枝（腕頭・左総頸）</option></select></label>
+      <label>総流量の決め方<select id="mode"><option value="kg">mL/kg/min × 体重</option><option value="direct">直接入力</option></select></label>
+      <label id="lWt">体重 (kg)<input id="wt" type="number" value="60" min="2" max="200" step="1"></label>
+      <label id="lPk">灌流量 (mL/kg/min)<input id="pk" type="number" value="10" min="2" max="30" step="0.5"></label>
+      <label id="lQd" hidden>総流量 (mL/min)<input id="qd" type="number" value="600" min="50" max="3000" step="10"></label>
+    </div>
+    <div class="row" style="gap:26px;align-items:center">
+      <svg id="knob" class="knob" viewBox="0 0 160 160" tabindex="0" role="slider" aria-label="総流量のダイアル" aria-valuemin="0" aria-valuemax="3000">
+        <circle class="kt" cx="80" cy="80" r="72"/>
+        <circle class="kb" cx="80" cy="80" r="58"/>
+        <g id="knobRot"><line class="ki" x1="80" y1="30" x2="80" y2="50"/><circle class="kd" cx="80" cy="112" r="4"/><circle class="kd" cx="52.3" cy="64" r="4"/><circle class="kd" cx="107.7" cy="64" r="4"/></g>
+      </svg>
+      <div><div class="note" style="margin:0 0 2px">総流量</div><div class="big" id="qOut">–<span>mL/min</span></div>
+        <div class="note" id="qSub" style="margin:4px 0 0"></div>
+        <div class="note" style="margin:6px 0 0">ダイアルを回すと変わります（1回転で300 mL/min）。<br>マウスホイール、左右キーでも動かせます。</div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>2. 各分枝の設定 <small>カニューレと、その先の血管床の条件</small></h2>
+  <div class="grid cols" id="branches"></div>
+  <p class="note" id="tgSum" style="margin-top:12px"></p>
+  <p class="note">各分枝の血管床は一定の抵抗として扱います。抵抗は「目標流量を流したときの先端圧」から、先端圧÷目標流量で決めています。脳血流の自己調節や温度による変化は含みません。目標流量の初期値は、開いたときの総流量を3分枝で 50／30／20%、2分枝で 60／40% に分けた値です。総流量を変えても目標流量は変わりません。</p>
+</section>
+
+<section>
+  <h2>3. 分流の結果 <small>分岐部の圧が全分枝で等しくなる点を解いています</small></h2>
+  <div id="result"></div>
+  <div class="grid cols" style="margin-top:6px">
+    <div><h3>総流量を変えたとき</h3><div id="chart"></div>
+      <label style="font-size:13px;color:var(--ink);margin-top:6px"><span>グラフ上の総流量 <b id="xVal" style="font-family:var(--f-num);font-size:18px"></b> mL/min</span><input id="xs" type="range" min="100" max="1500" step="10"></label>
+      <div class="row"><button class="ghost" id="xReset" type="button" hidden>1の総流量に戻す</button></div></div>
+    <div><h3>カニューレの圧力損失</h3><div id="chart2"></div></div>
+  </div>
+  <p class="note">分岐部の圧 ＝ カニューレの圧力損失（その枝の流量での値）＋ 先端圧（血管床の抵抗×流量）で、これが全分枝で等しく、各枝の流量の合計が総流量になる点を求めます。カニューレの圧力損失は、登録した測定点の間を直線で補間し、測定範囲の外（低流量側・高流量側）は二次式（ΔP = aQ + bQ²）の近似曲線を端の測定点に合わせて使い、「測定範囲外」と表示します。分岐より先の回路チューブの抵抗、粘度や温度の違いは含みません。</p>
+</section>
+
+<section>
+  <h2>4. カニューレ登録 <small id="dbCount"></small></h2>
+  <div class="grid two">
+    <form id="addForm">
+      <div class="fields">
+        <label>メーカー<input id="fMaker" type="text" required></label>
+        <label>型式<input id="fModel" type="text" required></label>
+        <label>サイズ (Fr)<input id="fFr" type="number" min="4" max="30" step="0.5" required></label>
+      </div>
+      <label style="margin-top:10px">流量-圧力損失の点（1行に「流量 mL/min, ΔP mmHg」）
+        <textarea id="fPts" placeholder="100, 9&#10;200, 30&#10;300, 62&#10;400, 104" required></textarea></label>
+      <label style="margin-top:10px">出典メモ<input id="fSrc" type="text" placeholder="添付文書 第○版、測定流体 など"></label>
+      <div class="row" style="margin-top:10px"><button type="submit">登録する</button><span class="err" id="fErr"></span></div>
+    </form>
+    <div>
+      <div class="tblwrap" id="dbList"></div>
+      <details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;color:var(--accent);font-weight:600">データの書き出し・読み込み（JSON）</summary>
+        <textarea id="json" style="margin-top:8px" spellcheck="false"></textarea>
+        <div class="row" style="margin-top:8px"><button class="ghost" id="jOut" type="button">書き出す</button><button class="ghost" id="jCopy" type="button">コピー</button><button class="ghost" id="jIn" type="button">この内容を読み込む</button><span class="note" id="jMsg" style="margin:0"></span></div>
+      </details>
+      <p class="note">ここで登録した分はこのブラウザだけに保存されます。別の端末でも使う場合は JSON を書き出して保管してください。</p>
+    </div>
+  </div>
+</section>
+</div>
+
+<script>
+// ---- データ（流量は mL/min、圧は mmHg）----
+const BUILTIN = [{"id": "sv-hfsp-8", "maker": "SmartVascular", "model": "ハイフローSPスタッド", "fr": 8, "len": 27, "pts": [[52, 40], [71, 50], [89, 76], [106, 100], [122, 126], [130, 150], [155, 174], [169, 200], [193, 250], [221, 276], [244, 325]], "src": "カタログ「ハイフローSPスタッドカテーテル流量測定試験（社内データ）」の測定点をPDFから抽出。測定流体の記載なし"}, {"id": "sv-hfsp-10", "maker": "SmartVascular", "model": "ハイフローSPスタッド", "fr": 10, "len": 27, "pts": [[145, 40], [192, 50], [250, 76], [265, 100], [323, 126], [337, 150], [396, 174], [419, 200], [478, 250], [534, 276], [603, 325]], "src": "カタログ「ハイフローSPスタッドカテーテル流量測定試験（社内データ）」の測定点をPDFから抽出。測定流体の記載なし"}, {"id": "sv-hfsp-12", "maker": "SmartVascular", "model": "ハイフローSPスタッド", "fr": 12, "len": 27, "pts": [[239, 40], [275, 50], [358, 76], [407, 100], [481, 126], [504, 150], [576, 174], [611, 200], [710, 250], [767, 276]], "src": "カタログ「ハイフローSPスタッドカテーテル流量測定試験（社内データ）」の測定点をPDFから抽出。測定流体の記載なし"}, {"id": "sv-hfsp-14", "maker": "SmartVascular", "model": "ハイフローSPスタッド", "fr": 14, "len": 27, "pts": [[304, 40], [360, 50], [480, 76], [514, 100], [623, 126], [660, 150], [743, 174]], "src": "カタログ「ハイフローSPスタッドカテーテル流量測定試験（社内データ）」の測定点をPDFから抽出。測定流体の記載なし"}, {"id": "sv-hfsp-16", "maker": "SmartVascular", "model": "ハイフローSPスタッド", "fr": 16, "len": 27, "pts": [[396, 40], [460, 50], [640, 76], [705, 100], [791, 126]], "src": "カタログ「ハイフローSPスタッドカテーテル流量測定試験（社内データ）」の測定点をPDFから抽出。測定流体の記載なし"}, {"id": "mera-pckc-a-14", "maker": "泉工", "model": "PCKC-A（送血）", "fr": 14, "len": 15, "pts": [[250, 8.2], [500, 15.2], [750, 23.5], [1250, 52.1], [1500, 71.2], [2000, 118.5]], "src": "泉工医科工業 カタログD-113（2019/3）フローチャート。33w/w%グリセリン溶液。図を高解像度で描画して曲線を追跡"}, {"id": "mera-pckc-a-16", "maker": "泉工", "model": "PCKC-A（送血）", "fr": 16, "len": 15, "pts": [[250, 4.0], [500, 7.3], [750, 11.4], [1000, 17.4], [1250, 25.7], [1500, 35.5], [2000, 60.0], [2500, 90.6], [3000, 128.1]], "src": "泉工医科工業 カタログD-113（2019/3）フローチャート。33w/w%グリセリン溶液。図を高解像度で描画して曲線を追跡"}, {"id": "mera-pckc-a-18", "maker": "泉工", "model": "PCKC-A（送血）", "fr": 18, "len": 15, "pts": [[250, 2.7], [500, 4.6], [750, 7.1], [1250, 14.7], [1500, 19.7], [2000, 32.2], [2500, 47.4], [3500, 86.8], [4000, 110.9], [4500, 137.4]], "src": "泉工医科工業 カタログD-113（2019/3）フローチャート。33w/w%グリセリン溶液。図を高解像度で描画して曲線を追跡"}, {"id": "mera-pckc-a-20", "maker": "泉工", "model": "PCKC-A（送血）", "fr": 20, "len": 15, "pts": [[250, 1.6], [500, 2.8], [750, 4.1], [1000, 6.0], [1250, 8.4], [1500, 11.3], [2000, 18.2], [2500, 26.8], [3000, 37.1], [3500, 48.8], [4000, 62.3], [4500, 76.9], [5000, 94.2], [5500, 112.5]], "src": "泉工医科工業 カタログD-113（2019/3）フローチャート。33w/w%グリセリン溶液。図を高解像度で描画して曲線を追跡"}, {"id": "terumo-cx-a-13.5", "maker": "テルモ", "model": "キャピオックス経皮カテーテル（送血）", "fr": 13.5, "pts": [[1000, 37], [2000, 125], [3000, 254], [3300, 300]], "src": "テルモ 流量特性図（牛血液 Ht35% 37℃）を目視で読み取り。1 L/min 未満は測定点なし"}, {"id": "terumo-cx-a-15", "maker": "テルモ", "model": "キャピオックス経皮カテーテル（送血）", "fr": 15, "pts": [[1000, 27], [2000, 91], [3000, 185], [3950, 300]], "src": "テルモ 流量特性図（牛血液 Ht35% 37℃）を目視で読み取り。1 L/min 未満は測定点なし"}, {"id": "terumo-cx-a-16.5", "maker": "テルモ", "model": "キャピオックス経皮カテーテル（送血）", "fr": 16.5, "pts": [[1000, 18], [2000, 60], [3000, 122], [4000, 203], [5000, 300]], "src": "テルモ 流量特性図（牛血液 Ht35% 37℃）を目視で読み取り。1 L/min 未満は測定点なし"}]; // 資料から読み取った実データ
+const DEMO = [[12,600],[14,330],[16,200],[18,120]].map((d,i)=>({id:"demo"+i,maker:"架空デモ",model:"DEMO-"+d[0],fr:d[0],demo:true,src:"動作確認用の架空値",
+  pts:[100,200,300,400,500,600,800].map(q=>[q,Math.round(d[1]*Math.pow(q/1000,1.8))])}));
+const KEY="scp-cannula-db-v1";
+let user=[];
+try{const s=localStorage.getItem(KEY);if(s){const a=JSON.parse(s);if(Array.isArray(a))user=a.filter(valid);}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(user.map(strip)));}catch(e){}}
+function strip(c){const o=Object.assign({},c);delete o._p;return o;}
+function valid(c){return c&&isFinite(c.fr)&&Array.isArray(c.pts)&&c.pts.length>=1&&c.pts.every(p=>Array.isArray(p)&&p[0]>0&&p[1]>=0);}
+function db(){const real=BUILTIN.concat(user);return real.length?real:DEMO;}
+const cid=c=>c.id||[c.maker,c.model,c.fr].join("|");
+const cname=c=>c.maker+" "+c.model+" "+(+c.fr)+"Fr";
+
+// ---- 計算 ----
+function fit(pts){let s11=0,s12=0,s22=0,t1=0,t2=0;for(const [q,p] of pts){s11+=q*q;s12+=q*q*q;s22+=q*q*q*q;t1+=q*p;t2+=q*q*p;}
+  const det=s11*s22-s12*s12;let a,b;
+  if(pts.length<2||Math.abs(det)<1e-6*s11*s22){a=0;b=t2/s22;}else{a=(t1*s22-t2*s12)/det;b=(t2*s11-t1*s12)/det;if(a<0){a=0;b=t2/s22;}else if(b<0){b=0;a=t1/s11;}}
+  return {a,b};}
+function prep(c){if(c._p)return c._p;const pts=c.pts.slice().sort((x,y)=>x[0]-y[0]),f=fit(pts),g=q=>f.a*q+f.b*q*q,l=pts[pts.length-1],h=pts[0];
+  return c._p={pts,g,qmin:h[0],qmax:l[0],sLo:g(h[0])>0?h[1]/g(h[0]):1,sHi:g(l[0])>0?l[1]/g(l[0]):1};}
+function dp(c,q){if(!(q>0))return 0;const m=prep(c);
+  if(q<m.qmin)return m.g(q)*m.sLo;       // 測定範囲より低い流量: 近似曲線を最小測定点に合わせる
+  if(q>m.qmax)return m.g(q)*m.sHi;       // 測定範囲より高い流量: 近似曲線を最大測定点に合わせる
+  const P=m.pts;let i=1;while(i<P.length-1&&P[i][0]<q)i++;const a=P[i-1],b=P[i];return a[1]+(b[1]-a[1])*(q-a[0])/(b[0]-a[0]);}
+const outR=(c,q)=>{const m=prep(c);return q<m.qmin||q>m.qmax;};
+// 分岐部の圧 pj のとき、その枝に流れる流量
+function branchFlow(b,pj){const f=q=>dp(b.c,q)+b.R*q;let lo=0,hi=5000;if(f(hi)<=pj)return hi;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(f(m)<pj)lo=m;else hi=m;}return (lo+hi)/2;}
+function solve(bs,qt){let lo=0,hi=3000;for(let i=0;i<45;i++){const m=(lo+hi)/2,s=bs.reduce((a,b)=>a+branchFlow(b,m),0);if(s<qt)lo=m;else hi=m;}
+  const pj=(lo+hi)/2;return {pj,q:bs.map(b=>branchFlow(b,pj))};}
+
+// ---- 表示 ----
+const $=id=>document.getElementById(id);
+const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:NaN;};
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const fx=(v,d)=>isFinite(v)?v.toFixed(d):"–";
+const NAMES=["腕頭動脈","左総頸動脈","左鎖骨下動脈"],COL=["var(--b1)","var(--b2)","var(--b3)"],SPLIT={3:[.5,.3,.2],2:[.6,.4]};
+const ST=NAMES.map((n,i)=>({name:n,col:COL[i],can:"",tq:null,tp:50})); // 分枝ごとの入力状態
+let QT=NaN,XUSER=null;
+
+function totalFlow(){const m=$("mode").value;$("lWt").hidden=$("lPk").hidden=m!=="kg";$("lQd").hidden=m!=="direct";
+  QT=m==="kg"?num("wt")*num("pk"):num("qd");$("qOut").innerHTML=fx(QT,0)+"<span>mL/min</span>";
+  const w=num("wt");$("qSub").textContent=isFinite(QT)&&w>0?"体重 "+fx(w,0)+" kg で "+fx(QT/w,1)+" mL/kg/min":"";
+  if(isFinite(QT)){$("knobRot").setAttribute("transform","rotate("+((QT/300*360)%360).toFixed(1)+" 80 80)");$("knob").setAttribute("aria-valuenow",Math.round(QT));}}
+// ダイアル: 回した角度の分だけ総流量を増減する（1回転=300 mL/min、5 mL/min刻み）。回すと「直接入力」に切り替わる
+function setTotal(v){v=Math.max(0,Math.min(3000,Math.round(v/5)*5));$("mode").value="direct";$("qd").value=v;render();}
+function nB(){return +$("nb").value;}
+function retarget(){const n=nB();ST.forEach((s,i)=>{s.tq=i<n&&isFinite(QT)?Math.round(QT*SPLIT[n][i]/5)*5:null;});}
+function groups(list){const o=[];list.forEach(c=>{const k=c.maker+" "+c.model;let g=o.find(x=>x.k===k);if(!g){g={k,v:[]};o.push(g);}g.v.push(c);});return o;}
+function drawBranches(){
+  const n=nB(),list=db();
+  ST.forEach(s=>{if(!list.some(c=>cid(c)===s.can))s.can=cid(list[Math.min(2,list.length-1)]);});
+  $("branches").innerHTML=ST.slice(0,n).map((s,i)=>'<div class="br" style="--c:'+s.col+'"><h3>'+s.name+'</h3><div class="fields">'
+    +'<label style="grid-column:1/-1">カニューレ<select data-i="'+i+'" data-k="can">'+groups(list).map(g=>'<optgroup label="'+esc(g.k)+'">'+g.v.map(c=>'<option value="'+esc(cid(c))+'"'+(cid(c)===s.can?" selected":"")+'>'+(+c.fr)+'Fr</option>').join("")+'</optgroup>').join("")+'</select></label>'
+    +'<label>目標流量 (mL/min)<input type="number" data-i="'+i+'" data-k="tq" value="'+(s.tq==null?"":s.tq)+'" min="10" max="2000" step="5"></label>'
+    +'<label>そのときの先端圧 (mmHg)<input type="number" data-i="'+i+'" data-k="tp" value="'+s.tp+'" min="5" max="150" step="1"></label>'
+    +'</div><p class="note" id="rn'+i+'"></p></div>').join("");
+}
+function branches(){const n=nB(),list=db();
+  return ST.slice(0,n).map((s,i)=>{const c=list.find(x=>cid(x)===s.can)||list[Math.min(2,list.length-1)];s.can=cid(c);return {i,name:s.name,col:s.col,c,tq:s.tq,tp:s.tp,R:s.tp/s.tq};});}
+function axes(xm,ym,xstep,ystep,xl,yl){const W=520,H=270,L=48,R=84,T=18,B=34,X=q=>L+(W-L-R)*q/xm,Y=v=>H-B-(H-T-B)*v/ym;
+  let s='<svg class="ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+yl+'">';
+  for(let v=0;v<=ym+1e-6;v+=ystep)s+='<line class="ax" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';
+  for(let q=0;q<=xm+1e-6;q+=xstep)s+='<text x="'+X(q)+'" y="'+(H-B+15)+'" text-anchor="middle">'+q+'</text>';
+  return {s:s+'<text x="'+(W-R)+'" y="'+(H-4)+'" text-anchor="end">'+xl+'</text><text x="'+L+'" y="11">'+yl+'</text>',X,Y,L,R,T,B,W,H};}
+const nice=v=>{const p=Math.pow(10,Math.floor(Math.log10(v))),m=v/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;};
+
+function render(){
+  totalFlow();
+  if(ST.slice(0,nB()).some(s=>s.tq==null))retarget();
+  if(!$("branches").children.length||$("branches").children.length!==nB())drawBranches();
+  const bs=branches(),okIn=isFinite(QT)&&QT>0&&bs.every(b=>b.tq>0&&b.tp>0);
+  const sumT=bs.reduce((a,b)=>a+(b.tq||0),0);
+  $("tgSum").textContent="目標流量の合計 "+fx(sumT,0)+" mL/min"+(Math.abs(sumT-QT)>1?"（総流量 "+fx(QT,0)+" と一致していません）":"");
+  bs.forEach(b=>{$("rn"+b.i).textContent=b.tq>0&&b.tp>0?"血管床の抵抗 "+fx(b.R*1000,0)+" mmHg/(L/min) ・ 目標流量でのカニューレ圧損 "+fx(dp(b.c,b.tq),0)+" mmHg"+(outR(b.c,b.tq)?"（測定範囲外）":""):"目標流量と先端圧を入れてください。";});
+  const real=BUILTIN.concat(user);$("demoBanner").hidden=real.length>0;
+  if(!okIn){$("result").innerHTML='<p class="err">総流量と、各分枝の目標流量・先端圧を確認してください。</p>';$("chart").innerHTML=$("chart2").innerHTML="";listDb();return;}
+  // 結果
+  const r=solve(bs,QT);
+  let h='<div class="row" style="gap:36px;align-items:flex-start"><div><div class="note" style="margin:0 0 2px">分岐部の圧</div><div class="big">'+fx(r.pj,0)+'<span>mmHg</span></div></div>'
+    +'<div style="flex:1 1 380px;min-width:0"><div class="note" style="margin:0">各分枝への配分</div><div class="bar">'+bs.map((b,k)=>'<div style="--c:'+b.col+';flex:'+Math.max(r.q[k],0.001)+' 1 0">'+fx(r.q[k],0)+'</div>').join("")+'</div></div></div>';
+  h+='<div class="tblwrap"><table><thead><tr><th>分枝</th><th>カニューレ</th><th class="n">流量</th><th class="n">割合</th><th class="n">目標</th><th class="n">目標との差</th><th class="n">カニューレ圧損</th><th class="n">先端圧</th><th>判定</th></tr></thead><tbody>';
+  bs.forEach((b,k)=>{const q=r.q[k],d=q-b.tq,rel=d/b.tq,st=Math.abs(rel)<=0.1?"ok":Math.abs(rel)<=0.25?"warn":"ng";
+    h+='<tr><td><span class="dot" style="--c:'+b.col+'"></span>'+b.name+'</td><td>'+esc(cname(b.c))+(b.c.demo?'<span class="tag">デモ</span>':'')+(outR(b.c,q)?'<span class="tag">測定範囲外</span>':'')+'</td><td class="n"><b>'+fx(q,0)+'</b> mL/min</td><td class="n">'+fx(100*q/QT,0)+' %</td><td class="n">'+fx(b.tq,0)+'</td><td class="n">'+(d>=0?"+":"−")+fx(Math.abs(d),0)+'</td><td class="n">'+fx(dp(b.c,q),0)+' mmHg</td><td class="n">'+fx(b.R*q,0)+' mmHg</td><td><span class="pill '+st+'">'+(st==="ok"?"目標どおり":d>0?"流れすぎ":"不足")+'</span></td></tr>';});
+  $("result").innerHTML=h+'</tbody></table></div><p class="note">判定は、目標流量との差が±10%以内で「目標どおり」、±25%以内は黄色、それを超えると赤で表示します。</p>';
+  // グラフ1: 総流量と各枝の流量
+  const xs=$("xs");xs.max=Math.max(1500,Math.ceil(QT/100)*100+300);if(XUSER===null)xs.value=QT;
+  const xc=XUSER!==null?XUSER:QT;$("xVal").textContent=fx(xc,0);$("xReset").hidden=XUSER===null;
+  const xm=+xs.max,rm=solve(bs,xm),ym=nice(Math.max.apply(null,rm.q)*1.05),A=axes(xm,ym,xm>2000?500:300,ym/5,"総流量 mL/min","各枝の流量 mL/min");
+  let g=A.s;const rc=solve(bs,xc);
+  bs.forEach((b,k)=>{let d="";for(let x=0;x<=xm;x+=xm/60){const v=x>0?solve(bs,x).q[k]:0;d+=(d?"L":"M")+A.X(x).toFixed(1)+" "+A.Y(v).toFixed(1);}
+    g+='<path class="ln" stroke="'+b.col+'" d="'+d+'"/><text class="lab" style="fill:'+b.col+'" x="'+(A.X(xm)+5)+'" y="'+(A.Y(rm.q[k])+4)+'">'+b.name.replace("動脈","")+'</text>';});
+  g+='<line class="req" x1="'+A.X(xc)+'" x2="'+A.X(xc)+'" y1="'+A.T+'" y2="'+(A.H-A.B)+'"/>';
+  bs.forEach((b,k)=>{g+='<circle class="pt" fill="'+b.col+'" cx="'+A.X(xc)+'" cy="'+A.Y(rc.q[k])+'" r="5"/><text class="lab" style="fill:'+b.col+'" x="'+(A.X(xc)+8)+'" y="'+(A.Y(rc.q[k])-6)+'">'+fx(rc.q[k],0)+'</text>';});
+  $("chart").innerHTML=g+'</svg>';
+  // グラフ2: カニューレの圧力損失
+  const qm=nice(Math.max.apply(null,r.q.concat(bs.map(b=>b.tq)))*1.3),pm=nice(Math.max.apply(null,bs.map(b=>dp(b.c,qm)))*0.75),A2=axes(qm,pm,qm/5,pm/5,"流量 mL/min","ΔP mmHg");
+  let g2=A2.s;
+  bs.forEach((b,k)=>{let d="",lx=0,ly=0;for(let q=0;q<=qm+1e-6;q+=qm/50){const v=dp(b.c,q);if(v>pm)break;d+=(d?"L":"M")+A2.X(q).toFixed(1)+" "+A2.Y(v).toFixed(1);lx=A2.X(q);ly=A2.Y(v);}
+    g2+='<path class="ln" stroke="'+b.col+'" d="'+d+'"/><text class="lab" style="fill:'+b.col+'" x="'+(lx+5)+'" y="'+(ly+4+k*11)+'">'+(+b.c.fr)+'Fr</text><circle class="pt" fill="'+b.col+'" cx="'+A2.X(r.q[k])+'" cy="'+A2.Y(Math.min(pm,dp(b.c,r.q[k])))+'" r="5"/>';});
+  $("chart2").innerHTML=g2+'</svg>';
+  listDb();
+}
+function listDb(){const real=BUILTIN.concat(user);
+  $("dbCount").textContent=real.length?"登録 "+real.length+" 本":"未登録（デモ表示中）";
+  if(!real.length){$("dbList").innerHTML='<p class="note" style="margin:0">まだ実データがありません。左のフォームから登録できます。</p>';return;}
+  let h='<table><thead><tr><th>メーカー / 型式</th><th class="n">Fr</th><th class="n">点数</th><th>出典</th><th></th></tr></thead><tbody>';
+  real.forEach(c=>{const ui=user.indexOf(c);h+='<tr><td>'+esc(c.maker)+' '+esc(c.model)+'</td><td class="n">'+(+c.fr)+'</td><td class="n">'+c.pts.length+'</td><td>'+esc(c.src||"")+'</td><td>'+(ui>=0?'<button class="del" type="button" data-del="'+ui+'">削除</button>':'<span class="tag">内蔵</span>')+'</td></tr>';});
+  $("dbList").innerHTML=h+'</tbody></table>';}
+
+// ---- 起動時のアニメーション: 終わったら取り除く。クリックで飛ばせる ----
+{const it=$("intro");if(it){const end=()=>{if(it.parentNode)it.remove();};it.addEventListener("click",end);it.addEventListener("animationend",e=>{if(e.target===it)end();});setTimeout(end,5600);}}
+// ---- 操作 ----
+{const k=$("knob");let on=false,last=0,acc=0,base=0;
+  const ang=e=>{const r=k.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI;};
+  k.addEventListener("pointerdown",e=>{on=true;last=ang(e);acc=0;base=isFinite(QT)?QT:0;try{k.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
+  k.addEventListener("pointermove",e=>{if(!on)return;const a=ang(e);let d=a-last;if(d>180)d-=360;if(d<-180)d+=360;last=a;acc+=d;setTotal(base+acc/360*300);});
+  ["pointerup","pointercancel"].forEach(n=>k.addEventListener(n,()=>{on=false;}));
+  k.addEventListener("wheel",e=>{e.preventDefault();setTotal((isFinite(QT)?QT:0)+(e.deltaY<0?10:-10));},{passive:false});
+  k.addEventListener("keydown",e=>{const d={ArrowRight:10,ArrowUp:10,ArrowLeft:-10,ArrowDown:-10,PageUp:50,PageDown:-50}[e.key];if(!d)return;e.preventDefault();setTotal((isFinite(QT)?QT:0)+d);});}
+["nb","mode","wt","pk","qd"].forEach(id=>$(id).addEventListener("input",()=>{if(id==="nb"){retarget();drawBranches();}render();}));
+$("branches").addEventListener("input",e=>{const t=e.target,i=t.getAttribute("data-i"),k=t.getAttribute("data-k");if(i===null)return;ST[+i][k]=k==="can"?t.value:parseFloat(t.value);render();});
+$("xs").addEventListener("input",()=>{XUSER=parseFloat($("xs").value);render();});
+$("xReset").addEventListener("click",()=>{XUSER=null;render();});
+$("addForm").addEventListener("submit",e=>{e.preventDefault();
+  const pts=$("fPts").value.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>l.split(/[,\t\s、，]+/).map(Number));
+  const c={id:"u"+Date.now(),maker:$("fMaker").value.trim(),model:$("fModel").value.trim(),fr:num("fFr"),pts:pts.map(p=>[p[0],p[1]]),src:$("fSrc").value.trim()};
+  if(pts.some(p=>p.length<2||!isFinite(p[0])||!isFinite(p[1]))||!valid(c)){$("fErr").textContent="点の書式を確認してください（例: 300, 62）。流量は0より大きい値にします。";return;}
+  $("fErr").textContent="";user.push(c);save();$("fModel").value="";$("fFr").value="";$("fPts").value="";drawBranches();render();});
+$("dbList").addEventListener("click",e=>{const i=e.target.getAttribute&&e.target.getAttribute("data-del");if(i!==null&&i!==undefined&&i!==""){user.splice(+i,1);save();drawBranches();render();}});
+$("jOut").addEventListener("click",()=>{$("json").value=JSON.stringify(user.map(strip),null,1);$("jMsg").textContent="登録分を書き出しました。";});
+$("jCopy").addEventListener("click",()=>{navigator.clipboard.writeText($("json").value).then(()=>{$("jMsg").textContent="コピーしました。";}).catch(()=>{$("jMsg").textContent="コピーできませんでした。欄の内容を選択してコピーしてください。";});});
+$("jIn").addEventListener("click",()=>{try{const a=JSON.parse($("json").value);if(!Array.isArray(a))throw 0;const ok=a.filter(valid);user=ok.map(strip);save();drawBranches();render();$("jMsg").textContent=ok.length+" 本を読み込みました"+(ok.length<a.length?"（不正な "+(a.length-ok.length)+" 本は除外）":"")+"。";}catch(err){$("jMsg").textContent="JSONとして読めませんでした。";}});
+render();
+</script>
+</body>
+</html>
