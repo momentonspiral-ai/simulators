@@ -822,7 +822,7 @@ function do2Chart(base,cur,qOf,qNow,dc,tag,sa){
   const dem=base.vo2,dcA=dc*BSA,d2=q=>{const r=lungModel(qOf(q));return r?r.qs*r.ca*10:NaN;},now=cur.qs*cur.ca*10;
   const xm=Math.max(800,Math.ceil(Math.max(now,d2(7)||0,dem*5.4)/200)*200),ym=Math.max(150,Math.ceil(dem*1.75/50)*50);
   const A=axes(xm,ym,ym>300?100:50,"DO₂ mL/min","VO₂ mL/min",xm>1600?400:200);
-  const vo=d=>d<dcA?dem*d/dcA:dem,sv=d=>d>0?sa*(1-vo(d)/d):NaN,Ys=v=>A.H-A.B-(A.H-A.T-A.B)*0.5*v/100,xr=A.W-A.R;
+  const vo=d=>d<dcA?dem*d/dcA:dem,sv=d=>d>0?fromC(cur.ca*(1-vo(d)/d),base.hb).S*100:NaN,Ys=v=>A.H-A.B-(A.H-A.T-A.B)*0.5*v/100,xr=A.W-A.R;
   let s=A.s;
   s+='<rect class="band" x="'+A.L+'" y="'+A.T+'" width="'+(Math.min(A.X(dcA),xr)-A.L)+'" height="'+(A.H-A.T-A.B)+'" style="fill:var(--ng-bg)"/>';
   // 右の SvO₂ 軸
@@ -927,7 +927,7 @@ function lungCalc(){
     const vi2=2*base.vo2/BSA;if(DO2C_AUTO)$("do2c").value=Math.round(vi2);const dc=Math.max(50,num("do2c")||vi2),qOf=q=>Object.assign({},base,hy?{qa:q}:hasA?{qa:q}:{qr:q}),g=do2Chart(base,r,qOf,qe,dc,hy?"動脈送血":"ECMO",art.S*100),nf=needFlow(qOf,dc);
     h+=g.svg+'<p style="margin:4px 0 0;font-size:13px">いまの DO₂ は <b>'+fx(g.now,0)+' mL/min</b>（DO₂I '+fx(g.now/BSA,0)+'、DO₂crit の '+fx(g.now/g.dcA*100,0)+'%）、DO₂/VO₂ は <b>'+fx(g.ratio,1)+'</b> です。'+(g.st==="ng"?'<b style="color:var(--ng)">供給依存域</b>に入っていて、想定した VO₂ を組織がまかなえず、嫌気性代謝（乳酸の上昇）が始まる領域です。':g.st==="warn"?'DO₂crit は超えていますが、余裕は2割未満です。':'DO₂crit を十分に上回っています。')
       +(isFinite(nf)?' いまの条件で DO₂crit に届く'+(hy?"動脈送血":"ECMO")+'流量は <b>約 '+fx(nf,1)+' L/min</b> です。':' いまの条件では、'+(hy?"動脈送血":"ECMO")+'流量を10 L/min にしても DO₂crit に届きません。')+(vv?' V-V では全身へ送られる血液の量は心拍出量で決まるため、ECMO流量を上げても動脈血の酸素含量が上限（SaO₂ 100%）に近づくだけです。DO₂ を上げるには心拍出量か Hb を上げるか、V-A 系への変更を考える状況です。':'')+'</p>'
-      +'<p class="note" style="margin-top:4px">折れ線は、想定した VO₂（'+fx(g.dem,0)+' mL/min）が DO₂crit までは保たれ、それより下では供給に比例して下がるという二相性のモデルです。上段の数字は DO₂/VO₂ 比で、正常はおよそ 4〜5 で、2 を下回ると代謝が落ち始めるとされます。いまの設定の DO₂crit は比で '+fx(g.dcA/g.dem,1)+' にあたります。青の破線は右軸の SvO₂ で、SvO₂ ≒ SaO₂ ×（1 − VO₂÷DO₂）として、SaO₂ をいまの値（'+fx(art.S*100,0)+'%）に固定して描いています。DO₂crit より左（点線）は酸素摂取率が頭打ちになるため、SvO₂ はそれ以上下がらない形になります。DO₂crit は、はじめは想定 VO₂I の2倍（DO₂/VO₂ = 2:1、酸素摂取率 50%）に自動で合わせ、VO₂ の想定を変えると一緒に動きます。欄に値を入れるとその値で固定し、空欄に戻すと自動に戻ります。麻酔下の患者で測られた値は約 330 mL/min/m²（約 8〜10 mL/kg/min）で、敗血症などでは高くなります。横軸の上の目盛りは、ほかの条件を変えずに '+(hy?"動脈送血":"ECMO")+'流量を 0〜8 L/min にしたときの DO₂ です。</p>';}
+      +'<p class="note" style="margin-top:4px">折れ線は、想定した VO₂（'+fx(g.dem,0)+' mL/min）が DO₂crit までは保たれ、それより下では供給に比例して下がるという二相性のモデルです。上段の数字は DO₂/VO₂ 比で、正常はおよそ 4〜5 で、2 を下回ると代謝が落ち始めるとされます。いまの設定の DO₂crit は比で '+fx(g.dcA/g.dem,1)+' にあたります。青の破線は右軸の SvO₂（全身から戻る混合静脈血）で、CvO₂ = CaO₂ ×（1 − VO₂÷DO₂）から、溶存酸素を含めて SO₂ に直しています。CaO₂ はいまの値（SaO₂ '+fx(art.S*100,0)+'%）に固定しています。'+(hasR?'SvO₂ の欄は脱血側（再循環を含む）の値なので、このグラフの値より高く出ます。':'')+'DO₂crit より左（点線）は酸素摂取率が頭打ちになるため、SvO₂ はそれ以上下がらない形になります。DO₂crit は、はじめは想定 VO₂I の2倍（DO₂/VO₂ = 2:1、酸素摂取率 50%）に自動で合わせ、VO₂ の想定を変えると一緒に動きます。欄に値を入れるとその値で固定し、空欄に戻すと自動に戻ります。麻酔下の患者で測られた値は約 330 mL/min/m²（約 8〜10 mL/kg/min）で、敗血症などでは高くなります。横軸の上の目盛りは、ほかの条件を変えずに '+(hy?"動脈送血":"ECMO")+'流量を 0〜8 L/min にしたときの DO₂ です。</p>';}
   else if(coOn)h+=lungChart(base,r)+'<p class="note" style="margin-top:4px">いまの流量・Hb・VO₂ のまま、シャント率を変えたときの自己肺を出た血液の SO₂ です（'+(hasA?"V-A系では自己心側・右手の値":"V-V系では患者の動脈血の値")+'）。細線は FiO₂ 0.21・0.4・0.6・0.8・1.0、太線がいまの FiO₂、点線は SO₂ 90% です。シャント率が高いほど、FiO₂ を上げても SO₂ が上がりにくくなります。</p>';
   if(!coOn)h+='<p class="note">心拍出量が空欄のため、自己肺を通る血流はゼロ（全量をECMOで送る）として計算しています。この場合、シャント率と FiO₂ は結果に影響しません。</p>';
   $("lungOut").innerHTML=h;
