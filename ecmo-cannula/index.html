@@ -119,6 +119,10 @@ svg .guide{stroke:var(--ink);stroke-width:1;stroke-dasharray:2 3;opacity:.6}
 svg .pt{stroke:var(--panel);stroke-width:1.5;fill:var(--ok)} svg .pt.warn{fill:var(--warn)} svg .pt.ng{fill:var(--ng)}
 .verdict{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .err{color:var(--ng);font-size:13px;font-weight:500}
+.lung{margin-bottom:14px;padding:10px 12px 12px;border:1px solid var(--line);border-radius:6px;background:var(--soft)}
+.lung .sl{font-size:13px;color:var(--ink);margin-top:10px}
+.lung .sl b{font-family:var(--f-num);font-size:18px;margin:0 4px}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:-2px}
 details summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:600}
 /* 起動時のアニメーション: 青（脱血）から赤（送血）へ変わる一つの環。配色は固定の暗色 */
 #intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;cursor:pointer;color:#eef3f8;
@@ -289,6 +293,20 @@ details summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:60
   <h2>4. DO₂ / VO₂ <small>酸素需給バランス。項目にマウスを乗せると説明が出ます</small></h2>
   <div class="grid two">
     <div>
+      <div class="lung" id="lungBox">
+        <label style="flex-direction:row;align-items:center;gap:7px;color:var(--ink);font-size:13px;font-weight:600"><input id="lungOn" type="checkbox" checked>自己肺の酸素化を計算に入れる（予測モード）</label>
+        <div id="lungIn">
+          <label class="sl" id="lShunt"><span>自己肺のシャント率<b id="shV">–</b><span id="shC" class="note" style="margin:0"></span></span><input id="shunt" type="range" min="0" max="100" step="1" value="5"></label>
+          <div class="scale"><span>0% 健常</span><span>25</span><span>50</span><span>75</span><span>100% 無機能</span></div>
+          <label class="sl" id="lFio2"><span>FiO₂<b id="fiV">–</b><span id="fiP" class="note" style="margin:0"></span></span><input id="fio2" type="range" min="0.21" max="1" step="0.01" value="0.4"></label>
+          <div class="scale"><span>0.21（室内気）</span><span>0.6</span><span>1.0</span></div>
+          <div class="fields" style="margin-top:10px">
+            <label>PaCO₂ (mmHg)<input id="paco2" type="number" value="40" min="15" max="120" step="1"></label>
+            <label>大気圧 (mmHg)<input id="pb" type="number" value="760" min="500" max="800" step="1"></label>
+            <label id="lRc">再循環率 (%)<input id="rcIn" type="number" value="20" min="0" max="90" step="1"></label>
+          </div>
+        </div>
+      </div>
       <div class="fields">
         <label><span id="lblQ">ECMO流量 (L/min)</span><input id="oQ" type="number" value="4.0" min="0.1" max="12" step="0.1"></label>
         <label id="lQv2" hidden>静脈送血の流量 (L/min)<input id="oQv" type="number" value="4.0" min="0.1" max="12" step="0.1"></label>
@@ -302,7 +320,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:60
         <label id="lPpost" hidden>送血 PaO₂ (mmHg)<input id="ppost" type="number" value="400" min="50" max="700" step="10"></label>
       </div>
       <div id="vo2Row" class="fields" style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)">
-        <label style="grid-column:1/-1">酸素消費量の想定（SvO₂の予想値を入力します）<select id="vo2Pre">
+        <label style="grid-column:1/-1"><span id="vo2Lab">酸素消費量の想定（SvO₂の予想値を入力します）</span><select id="vo2Pre">
           <option value="">使わない（SvO₂は実測値を入力）</option>
           <option value="90">鎮静・筋弛緩下（VO₂I 90）</option>
           <option value="125">安静時（VO₂I 125）</option>
@@ -325,6 +343,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:60
       <div class="err" id="o2err" style="margin-bottom:6px"></div>
       <div id="o2mode" style="margin:-4px 0 10px;font-size:13px"></div>
       <div id="ecmoOnly"></div>
+      <div id="lungOut" style="margin-bottom:12px"></div>
       <dl class="kv">
         <div><dt>全身血流量</dt><dd id="qsys">–</dd></div>
         <div><dt>CaO₂</dt><dd id="cao">–</dd></div>
@@ -339,6 +358,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:60
     </div>
   </div>
   <p class="note">CaO₂ = 1.34×Hb×SaO₂ + 0.003×PaO₂、DO₂ = 全身血流量×CaO₂×10、VO₂ = 全身血流量×(CaO₂−CvO₂)×10。全身血流量は、動脈送血がある形式（V-A、V-AV など）では ECMO流量＋心拍出量、V-V系では心拍出量（空欄ならECMO流量）です。心拍出量を入れる場合、SaO₂・PaO₂ は ECMO の送血と自己心の拍出が混ざったあとの動脈血の値を入れてください。V-V系で心拍出量を入れると、VO₂ = ECMO流量×(送血の酸素含量−脱血の酸素含量)×10。送血の酸素含量は送血 SaO₂・送血 PaO₂（人工肺を出た血液）、脱血の酸素含量は SvO₂・PvO₂（人工肺に入る前の血液）から求めます、DO₂ = 心拍出量×CaO₂×10 で計算し、真の CvO₂ = CaO₂ − 人工肺の酸素移動量÷心拍出量、再循環率 = 1 −(送血−脱血)÷(送血−真のCvO₂) を逆算します。これは定常状態で、自己肺のガス交換がゼロの場合に成り立ちます。送血を動脈と静脈に分けるハイブリッド形式（V-AV、VV-AV）では、VO₂ =（動脈送血＋静脈送血の流量）×(送血−脱血)×10、DO₂ =（動脈送血の流量×送血の酸素含量＋心拍出量×自己心側のCaO₂）×10、ECMOのDO₂ = 動脈送血の流量×送血の酸素含量×10、真のCvO₂ =（DO₂−VO₂）÷10÷（動脈送血の流量＋心拍出量）、再循環率 = 総流量×(脱血−真のCvO₂)÷{静脈送血の流量×(送血−真のCvO₂)} で求めます。自己肺が働いている分だけ、VO₂ は実際より小さく、比は大きく出ます。「酸素消費量の想定」を選ぶと、想定VO₂I×体表面積を酸素消費量として、SvO₂ =（CaO₂ − VO₂÷10÷全身血流量）÷（1.34×Hb）から予想値を求め、SvO₂の欄に入れます（V-A系のみ）。プリセットの値は目安で、鎮静下は安静時より低め、シバリングの軽度は術後の高齢患者で非シバリング時より平均38%高かったという報告、強い場合は人工心肺後の復温期に最大で約254 mL/min/m²に達したという報告をもとに置いています。想定VO₂Iの欄で自由に変えられます。「体温補正を使う」にチェックすると、想定VO₂Iを37℃での値とみなし、(1＋増減%÷100) を (体温−37) 乗した係数を掛けます。増減の初期値7%は、体温1℃あたり代謝がおよそ6〜7%変わるという一般的な目安によるもので、変更できます。シバリングのプリセットは体温が下がった状況での実測値をもとにしているので、体温補正と併用すると低体温の影響を二重に引くことになります。ECMOのDO₂/VO₂ は、ECMO流量だけで求めたDO₂を使い、3以上を「ECMO的には充足」、2〜3を「ECMO的には注意」、2未満を「ECMO的には不足」としています。真の酸素需給は全身のO₂ER（全身のVO₂÷全身のDO₂）で示し、33%以下を充足、50%以下を注意、それを超えると不足としています。ボタンは、動脈送血がある構成では動脈送血の目標流量を、V-V系では静脈送血の目標流量を入れます。V-A で自己心拍出が残る場合や、V-V（再循環で脱血側 SvO₂ が高く出る）では、ポンプ流量と脱血側の値をそのまま入れると実態とずれます。</p>
+  <p class="note"><b>自己肺の酸素化（予測モード）</b>：チェックを入れると、SaO₂・PaO₂・SvO₂・PvO₂ は入力ではなく予測値になります。肺胞気酸素分圧 PAO₂ = FiO₂×(大気圧−47) − PaCO₂÷0.8、肺毛細管血は PAO₂ と平衡すると仮定し、SO₂ は Severinghaus の式で求め、CcO₂ = 1.34×Hb×ScO₂ + 0.003×PAO₂ とします。自己肺を出た血液は Cpv = (1−シャント率)×CcO₂ + シャント率×肺動脈血の酸素含量 で、シャント率には換気血流比の不均等による低酸素化も含めた「見かけのシャント」として扱います。肺動脈血は、静脈送血のうち再循環しなかった分（静脈送血流量×(1−再循環率)）と全身から戻った静脈血が混ざったものです。動脈血は、自己心の拍出（＝自己肺を通った血液、流量は心拍出量）と動脈送血の血液が完全に混ざるとして、CaO₂ =（心拍出量×Cpv ＋ 動脈送血の流量×送血の酸素含量）÷（心拍出量＋動脈送血の流量）です。V-A系では、上半身（右手）には自己心側の血液が先に届くので、自己心側の SO₂ も別に表示します。静脈血は CvO₂ = CaO₂ − VO₂÷10÷全身血流量 で、VO₂ には「酸素消費量の想定」の値を使い、全体が釣り合う値を解きます。人工肺を出た血液は送血 SaO₂・送血 PaO₂ の値で固定し、人工肺に入る血液の状態にはよらないとしています。静脈送血の流量×(1−再循環率) が心拍出量を超える場合は、超えた分も再循環するとして再循環率を引き上げます。シャント率の区分（5%以下 健常範囲、15%以下 軽度、30%以下 中等度、50%以下 重度）は目安です。拡散障害、酸素解離曲線の pH・体温による移動、肺内での酸素消費は含みません。</p>
 </section>
 
 <section>
@@ -547,9 +567,9 @@ function renderSplit(){
     sv.addEventListener("keydown",e=>{const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(!d)return;e.preventDefault();CALUSER=Math.max(0,Math.min(98,Math.round((CALUSER!==null?CALUSER:(C.tgt||0))+d)));setCal(CALUSER);});}
 }
 let HEAD={paths:[]};
-function axes(xm,ym,ystep,xl,yl,xstep){const W=520,H=260,L=46,R=74,T=18,B=34,X=q=>L+(W-L-R)*q/xm,Y=v=>H-B-(H-T-B)*v/ym;
+function axes(xm,ym,ystep,xl,yl,xstep,y0){y0=y0||0;const W=520,H=260,L=46,R=74,T=18,B=34,X=q=>L+(W-L-R)*q/xm,Y=v=>H-B-(H-T-B)*(v-y0)/(ym-y0);
   let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+yl+'">';
-  for(let v=0;v<=ym+1e-6;v+=ystep)s+='<line class="ax" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';
+  for(let v=y0;v<=ym+1e-6;v+=ystep)s+='<line class="ax" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';
   for(let q=0;q<=xm;q+=xstep||(xm>10?2:1))s+='<text x="'+X(q)+'" y="'+(H-B+15)+'" text-anchor="middle">'+q+'</text>';
   s+='<text x="'+(W-R)+'" y="'+(H-4)+'" text-anchor="end">'+xl+'</text><text x="'+L+'" y="11">'+yl+'</text>';
   return {s,X,Y,L,R,T,B,W,H};}
@@ -657,7 +677,105 @@ function chart(ix,rows,lim,pick,Q,ref){
   $("chart"+ix).innerHTML=s+'</svg>';
 }
 
+// ---- 自己肺の酸素化モデル ----
+// Severinghaus の酸素解離曲線。PO₂ (mmHg) → SO₂ (0〜1)
+const sev=P=>P>0?1/(23400/(P*P*P+150*P)+1):0;
+const o2c=(hb,P)=>1.34*hb*sev(P)+0.003*P;
+// 酸素含量から、平衡したときの PO₂ と SO₂ を求める（混合した血液の値を出すため）
+function fromC(C,hb){if(!(C>0))return {P:0,S:0};let lo=0,hi=1000;if(o2c(hb,hi)<=C)return {P:hi,S:sev(hi)};
+  for(let i=0;i<60;i++){const m=(lo+hi)/2;if(o2c(hb,m)<C)lo=m;else hi=m;}const P=(lo+hi)/2;return {P,S:sev(P)};}
+// qn: 自己肺を通る流量（心拍出量）、qa: 動脈送血、qr: 静脈送血、R: 再循環率、ce: 送血の酸素含量、vo2: mL/min
+function lungModel(p){
+  const PA=Math.max(0,p.fio2*(p.pb-47)-p.paco2/0.8),cc=o2c(p.hb,PA),qs=p.qn+p.qa;
+  if(!(qs>0))return null;
+  let a=p.qr*(1-p.R),Re=p.R,forced=false;
+  if(a>p.qn+1e-9){a=p.qn;Re=p.qr>0?1-p.qn/p.qr:p.R;forced=true;}
+  // CaO₂ = K + m×CvO₂ の線形関係から、CvO₂ = CaO₂ − VO₂/(10×全身血流量) を直接解く
+  const K=(p.qn*(1-p.s)*cc+p.s*a*p.ce+p.qa*p.ce)/qs,m=p.s*(p.qn-a)/qs,d=1-m;
+  let cv=d>1e-9?(K-p.vo2/(10*qs))/d:-1;const short=!(cv>0);if(short)cv=0;
+  const cpa=p.qn>0?(a*p.ce+(p.qn-a)*cv)/p.qn:NaN,cpv=p.qn>0?(1-p.s)*cc+p.s*cpa:NaN;
+  const ca=(p.qn>0?p.qn*cpv:0)+p.qa*p.ce;const caM=ca/qs;
+  const qd=p.qa+p.qr,cd=qd>0?(p.qr*Re*p.ce+(qd-p.qr*Re)*cv)/qd:NaN;
+  return {PA,cc,a,Re,forced,cv,short,cpa,cpv,ca:caM,cd,qs,qd,
+    lung:p.qn>0?p.qn*(cpv-cpa)*10:0,oxy:qd*(p.ce-cd)*10,vo2:qs*(caM-cv)*10};}
+function shuntClass(v){return v<=5?"健常範囲":v<=15?"軽度":v<=30?"中等度":v<=50?"重度":v<100?"最重度":"自己肺のガス交換なし";}
+function lungChart(base,cur){
+  const Fs=[0.21,0.4,0.6,0.8,1.0].filter(f=>Math.abs(f-base.fio2)>=0.005).concat([base.fio2]);
+  const cs=Fs.map(f=>{const pts=[];for(let x=0;x<=100;x+=2){const r=lungModel(Object.assign({},base,{fio2:f,s:x/100}));if(r&&isFinite(r.cpv))pts.push([x,fromC(r.cpv,base.hb).S*100]);}return {f,pts,main:f===base.fio2};});
+  const lo=Math.min.apply(null,cs.flatMap(c=>c.pts.map(p=>p[1]))),y0=Math.max(0,Math.min(80,Math.floor((lo-2)/10)*10));
+  const A=axes(100,100,y0>=60?10:20,"シャント率 %","自己肺を出た血液の SO₂ %",10,y0);
+  let s=A.s;const labs=[];
+  for(const c of cs){if(!c.pts.length)continue;s+='<path class="sysc'+(c.main?" main":"")+'" d="'+c.pts.map((p,i)=>(i?"L":"M")+A.X(p[0]).toFixed(1)+" "+A.Y(p[1]).toFixed(1)).join("")+'"/>';
+    labs.push({y:A.Y(c.pts[c.pts.length-1][1])+4,t:c.f.toFixed(2),c:c.main?' class="lab"':"",f:c.f});}
+  // 右端のラベルは FiO₂ の高い順に上から並べ、11px以上あける
+  labs.sort((a,b)=>b.f-a.f);for(let i=1;i<labs.length;i++)if(labs[i].y<labs[i-1].y+11)labs[i].y=labs[i-1].y+11;
+  s+=labs.map(o=>'<text'+o.c+' x="'+(A.X(100)+5)+'" y="'+o.y.toFixed(1)+'">'+o.t+'</text>').join("");
+  s+='<line class="ref" x1="'+A.L+'" x2="'+A.X(100)+'" y1="'+A.Y(90)+'" y2="'+A.Y(90)+'"/>';
+  if(cur&&isFinite(cur.cpv)){const y=fromC(cur.cpv,base.hb).S*100,x=base.s*100;s+=opPoint(A,x,y,y>=90?"ok":y>=85?"warn":"ng","FiO₂ "+base.fio2.toFixed(2)+"・"+fx(y,0)+"%");}
+  return s+'</svg>';}
+// 予測モードのとき、DO₂/VO₂ の欄をすべてモデルの値で埋める。予測モードでなければ false を返す
+function lungCalc(){
+  const on=$("lungOn").checked,rets=(CFG[$("cfg").value]||CFG.VA)[1],hasA=rets.includes("A"),hasR=rets.includes("R"),hy=hasA&&hasR,vv=!hasA;
+  $("lungIn").hidden=$("lungOut").hidden=!on;$("lRc").hidden=!hasR;
+  ["sa","pa","pv"].forEach(id=>{$(id).readOnly=on;});$("vo2Pre").options[0].disabled=on;$("vo2Lab").textContent=on?"酸素消費量の想定（予測モードの VO₂ に使います）":"酸素消費量の想定（SvO₂の予想値を入力します）";
+  const sh=num("shunt"),fi=num("fio2");
+  $("shV").textContent=fx(sh,0)+"%";$("shC").textContent="（"+shuntClass(sh)+"）";$("fiV").textContent=fx(fi,2);
+  if(!on)return false;
+  if($("vo2Pre").value===""){$("vo2Pre").value="125";$("vo2In").value="125";}
+  $("vo2Row").hidden=false;$("lVo2I").hidden=false;$("lTc").hidden=false;$("sv").readOnly=true;
+  const tc=$("tcOn").checked,tf=tc?Math.pow(1+num("tpc")/100,num("temp")-37):1;
+  $("lTemp").hidden=$("lTpc").hidden=!tc;
+  $("tcOut").textContent=tc&&isFinite(tf)?"補正後の想定VO₂I "+fx(num("vo2In")*tf,0)+" mL/min/m²（37℃のときの "+fx(tf*100,0)+"%）":"";
+  $("lSpost").hidden=$("lPpost").hidden=false;$("lQv2").hidden=!hy;$("tSvT").hidden=$("tRec").hidden=!hasR;
+  $("lblQ").textContent=hy?"動脈送血の流量 (L/min)":"ECMO流量 (L/min)";
+  const lab=(id,t)=>{const e=$(id).parentElement.querySelector(".tl");if(e&&e.textContent!==t)e.textContent=t;};
+  lab("sa",hy?"SaO₂ 自己心側・予測 (%)":vv?"SaO₂ 患者・予測 (%)":"SaO₂ 混合・予測 (%)");lab("pa",hy?"PaO₂ 自己心側・予測 (mmHg)":vv?"PaO₂ 患者・予測 (mmHg)":"PaO₂ 混合・予測 (mmHg)");
+  lab("sv",hasR?"SvO₂ 脱血側・予測 (%)":"SvO₂ 予測 (%)");lab("pv",hasR?"PvO₂ 脱血側・予測 (mmHg)":"PvO₂ 予測 (mmHg)");
+  const qe=num("oQ"),co=num("co"),coOn=co>0,hb=num("hb"),ce=1.34*hb*num("spost")/100+0.003*num("ppost"),vT=num("vo2In")*BSA*tf;
+  $("fiP").textContent="（PAO₂ "+fx(Math.max(0,fi*(num("pb")-47)-num("paco2")/0.8),0)+" mmHg）";
+  const base={hb,fio2:fi,s:sh/100,paco2:num("paco2"),pb:num("pb"),qn:coOn?co:0,qa:hasA?qe:0,qr:hy?num("oQv"):vv?qe:0,R:hasR?Math.min(0.95,Math.max(0,num("rcIn")/100)):0,ce,vo2:vT};
+  const clear=msg=>{["qsys","cao","cvo","do2","do2i","vo2","vo2i","svT","rec"].forEach(id=>{$(id).innerHTML=unit(NaN,0,"");});["ratio","o2er"].forEach(id=>{$(id).innerHTML="–";});
+    ["ratioPill","o2erPill","ratioSub","o2cap","ecmoOnly","o2mode"].forEach(id=>{$(id).innerHTML="";});$("o2err").textContent=msg;$("lungOut").innerHTML="";
+    ["sa","pa","sv","pv"].forEach(id=>{$(id).value="";});};
+  if(vv&&!coOn){clear("V-V系の予測には心拍出量（自己肺を通る血流）が必要です。心拍出量を入れてください。");return true;}
+  if(Object.values(base).some(v=>!isFinite(v))||!(hb>0)){clear("入力値を確認してください。");return true;}
+  const r=lungModel(base);
+  if(!r){clear("流量を確認してください。");return true;}
+  const art=fromC(hy||vv?r.cpv:r.ca,hb),dr=fromC(isFinite(r.cd)?r.cd:r.cv,hb),ven=fromC(r.cv,hb),pvn=isFinite(r.cpv)?fromC(r.cpv,hb):null,mix=fromC(r.ca,hb);
+  $("sa").value=(art.S*100).toFixed(1);$("pa").value=art.P.toFixed(0);$("sv").value=(dr.S*100).toFixed(1);$("pv").value=dr.P.toFixed(0);
+  const vO=r.short?r.vo2:vT,dO=r.qs*r.ca*10,dE=qe*ce*10,rE=dE/vO,er=vO/dO*100,pl=(c,t)=>'<span class="pill '+c+'">'+t+'</span>';
+  $("qsys").innerHTML=unit(r.qs,2,"L/min");$("cao").innerHTML=unit(r.ca,1,"mL/dL");$("cvo").innerHTML=unit(r.cv,1,"mL/dL");
+  $("do2").innerHTML=unit(dO,0,"mL/min");$("do2i").innerHTML=unit(dO/BSA,0,"mL/min/m²");$("vo2").innerHTML=unit(vO,0,"mL/min");$("vo2i").innerHTML=unit(vO/BSA,0,"mL/min/m²");
+  $("svT").innerHTML=unit(ven.S*100,0,"%");$("rec").innerHTML=unit(r.Re*100,0,"%");
+  $("ratio").innerHTML=unit(rE,2,"DO₂/VO₂");
+  $("ratioPill").innerHTML=isFinite(rE)?(rE>=3?pl("ok","ECMO的には充足"):rE>=2?pl("warn","ECMO的には注意"):pl("ng","ECMO的には不足")):"";
+  $("ratioSub").textContent=isFinite(rE)?"ECMOのDO₂ "+fx(dE,0)+"（送血の酸素含量で計算）÷ VO₂ "+fx(vO,0)+" mL/min":"";
+  $("o2er").innerHTML=unit(er,0,"%");
+  $("o2erPill").innerHTML=isFinite(er)?(er<=100/3+1e-9?pl("ok","充足"):er<=50?pl("warn","注意"):pl("ng","不足")):"";
+  $("o2cap").textContent="全身のVO₂ "+fx(vO,0)+" ÷ DO₂ "+fx(dO,0)+" mL/min（自己肺モデルの予測）";
+  $("o2err").textContent=r.short?"想定した酸素消費量（"+fx(vT,0)+" mL/min）に、いまの条件では酸素供給が届きません。静脈血の酸素含量を0として表示しています。":"";
+  $("o2mode").innerHTML='<div class="banner" style="font-weight:400"><b>自己肺の酸素化を含めた予測です。</b>SaO₂・PaO₂・SvO₂・PvO₂ の欄は、シャント率・FiO₂・各流量・Hb・想定VO₂ から計算した値で、入力はできません。実測値で評価するときは、上のチェックを外してください。</div>';
+  let eh="";
+  if(hasA&&coOn&&pvn&&pvn.S<0.9)eh='<div class="eo" style="color:var(--ng);font-weight:600">自己心側（右手）の SaO₂ が '+fx(pvn.S*100,0)+'% です。自己肺で十分に酸素化されない血液を自己心が送り出し、上半身（冠動脈・脳）に届いている状態（differential hypoxia）を示しています。</div>';
+  if(r.forced)eh+='<div class="eo"><span class="note">静脈送血の流量×(1−再循環率) が心拍出量を超えるため、超えた分も再循環するとして、再循環率を '+fx(r.Re*100,0)+'% に引き上げて計算しています。</span></div>';
+  $("ecmoOnly").innerHTML=eh;
+  let h='<h3 style="margin:4px 0 8px">自己肺の酸素化 <span class="tag">シャント '+fx(sh,0)+'%・FiO₂ '+fx(fi,2)+'</span></h3><dl class="kv">';
+  h+='<div><dt>肺胞気 PAO₂</dt><dd>'+unit(r.PA,0,"mmHg")+'</dd></div>';
+  if(coOn){h+='<div><dt>肺動脈血 SO₂</dt><dd>'+unit(fromC(r.cpa,hb).S*100,0,"%")+'</dd></div>';
+    h+='<div><dt>'+(hasA?"自己心側（右手）SaO₂":"自己肺を出た血液 SO₂")+'</dt><dd>'+unit(pvn.S*100,0,"%")+'</dd></div>';
+    h+='<div><dt>'+(hasA?"自己心側 PaO₂":"自己肺を出た血液 PO₂")+'</dt><dd>'+unit(pvn.P,0,"mmHg")+'</dd></div>';}
+  if(hasA)h+='<div><dt>動脈血（混合）SaO₂</dt><dd>'+unit(mix.S*100,0,"%")+'</dd></div>';
+  h+='<div><dt>自己肺の酸素取り込み</dt><dd>'+unit(r.lung,0,"mL/min")+'</dd></div><div><dt>人工肺の酸素移動</dt><dd>'+unit(r.oxy,0,"mL/min")+'</dd></div>';
+  h+='<div><dt>自己肺の分担</dt><dd>'+unit(r.lung>=0&&r.lung+r.oxy>0?100*r.lung/(r.lung+r.oxy):NaN,0,"%")+'</dd></div></dl>';
+  if(r.lung<-0.5)h+='<p class="note">自己肺の酸素取り込みが負になっています。静脈送血の高い酸素分圧の血液が肺動脈へ流れ込み、肺動脈血の酸素分圧が肺胞気（PAO₂ '+fx(r.PA,0)+' mmHg）より高いため、自己肺で酸素が肺胞へ抜けている計算です。</p>';
+  if(coOn)h+=lungChart(base,r)+'<p class="note" style="margin-top:4px">いまの流量・Hb・VO₂ のまま、シャント率を変えたときの自己肺を出た血液の SO₂ です（'+(hasA?"V-A系では自己心側・右手の値":"V-V系では患者の動脈血の値")+'）。細線は FiO₂ 0.21・0.4・0.6・0.8・1.0、太線がいまの FiO₂、点線は SO₂ 90% です。シャント率が高いほど、FiO₂ を上げても SO₂ が上がりにくくなります。</p>';
+  else h+='<p class="note">心拍出量が空欄のため、自己肺を通る血流はゼロ（全量をECMOで送る）として計算しています。この場合、シャント率と FiO₂ は結果に影響しません。</p>';
+  $("lungOut").innerHTML=h;
+  return true;
+}
+
 function calcO2(){
+  if(lungCalc())return;
   const qe=num("oQ"),co=num("co"),coOn=co>0,rets=(CFG[$("cfg").value]||CFG.VA)[1],hasA=rets.includes("A"),vv=!hasA,tru=vv&&coOn,hy=hasA&&rets.includes("R"),qv2=num("oQv");
   const q=hasA?qe+(coOn?co:0):(coOn?co:qe);
   const hb=num("hb"),sa=num("sa"),pa=num("pa"),pv=num("pv"),spo=num("spost"),ppo=num("ppost");
@@ -757,6 +875,10 @@ const TIPS={
  do2i:["box","酸素供給量を体表面積で割った値です。体格の違う患者どうしで比べるときに使います。体表面積は1の身長・体重から求めています。"],
  vo2:["box","酸素消費量です。1分間に全身で使われた酸素の量で、全身血流量×（CaO₂−CvO₂）×10 で求めます。"],
  vo2i:["box","酸素消費量を体表面積で割った値です。体格の違う患者どうしで比べるときに使います。"],
+ shunt:["label","肺動脈から来た血液のうち、ガス交換を受けずに自己肺を通り抜ける割合です（換気血流比の不均等も含めた見かけのシャント）。健常では5%以下、ARDSなどでは30〜50%以上になります。100%は自己肺のガス交換がまったくない状態です。"],
+ fio2:["label","人工呼吸器の吸入酸素濃度です（人工肺のFiO₂ではありません）。肺胞気酸素分圧 PAO₂ = FiO₂×(大気圧−47) − PaCO₂÷0.8 の計算に使います。"],
+ paco2:["label","肺胞気酸素分圧の計算に使います（呼吸商 0.8）。"],
+ rcIn:["label","静脈へ送血した血液のうち、全身を回らずにそのまま脱血側へ戻る割合です。残りが右心から自己肺へ流れます。予測モードで使います。"],
  o2er:["self","全身の酸素摂取率です。全身へ送られた酸素のうち組織が使った割合で、全身のVO₂÷全身のDO₂ で求めます。心拍出量を入れると、ECMOと自己心を合わせた実際の需給になります。安静時の目安は20〜30%で、33%以下を充足、50%以下を注意、それを超えると不足と表示します。"]
 };
 for(const id in TIPS){const e=$(id),t=TIPS[id][0]==="self"?e:e.parentElement;t.setAttribute("data-tip",TIPS[id][1]);if(TIPS[id][0]!=="label")t.setAttribute("tabindex","0");
@@ -764,6 +886,8 @@ for(const id in TIPS){const e=$(id),t=TIPS[id][0]==="self"?e:e.parentElement;t.s
 // ---- 起動時のアニメーション: 終わったら取り除く。クリックで飛ばせる ----
 {const it=$("intro");if(it){const end=()=>{if(it.parentNode)it.remove();};it.addEventListener("click",end);it.addEventListener("animationend",e=>{if(e.target===it)end();});setTimeout(end,5600);}}
 // ---- 操作 ----
+$("lungOn").addEventListener("input",()=>{if($("lungOn").checked&&$("co").value==="")$("co").value="4.0";});
+if($("lungOn").checked&&$("co").value==="")$("co").value="4.0";
 $("vo2Pre").addEventListener("input",()=>{const v=$("vo2Pre").value;if(v!==""&&v!=="m")$("vo2In").value=v;});
 $("vo2In").addEventListener("input",()=>{const v=$("vo2In").value,o=[...$("vo2Pre").options].find(x=>x.value===v);$("vo2Pre").value=o?v:"m";});
 $("xTot").addEventListener("input",()=>{XUSER=parseFloat($("xTot").value);});
