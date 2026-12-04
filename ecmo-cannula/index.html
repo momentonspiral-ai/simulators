@@ -126,6 +126,15 @@ svg .pt{stroke:var(--panel);stroke-width:1.5;fill:var(--ok)} svg .pt.warn{fill:v
 .seg button{background:transparent;color:var(--muted);border:0;border-radius:0;padding:4px 10px;font-weight:500}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--panel);font-weight:600}
 .scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:-2px}
+.vv{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.vvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px}
+.vvc{background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:4px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.vvc.ok{border-left-color:var(--ok)} .vvc.warn{border-left-color:var(--warn)} .vvc.ng{border-left-color:var(--ng)}
+.vvc dt{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:6px;align-items:center}
+.vvc dd{margin:0;font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:20px;font-weight:600}
+.vvc dd span{font-size:11px;color:var(--muted);font-weight:400;margin-left:3px}
+.vvc p{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
+.vvc p b{color:var(--ink);font-weight:600}
 details summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:600}
 /* 起動時のアニメーション: 青（脱血）から赤（送血）へ変わる一つの環。配色は固定の暗色 */
 #intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;cursor:pointer;color:#eef3f8;
@@ -395,6 +404,15 @@ label.mz-ck{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-
         <div id="tRec" hidden><dt>再循環率（推定）</dt><dd id="rec">–</dd></div>
       </dl>
     </div>
+  </div>
+  <div class="vv" id="vvBox" hidden>
+    <h3>V-V ECMO 管理指標 <span class="tag" id="vvTag"></span></h3>
+    <div class="fields" style="max-width:560px">
+      <label>スイープガス流量 (L/min)<input id="sweep" type="number" value="4.0" min="0" max="15" step="0.5"></label>
+      <label>VO₂ の目安 (mL/kg/min)<input id="vo2kg" type="number" value="3" min="1" max="8" step="0.5"></label>
+    </div>
+    <div class="vvg" id="vvCards"></div>
+    <p class="note" id="vvSrc"></p>
   </div>
   <p class="note">CaO₂ = 1.34×Hb×SaO₂ + 0.003×PaO₂、DO₂ = 全身血流量×CaO₂×10、VO₂ = 全身血流量×(CaO₂−CvO₂)×10。全身血流量は、動脈送血がある形式（V-A、V-AV など）では ECMO流量＋心拍出量、V-V系では心拍出量（空欄ならECMO流量）です。心拍出量を入れる場合、SaO₂・PaO₂ は ECMO の送血と自己心の拍出が混ざったあとの動脈血の値を入れてください。V-V系で心拍出量を入れると、VO₂ = ECMO流量×(送血の酸素含量−脱血の酸素含量)×10。送血の酸素含量は送血 SaO₂・送血 PaO₂（人工肺を出た血液）、脱血の酸素含量は SvO₂・PvO₂（人工肺に入る前の血液）から求めます、DO₂ = 心拍出量×CaO₂×10 で計算し、真の CvO₂ = CaO₂ − 人工肺の酸素移動量÷心拍出量、再循環率 = 1 −(送血−脱血)÷(送血−真のCvO₂) を逆算します。これは定常状態で、自己肺のガス交換がゼロの場合に成り立ちます。送血を動脈と静脈に分けるハイブリッド形式（V-AV、VV-AV）では、VO₂ =（動脈送血＋静脈送血の流量）×(送血−脱血)×10、DO₂ =（動脈送血の流量×送血の酸素含量＋心拍出量×自己心側のCaO₂）×10、ECMOのDO₂ = 動脈送血の流量×送血の酸素含量×10、真のCvO₂ =（DO₂−VO₂）÷10÷（動脈送血の流量＋心拍出量）、再循環率 = 総流量×(脱血−真のCvO₂)÷{静脈送血の流量×(送血−真のCvO₂)} で求めます。自己肺が働いている分だけ、VO₂ は実際より小さく、比は大きく出ます。「酸素消費量の想定」を選ぶと、想定VO₂I×体表面積を酸素消費量として、SvO₂ =（CaO₂ − VO₂÷10÷全身血流量）÷（1.34×Hb）から予想値を求め、SvO₂の欄に入れます（V-A系のみ）。プリセットの値は目安で、鎮静下は安静時より低め、シバリングの軽度は術後の高齢患者で非シバリング時より平均38%高かったという報告、強い場合は人工心肺後の復温期に最大で約254 mL/min/m²に達したという報告をもとに置いています。想定VO₂Iの欄で自由に変えられます。「体温補正を使う」にチェックすると、想定VO₂Iを37℃での値とみなし、(1＋増減%÷100) を (体温−37) 乗した係数を掛けます。増減の初期値7%は、体温1℃あたり代謝がおよそ6〜7%変わるという一般的な目安によるもので、変更できます。シバリングのプリセットは体温が下がった状況での実測値をもとにしているので、体温補正と併用すると低体温の影響を二重に引くことになります。ECMOのDO₂/VO₂ は、ECMO流量だけで求めたDO₂を使い、3以上を「ECMO的には充足」、2〜3を「ECMO的には注意」、2未満を「ECMO的には不足」としています。真の酸素需給は全身のO₂ER（全身のVO₂÷全身のDO₂）で示し、33%以下を充足、50%以下を注意、それを超えると不足としています。ボタンは、動脈送血がある構成では動脈送血の目標流量を、V-V系では静脈送血の目標流量を入れます。V-A で自己心拍出が残る場合や、V-V（再循環で脱血側 SvO₂ が高く出る）では、ポンプ流量と脱血側の値をそのまま入れると実態とずれます。</p>
   <p class="note"><b>自己肺の酸素化（予測モード）</b>：チェックを入れると、SaO₂・PaO₂・SvO₂・PvO₂ は入力ではなく予測値になります。肺胞気酸素分圧 PAO₂ = FiO₂×(大気圧−47) − PaCO₂÷0.8、肺毛細管血は PAO₂ と平衡すると仮定し、SO₂ は Severinghaus の式で求め、CcO₂ = 1.34×Hb×ScO₂ + 0.003×PAO₂ とします。自己肺を出た血液は Cpv = (1−シャント率)×CcO₂ + シャント率×肺動脈血の酸素含量 で、シャント率には換気血流比の不均等による低酸素化も含めた「見かけのシャント」として扱います。肺動脈血は、静脈送血のうち再循環しなかった分（静脈送血流量×(1−再循環率)）と全身から戻った静脈血が混ざったものです。動脈血は、自己心の拍出（＝自己肺を通った血液、流量は心拍出量）と動脈送血の血液が完全に混ざるとして、CaO₂ =（心拍出量×Cpv ＋ 動脈送血の流量×送血の酸素含量）÷（心拍出量＋動脈送血の流量）です。V-A系では、上半身（右手）には自己心側の血液が先に届くので、自己心側の SO₂ も別に表示します。静脈血は CvO₂ = CaO₂ − VO₂÷10÷全身血流量 で、VO₂ には「酸素消費量の想定」の値を使い、全体が釣り合う値を解きます。人工肺を出た血液は送血 SaO₂・送血 PaO₂ の値で固定し、人工肺に入る血液の状態にはよらないとしています。静脈送血の流量×(1−再循環率) が心拍出量を超える場合は、超えた分も再循環するとして再循環率を引き上げます。シャント率の区分（5%以下 健常範囲、15%以下 軽度、30%以下 中等度、50%以下 重度）は目安です。拡散障害、酸素解離曲線の pH・体温による移動、肺内での酸素消費は含みません。</p>
@@ -895,6 +913,10 @@ function lungCalc(){
   else if(coOn)h+=lungChart(base,r)+'<p class="note" style="margin-top:4px">いまの流量・Hb・VO₂ のまま、シャント率を変えたときの自己肺を出た血液の SO₂ です（'+(hasA?"V-A系では自己心側・右手の値":"V-V系では患者の動脈血の値")+'）。細線は FiO₂ 0.21・0.4・0.6・0.8・1.0、太線がいまの FiO₂、点線は SO₂ 90% です。シャント率が高いほど、FiO₂ を上げても SO₂ が上がりにくくなります。</p>';
   if(!coOn)h+='<p class="note">心拍出量が空欄のため、自己肺を通る血流はゼロ（全量をECMOで送る）として計算しています。この場合、シャント率と FiO₂ は結果に影響しません。</p>';
   $("lungOut").innerHTML=h;
+  // V-V 管理指標用: ECMO を止めたとき（送気を止めて流量0）の自己肺だけの予測も持っておく
+  const off=vv&&coOn?lungModel(Object.assign({},base,{qr:0})):null;
+  VVS={mode:"model",qe,co:coOn?co:NaN,hb,sa:art.S*100,pa:art.P,spre:dr.S*100,spost:num("spost"),svT:ven.S*100,rec:r.Re*100,cpre:r.cd,cpost:ce,vO,dO,fio2:fi,
+    offSa:off&&isFinite(off.cpv)?fromC(off.cpv,hb).S*100:NaN,offShort:off?off.short:false,lungO2:r.lung,oxyO2:r.oxy};
   return true;
 }
 
@@ -964,6 +986,8 @@ function calcO2(){
   else if(tru&&isFinite(qe/co))eh='<div class="eo"><span class="note">ECMO流量 ÷ 心拍出量</span><b>'+(qe/co*100).toFixed(0)+'%</b><span class="note">ECMOが全身の血流のどれだけを酸素化しているかの目安です。成人ARDSのV-V ECMO 10例の研究では、この比が60%を超えた場面でSaO₂が常に90%を上回ったと報告されています（Schmidt ら、Intensive Care Med 2013）。</span></div>';
   $("ecmoOnly").innerHTML=eh;
   $("svT").innerHTML=unit(ok?svT:NaN,0,"%");$("rec").innerHTML=unit(ok?Math.min(1,Math.max(0,rec))*100:NaN,0,"%");
+  VVS={mode:"meas",qe,co:coOn?co:NaN,hb,sa,pa,spre:sv,spost:spo,svT:tru&&ok?svT:NaN,rec:tru&&ok?Math.min(1,Math.max(0,rec))*100:NaN,cpre,cpost,
+    vO:tru&&ok?vO:NaN,dO:tru?dO:NaN,fio2:NaN,offSa:NaN,lungO2:NaN,oxyO2:qe*(cpost-cpre)*10};
 }
 
 function listDb(){
@@ -976,7 +1000,54 @@ function listDb(){
     h+='<tr><td>'+(c.type==="V"?"脱血":"送血")+'</td><td>'+esc(c.maker)+' '+esc(c.model)+'</td><td class="n">'+(+c.fr)+'</td><td class="n">'+c.pts.length+'</td><td>'+esc(c.src||"")+'</td><td>'+(ui>=0?'<button class="del" type="button" data-del="'+ui+'">削除</button>':'<span class="tag">内蔵</span>')+'</td></tr>';});
   $("dbList").innerHTML=h+'</tbody></table>';
 }
-function render(){calcFlow();renderSlots();renderSys();renderSplit();window.MZ_NATIVE=NaN;calcO2();listDb();if(window.MZ)window.MZ.sync();}
+
+// ---- V-V ECMO 管理指標 ----
+// 目標値は V-V ECMO 管理で一般に用いられる目安（数値のみ）
+let VVS=null;
+const VV_SRC="目標値は V-V ECMO 管理で一般に用いられる目安です。施設の基準があればそちらを優先してください。";
+function renderVV(){
+  const rets=(CFG[$("cfg").value]||CFG.VA)[1],on=!rets.includes("A")&&rets.includes("R");
+  $("vvBox").hidden=!on;if(!on||!VVS)return;
+  const v=VVS,wt=num("wt"),sw=num("sweep"),vkg=num("vo2kg"),card=(st,t,val,u,txt,tip)=>'<div class="vvc '+st+'"'+(tip?' data-tip="'+esc(tip)+'" tabindex="0"':'')+'><dt><span'+(tip?' class="tl"':'')+'>'+t+'</span>'+(st?'<span class="pill '+st+'">'+({ok:"目標内",warn:"注意",ng:"要対応"}[st])+'</span>':'')+'</dt><dd>'+(typeof val==="number"?(isFinite(val)?val:"–"):val)+'<span>'+u+'</span></dd><p>'+txt+'</p></div>';
+  $("vvTag").textContent=v.mode==="model"?"予測モードの値から":"入力した実測値から";
+  let h="";
+  // 1. SaO₂ と PaO₂
+  const sa=v.sa,saSt=!isFinite(sa)?"":sa>=85?"ok":sa>=75?"warn":"ng";
+  h+=card(saSt,"SaO₂",fx(sa,0),"%",sa>=85?"目標の <b>85%以上</b> を満たしています。":sa>=75?"<b>75〜85%</b> は、Hb と心拍出量が保たれていれば許容される範囲です。呼吸器設定を上げる前に酸素需給を確認します。":"<b>75%未満</b>です。ECMO流量、再循環、Hb、心機能を見直します。","V-V では再循環と自己肺のシャントのため、SaO₂ は 80%台にとどまることが多く、それ自体は異常ではありません。");
+  const pa=v.pa,paSt=!isFinite(pa)?"":pa<45?"ng":pa<=80?"ok":"warn";
+  h+=card(paSt,"PaO₂",fx(pa,0),"mmHg",pa<45?"V-V の目安 <b>45〜80 mmHg</b> を下回っています。":pa<=80?"V-V の目安 <b>45〜80 mmHg</b> の範囲です。":"目安の上限 80 mmHg を超えています。FiO₂ を下げ、肺を休ませる設定に近づける余地があります。","");
+  // 2. 脱血側 SO₂
+  const sp=v.spre,spSt=!isFinite(sp)?"":sp>=80?"ng":sp>75?"warn":sp>=65?"ok":sp>=60?"warn":"ng";
+  h+=card(spSt,"脱血側 SO₂（人工肺の入口）",fx(sp,0),"%",sp>=80?"<b>80%以上</b>は再循環の増加を疑う値です。カニューレ位置、流量の上げすぎ、心拍出量の低下を確認します。":sp>75?"目標 <b>65〜75%</b> よりやや高めです。Hb と心拍出量が変わらずに上がってきたら再循環の増加を考えます。":sp>=65?"目標 <b>65〜75%</b> の範囲です。":"目標 65〜75% を下回っています。流量やHbが変わらずに下がるなら、自己肺の悪化か VO₂ の増加（覚醒・発熱など）を考えます。","V-V では再循環が入るため、真の混合静脈血より高く出ます。絶対値より経時的な変化を見ます。");
+  // 3. 再循環率と実効流量
+  const rc=v.rec,rcSt=!isFinite(rc)?"":rc<=30?"ok":rc<=50?"warn":"ng",eff=v.qe*(1-rc/100);
+  h+=card(rcSt,"再循環率",fx(rc,0),"%",!isFinite(rc)?"心拍出量を入れると、真の SvO₂ を逆算して求めます。":rc<=30?"V-V で一般に見込まれる <b>15〜30%</b> の範囲内です。":"30%を超えています。脱血と送血のカニューレの距離や位置を確認します。","再循環率 =（脱血側 SO₂ − 真の SvO₂）÷（送血 SO₂ − 真の SvO₂）。真の SvO₂ は臨床では測りにくいため、ここでは"+(v.mode==="model"?"モデルの値":"心拍出量から逆算した値")+"を使います。");
+  h+=card(isFinite(eff)?"":"","実効流量",fx(eff,2),"L/min","ECMO流量 "+fx(v.qe,1)+" L/min のうち、再循環せずに肺動脈へ届く分です。"+(isFinite(v.co)?"心拍出量の <b>"+fx(eff/v.co*100,0)+"%</b> にあたります。":""),"実効流量 = ECMO流量 ×（1 − 再循環率）。酸素化に効くのはこの分です。");
+  // 4. 人工肺の酸素付加量と VO₂
+  const dmo=v.oxyO2,vEst=vkg*wt,share=dmo/(isFinite(v.vO)?v.vO:vEst)*100;
+  h+=card("","人工肺の酸素付加量",fx(dmo,0),"mL/min","VO₂ の目安 "+fx(vEst,0)+" mL/min（"+fx(vkg,1)+" mL/kg/min）"+(isFinite(share)?"に対して <b>"+fx(Math.min(share,999),0)+"%</b>。":"。")+(isFinite(v.lungO2)?" 自己肺の取り込みは "+fx(v.lungO2,0)+" mL/min です。":" 自己肺が働かなければ、この値が VO₂ と等しくなります。"),"人工肺の酸素付加量 = ECMO流量 ×（送血の酸素含量 − 脱血の酸素含量）× 10。流量と Hb が一定なら、脱血側 SO₂ の変化がそのまま自己肺の機能や VO₂ の変化を映します。");
+  // 5. 全身の DO₂:VO₂
+  const dv=v.dO/v.vO,dvSt=!isFinite(dv)?"":dv>=3?"ok":dv>2?"warn":"ng";
+  h+=card(dvSt,"全身の DO₂ : VO₂",isFinite(dv)?fx(dv,1)+" : 1":"–","",!isFinite(dv)?"心拍出量を入れると計算します。":dv>=3?"<b>3:1 以上</b>あり、SaO₂ が低めでも酸素供給は足りている状態です（正常はおよそ5:1）。":dv>2?"3:1 を下回っています。Hb、心拍出量、流量を確認します。":"<b>2:1 以下</b>は、エネルギー代謝が落ち始める水準です。","全身の DO₂ = 心拍出量 × CaO₂ × 10。V-V では ECMO流量を上げても心拍出量は増えないため、DO₂ を上げるには Hb か心機能を見直します。");
+  // 6. ECMO流量
+  const fk=v.qe*1000/wt,fSt=!isFinite(fk)?"":v.qe<2?"ng":fk>=60&&fk<=80?"ok":"warn";
+  h+=card(fSt,"ECMO流量（体重あたり）",fx(fk,0),"mL/kg/min",v.qe<2?"<b>2 L/min 未満</b>は回路・人工肺内の血栓のリスクが上がります。":fk>=60&&fk<=80?"自己肺が働かないときの全面補助の目安 <b>60〜80 mL/kg/min</b> の範囲です。":fk<60?"全面補助の目安 60〜80 mL/kg/min より少なめです。自己肺が回復していれば問題ありません。":"全面補助の目安 60〜80 mL/kg/min より多めです。再循環が増えていないか確認します。","");
+  // 7. スイープと血流の比
+  const vq=sw/v.qe;
+  h+=card("","スイープ : 血流",isFinite(vq)?fx(vq,1)+" : 1":"–","","導入時は <b>1:1</b> から始め、PaCO₂ が正常になるように調整します。CO₂ の除去はおもにスイープで、酸素化はおもにECMO流量で決まります。","スイープを極端に絞ると人工肺内の結露やガスのムラが起きやすくなります。CO₂ を下げすぎるときは送気に CO₂ を加える方法もあります。");
+  // 8. Hb
+  const hb=v.hb,hbSt=!isFinite(hb)?"":sa>=85?(hb>=8?"ok":"warn"):(hb>=13?"ok":hb>=10?"warn":"ng");
+  h+=card(hbSt,"Hb",fx(hb,1),"g/dL",sa>=85?"SaO₂ が 85%を超えていれば、<b>8〜9 g/dL</b> 程度まで許容する考え方もあります。":"低い SaO₂ を許容するには Hb を保つ必要があり、従来は <b>Hct 40%以上</b>（Hb 約13 g/dL）が勧められてきました。","");
+  // 9. 肺を休ませる設定と離脱の目安（予測モードのみ）
+  if(v.mode==="model"){
+    const fiSt=v.fio2<=0.4?"ok":"warn";
+    h+=card(fiSt,"人工呼吸器の FiO₂",fx(v.fio2,2),"",v.fio2<=0.4?"肺を休ませる設定（Lung Rest）の目安 <b>0.4 程度以下</b> に収まっています。":"Lung Rest の目安 0.4 程度以下 を超えています。ECMO側で酸素化を担い、FiO₂ を下げられないか検討します。","Lung Rest の目安：FiO₂ 0.4 程度以下、PEEP 10 cmH₂O 未満、最高気道内圧 25 cmH₂O 未満、呼吸回数 10回/分程度。");
+    const os=v.offSa,osSt=!isFinite(os)?"":v.fio2<=0.4&&os>=85?"ok":"warn";
+    h+=card(osSt,"ECMOを止めたときの SaO₂（予測）",fx(os,0),"%",!isFinite(os)?"心拍出量を入れると計算します。":v.fio2<=0.4&&os>=85?"FiO₂ 0.4以下で十分な酸素化が見込めます。<b>離脱を検討できる目安</b>です（CO₂ の排出も確認します）。":"いまの FiO₂ とシャント率では、ECMOなしの酸素化は不十分の見込みです。","いまの FiO₂・シャント率・心拍出量・VO₂ のまま、送気を止めた状態を予測した値です。離脱の目安は FiO₂ 0.4以下・PEEP 10 以下で十分な酸素化と安定した自発呼吸で、流量を 2 L/min まで下げてから送気を止めて評価します。");
+  }
+  $("vvCards").innerHTML=h;$("vvSrc").textContent=VV_SRC+" 酸素含量はこのツールの他の計算と同じく 1.34×Hb×SO₂ ＋ 0.003×PO₂ で求めています（係数に 1.36 を使う文献もあります）。";
+}
+function render(){calcFlow();renderSlots();renderSys();renderSplit();window.MZ_NATIVE=NaN;VVS=null;calcO2();renderVV();listDb();if(window.MZ)window.MZ.sync();}
 
 // ---- 項目の説明（マウスを乗せると表示） ----
 const TIPS={
