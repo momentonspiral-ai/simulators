@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>教育用シミュレータ</title>
+<meta name="description" content="心臓電気生理検査とペースメーカの教育用シミュレータ集">
+<style>
+:root{--bg:#f4f6f7;--card:#fff;--ink:#152227;--ink2:#4d6169;--line:#d3dde0;--acc:#0f7f96}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1114;--card:#141d21;--ink:#dfe9ec;--ink2:#a3b6bd;--line:#26343a;--acc:#42bcd6}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:40px 16px 48px}
+h1{font-size:24px;margin:0 0 6px}
+.lead{color:var(--ink2);margin:0 0 28px;font-size:14px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+a.card{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;text-decoration:none;transition:border-color .12s,transform .12s}
+a.card:hover{border-color:var(--acc);transform:translateY(-2px)}
+.tag{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--acc)}
+.card b{font-size:16px}
+.card span{color:var(--ink2);font-size:13px}
+footer{margin-top:32px;padding-top:14px;border-top:1px solid var(--line);color:var(--ink2);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>教育用シミュレータ</h1>
+  <p class="lead">心臓電気生理検査とペースメーカの練習用シミュレータです。ブラウザだけで動きます。</p>
+  <div class="grid">
+    <a class="card" href="eps-trainer/">
+      <span class="tag">EPS</span>
+      <b>EPS Trainer</b>
+      <span>心内心電図シミュレータ。PSVT の鑑別、AFL のアブレーション、AT のエントレインメントを練習します。</span>
+    </a>
+    <a class="card" href="pacemaker-measurement/">
+      <span class="tag">ペースメーカ</span>
+      <b>ペースメーカ測定シミュレータ</b>
+      <span>閾値・波高値・リード抵抗の測定を練習します。</span>
+    </a>
+    <a class="card" href="pacemaker-practice/">
+      <span class="tag">ペースメーカ</span>
+      <b>ペースメーカ総合演習</b>
+      <span>症例ごとに測定と設定変更を行う総合演習です。</span>
+    </a>
+  </div>
+  <footer>教育用の簡略モデルです。診療には使用しないでください。実際の手順・判定基準は各機種のマニュアルと施設の手順書に従ってください。</footer>
+</div>
+</body>
+</html>

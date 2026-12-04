@@ -1,0 +1,1301 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found]){display:none!important}</style></head><body>
+<title>ペースメーカ測定シミュレータ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
+<style>
+:root{
+  --bg:#e9eeef; --panel:#ffffff; --panel-2:#f3f6f6;
+  --ink:#152227; --ink-2:#4d6169; --muted:#71858d;
+  --line:#c8d4d7; --line-soft:#dde5e7;
+  --a:#0f7f96; --v:#b3700f; --alarm:#c0392b; --ok:#1f8560;
+  --scope-bg:#0f1a1e; --scope-grid:#1d2f36; --scope-ink:#c9dbe0;
+  --scope-a:#3fc2dd; --scope-v:#f0a83a; --scope-band:rgba(63,194,221,.13);
+  --radius:4px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1114; --panel:#141d21; --panel-2:#101a1e;
+    --ink:#dfe9ec; --ink-2:#a3b6bd; --muted:#7e939b;
+    --line:#26343a; --line-soft:#1c282d;
+    --a:#42bcd6; --v:#e2a03f; --alarm:#ef6a58; --ok:#3fb98c;
+    --scope-bg:#080f12; --scope-grid:#17272d;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1114; --panel:#141d21; --panel-2:#101a1e;
+  --ink:#dfe9ec; --ink-2:#a3b6bd; --muted:#7e939b;
+  --line:#26343a; --line-soft:#1c282d;
+  --a:#42bcd6; --v:#e2a03f; --alarm:#ef6a58; --ok:#3fb98c;
+  --scope-bg:#080f12; --scope-grid:#17272d;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"IBM Plex Sans","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+  font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1300px;margin:0 auto;padding:16px 18px 24px}
+header.bar{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:0 2px 12px;border-bottom:1px solid var(--line);margin-bottom:16px}
+header.bar h1{font-size:17px;font-weight:600;margin:0}
+header.bar .sub{font-family:"IBM Plex Sans Condensed",sans-serif;text-transform:uppercase;letter-spacing:.13em;font-size:10.5px;color:var(--muted)}
+.spacer{flex:1}
+.pill{font-family:"IBM Plex Mono",monospace;font-size:11.5px;padding:3px 10px;border:1px solid var(--line);border-radius:2px;background:var(--panel);color:var(--ink-2);white-space:nowrap}
+.pill.alarm{background:var(--alarm);border-color:var(--alarm);color:#fff}
+.pill.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+
+.console{display:grid;gap:14px;grid-template-columns:262px minmax(0,1fr) 276px;align-items:start}
+@media (max-width:1120px){.console{grid-template-columns:1fr 1fr}.col-mid{grid-column:1/-1;order:-1}}
+@media (max-width:780px){.console{grid-template-columns:1fr}}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.panel+.panel{margin-top:14px}
+.panel h2{
+  margin:0;padding:8px 12px;border-bottom:1px solid var(--line-soft);
+  font-family:"IBM Plex Sans Condensed",sans-serif;font-size:11px;font-weight:600;
+  text-transform:uppercase;letter-spacing:.14em;color:var(--muted);display:flex;align-items:center;gap:8px}
+.panel h2 .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55}
+.panel h2 .dot.a{background:var(--a);opacity:1}
+.panel h2 .dot.v{background:var(--v);opacity:1}
+.panel h2 button{
+  margin-left:auto;font-family:"IBM Plex Sans","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+  text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:500;
+  padding:3px 11px;border-radius:3px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--ink);cursor:pointer;
+}
+.panel h2 button:hover{background:var(--panel);border-color:var(--ink-2)}
+.panel h2 button.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.panel .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:9px}
+
+.ctl{display:flex;flex-direction:column;gap:3px}
+.ctl .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ctl label{font-size:12px;color:var(--ink-2)}
+.val{font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--line);border-radius:2px}
+input[type=range]::-moz-range-track{height:3px;background:var(--line);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--panel);border:2px solid var(--ink-2);margin-top:-5px}
+input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:var(--panel);border:2px solid var(--ink-2)}
+input[type=range]:focus-visible{outline:2px solid var(--a);outline-offset:3px;border-radius:3px}
+select,input[type=number]{width:100%;font:inherit;font-size:13px;padding:5px 7px;color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:3px}
+input[type=number]{font-family:"IBM Plex Mono",monospace;text-align:right}
+.stepper{display:flex;gap:6px;align-items:center}
+.stepper input[type=range]{flex:1}
+.stepper button{width:28px;padding:3px 0;font-family:"IBM Plex Mono",monospace;flex:none}
+.sep{height:1px;background:var(--line-soft);margin:2px 0}
+
+button{font:inherit;font-size:12.5px;padding:6px 11px;border-radius:3px;cursor:pointer;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);transition:background .12s,border-color .12s}
+button:hover{background:var(--panel);border-color:var(--ink-2)}
+button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+button[disabled]{opacity:.4;cursor:not-allowed}
+button.primary{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+button.tab{border-radius:2px;background:transparent;border-color:transparent;color:var(--muted);padding:5px 10px}
+button.tab[aria-selected="true"]{background:var(--panel-2);border-color:var(--line);color:var(--ink);font-weight:600}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px}
+.tabs{display:flex;gap:4px;padding:5px 8px;border-bottom:1px solid var(--line-soft)}
+
+.scopebox{padding:9px 10px 6px}
+canvas{display:block;width:100%;height:230px;background:var(--scope-bg);border-radius:2px}
+canvas.caliper{cursor:crosshair;touch-action:none}
+.calbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 2px 0;font-size:11.5px;color:var(--muted)}
+.calbar .read{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+#scrbar{display:inline-flex;gap:6px;align-items:center}
+#scrbar[hidden]{display:none}
+#scrbar button{padding:5px 9px;font-size:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+#scrbar button:disabled{opacity:.4;cursor:default}
+#scr-lab{font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums;min-width:52px;text-align:center}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 2px 0;font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--muted)}
+.legend .k-a{color:var(--a)}.legend .k-v{color:var(--v)}
+
+.proc{padding:10px 12px 12px;display:flex;flex-direction:column;gap:7px}
+.proc ol{margin:0;padding-left:19px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--ink-2);line-height:1.6}
+.proc ol b{color:var(--ink)}
+.note{font-size:11.5px;line-height:1.55;color:var(--ink-2);border-left:2px solid var(--line);padding:2px 0 2px 9px}
+.note.warn{border-left-color:var(--alarm);color:var(--alarm)}
+.note.ok{border-left-color:var(--ok);color:var(--ok)}
+.mono{font-family:"IBM Plex Mono",monospace}
+
+.rec{display:grid;grid-template-columns:1fr 86px;gap:6px 8px;align-items:center;padding:10px 12px}
+.rechead{padding:9px 12px 0;font-family:"IBM Plex Sans Condensed",sans-serif;font-size:10px;
+  letter-spacing:.1em;color:var(--muted)}
+.pwsel{font:inherit;font-size:10px;width:auto;padding:0 1px;margin:0 1px;
+  background:var(--panel-2);border:1px solid var(--line-soft);border-radius:2px;color:var(--ink-2)}
+/* 自動テストの画面 */
+.tgrid{display:grid;gap:8px 16px}
+@media (min-width:620px){ .tgrid{grid-template-columns:1fr 1fr} }
+.trow{display:grid;grid-template-columns:1fr 108px;gap:8px;align-items:center;font-size:12px;color:var(--ink-2)}
+.trow select{width:100%}
+button.hold{width:100%;padding:12px;font-size:13px;font-weight:600;user-select:none;-webkit-user-select:none;touch-action:none}
+button.hold.run{background:var(--alarm);border-color:var(--alarm);color:#fff}
+.tstat{font-family:"IBM Plex Mono",monospace;font-size:12px;line-height:1.5;white-space:pre-wrap;padding:6px 9px;
+  background:var(--panel-2);border:1px solid var(--line-soft);border-radius:3px;color:var(--ink-2)}
+.tstat.run{border-color:var(--alarm);color:var(--alarm)}
+.tstat.ok{border-color:var(--ok);color:var(--ok)}
+.memo{border:1px solid var(--a);border-radius:3px;padding:9px 10px;display:flex;flex-direction:column;gap:7px;background:var(--panel-2)}
+.memo .mt{font-size:12.5px;font-weight:600;color:var(--ink)}
+.memo .ms{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted)}
+.memo .mr{display:flex;gap:6px}
+.memo .mr input{flex:1;min-width:0}
+.rec label{font-size:12px;color:var(--ink-2)}
+.rec label small{color:var(--muted);font-size:10.5px;display:block}
+.result{padding:0 12px 12px;display:flex;flex-direction:column;gap:5px}
+.rrow{display:flex;gap:8px;align-items:baseline;font-size:12px;padding:5px 0;border-top:1px solid var(--line-soft)}
+.rrow .mark{font-family:"IBM Plex Mono",monospace;font-weight:600;flex:none;width:16px}
+.rrow.pass .mark{color:var(--ok)}
+.rrow.fail .mark{color:var(--alarm)}
+.rrow .txt{color:var(--ink-2)}
+.rrow .truth{margin-left:auto;font-family:"IBM Plex Mono",monospace;color:var(--ink);white-space:nowrap}
+
+table.z{width:100%;border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:12px}
+table.z th{font-family:"IBM Plex Sans Condensed",sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;font-weight:600;padding:3px 0}
+table.z td{padding:3px 0;border-top:1px solid var(--line-soft);font-variant-numeric:tabular-nums}
+table.z td.n{text-align:right}
+
+footer.fine{margin-top:22px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);line-height:1.6}
+footer.fine .credit{margin-top:9px;color:var(--ink-2);letter-spacing:.04em}
+
+@media (max-width:780px){
+  /* 画面が狭いときは波形を上に貼りつけて、下で操作できるようにする */
+  .col-mid>.panel:first-child{position:sticky;top:0;z-index:6;
+    box-shadow:0 6px 12px -8px rgba(0,0,0,.45)}
+  .col-mid>.panel:first-child .legend{display:none}
+  .scopebox{padding:8px 8px 4px}
+  canvas{height:200px}
+  .calbar{padding-top:5px;font-size:11px}
+  #cal-hint{display:none}
+  canvas{height:215px}
+  .panel h2{padding:6px 12px}
+  html{scroll-padding-top:300px}
+  #tThrHold,#tThrMemo{scroll-margin-top:300px}
+  #proc-thr>button.hold{position:sticky;bottom:6px;z-index:5;box-shadow:0 4px 16px -4px rgba(0,0,0,.5)}
+  #proc-amp>.btnrow{position:sticky;bottom:6px;z-index:5;background:var(--panel);padding:4px 0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header class="bar">
+  <h1>ペースメーカ測定シミュレータ</h1>
+  <span class="sub">threshold / sensing amplitude / lead impedance</span>
+  <span class="spacer"></span>
+  <span class="pill" id="pill-case">SSS ／ CASE 01</span>
+  <span class="pill" id="pill-rate">心室 — bpm</span>
+  <span class="pill" id="pill-rhythm">—</span>
+</header>
+
+<div class="console">
+
+  <!-- ============ 左：プログラマ設定 ============ -->
+  <div>
+    <section class="panel">
+      <h2><span class="dot"></span>症例</h2>
+      <div class="body">
+        <div class="ctl">
+          <div class="top"><label for="pattern">患者パターン</label></div>
+          <select id="pattern">
+            <option value="SSS">SSS（洞不全症候群・房室伝導は正常）</option>
+            <option value="cAVB">完全房室ブロック（補充調律あり）</option>
+            <option value="AF">持続性心房細動（頻拍性）</option>
+          </select>
+        </div>
+        <div class="btnrow">
+          <button class="primary" id="btn-new">新しい症例を出題</button>
+          <button id="btn-reveal">答えを見る</button>
+        </div>
+        <div class="note" id="case-note">閾値・波高値・抵抗の真値は伏せてあります。中央のテストで測ると、結果が右の記録欄に入ります。</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2><span class="dot"></span>プログラム設定</h2>
+      <div class="body">
+        <div class="ctl">
+          <div class="top"><label for="mode">モード</label></div>
+          <select id="mode"><option value="DDD">DDD</option><option value="VVI">VVI</option></select>
+        </div>
+        <div class="ctl">
+          <div class="top"><label for="rate">基本レート</label><span class="val" id="v-rate">60 bpm</span></div>
+          <input type="range" id="rate" min="30" max="120" step="5" value="60">
+        </div>
+        <div class="ctl" id="row-av">
+          <div class="top"><label for="av">AVディレイ</label><span class="val" id="v-av">180 ms</span></div>
+          <input type="range" id="av" min="60" max="250" step="10" value="180">
+        </div>
+        <div class="ctl">
+          <div class="top"><label for="pw">パルス幅</label></div>
+          <select id="pw">
+            <option value="0.25">0.25 ms</option>
+            <option value="0.4" selected>0.40 ms</option>
+            <option value="0.5">0.50 ms</option>
+            <option value="0.75">0.75 ms</option>
+            <option value="1">1.00 ms</option>
+          </select>
+        </div>
+        <div class="note">ふだんのペーシングの設定です。テスト中はテスト用の設定に切り替わり、終わると自動でここへ戻ります。出力は心房・心室とも 3.5 V、感度は心房 0.5 mV／心室 2.0 mV に固定してあります。</div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ============ 中央：波形と測定 ============ -->
+  <div class="col-mid">
+    <section class="panel">
+      <h2><span class="dot"></span>心内心電図（A / V）＋マーカーチャネル<button id="btn-run" type="button">一時停止</button></h2>
+      <div class="scopebox">
+        <canvas id="scope"></canvas>
+        <div class="legend">
+          <span class="k-a"><b>AP/AS</b> 心房</span><span class="k-v"><b>VP/VS</b> 心室</span>
+          <span>スパイクだけ＝<b>捕捉不全</b></span>
+          <span>マーカーが立たない＝<b>アンダーセンシング</b></span>
+        </div>
+        <div class="calbar">
+          <button id="btn-cal-clear">キャリパー消去</button>
+          <button id="btn-zoom">掃引 25 mm/s</button>
+          <span id="scrbar" hidden><button id="btn-older" type="button">◀ 前</button><button id="btn-newer" type="button">次 ▶</button><span id="scr-lab">現在</span></span>
+          <span id="cal-read" class="read">—</span>
+          <span id="cal-hint">右上の「一時停止」を押すと計測できます。2点をタップするか、そのままドラッグ。</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2><span class="dot"></span>測定テスト<span class="pill alarm" id="prog-test" hidden style="margin-left:auto">テスト中</span></h2>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-thr" aria-selected="true">閾値テスト</button>
+        <button class="tab" role="tab" id="tab-amp" aria-selected="false">波高値テスト</button>
+        <button class="tab" role="tab" id="tab-imp" aria-selected="false">抵抗（インピーダンス）</button>
+      </div>
+
+      <div class="proc" id="proc-thr">
+        <div class="tgrid">
+        <div class="trow"><label for="tThrCh">チャネル</label>
+          <select id="tThrCh"><option value="V">心室</option><option value="A">心房</option></select></div>
+        <div class="trow"><label for="tThrMode">モード</label>
+          <select id="tThrMode"><option>VVI</option><option>DDD</option></select></div>
+        <div class="ctl"><div class="top"><label for="tThrRate">レート</label><span class="val" id="v-tThrRate">90 bpm</span></div>
+          <input type="range" id="tThrRate" min="40" max="130" step="5" value="90"></div>
+        <div class="ctl" id="tThrAvRow" hidden><div class="top"><label for="tThrAv">AVディレイ</label><span class="val" id="v-tThrAv">150 ms</span></div>
+          <input type="range" id="tThrAv" min="60" max="350" step="10" value="150"></div>
+        <div class="ctl"><div class="top"><label for="tThrOut">初期出力</label><span class="val" id="v-tThrOut">3.5 V</span></div>
+          <input type="range" id="tThrOut" min="0.5" max="5" step="0.1" value="3.5"></div>
+        <div class="trow"><label for="tThrPw">パルス幅</label>
+          <select id="tThrPw"><option value="0.25">0.25 ms</option><option value="0.4" selected>0.40 ms</option><option value="0.5">0.50 ms</option><option value="1">1.00 ms</option></select></div>
+        <div class="trow"><label for="tThrN">テストパルス数</label>
+          <select id="tThrN"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select></div>
+        </div>
+        <button id="tThrHold" class="hold" type="button">押している間テスト</button>
+        <div class="tstat" id="tThrStat">待機中</div>
+        <div class="memo" id="tThrMemo" hidden>
+          <div class="mt">今回の閾値は？</div>
+          <div class="ms" id="tThrRange">—</div>
+          <div class="mr"><input type="number" id="tThrVal" step="0.1" placeholder="V">
+            <button id="tThrRec" class="primary" type="button">記録</button>
+            <button id="tThrCancel" type="button">やめる</button></div>
+          <div class="note">テストで使ったパルス幅も一緒に記録欄へ入ります。判定はそのパルス幅での値と突き合わせます。</div>
+        </div>
+        <div class="note">AVディレイは DDD のときに出ます。房室伝導が残っている方（SSS）は、VVI でレートを上げるより DDD のほうが体に優しく、心室も確実に打てます。</div>
+        <div class="note" id="tThrTip">心房閾値は、AV を自己PRより長くして DDD で測ると「伝導したVS」で読めます。捕捉されているあいだは AP→VS が続き、捕捉が外れると伝導が途切れて AP→VP に変わります。その切り替わった1つ手前が閾値です。テスト中は下に AP→ の並びが出ます。</div>
+        <div class="note">押しているあいだだけ、この設定でペーシングします（終わると元の設定に戻ります）。設定したパルス数ごとに出力が 0.1 V ずつ下がり、パルスの上にそのときの出力が出るので、捕捉が消えたところで指を離してください。</div>
+        <div class="note" id="thr-hint">—</div>
+      </div>
+
+      <div class="proc" id="proc-amp" hidden>
+        <div class="tgrid">
+        <div class="trow"><label for="tAmpCh">チャネル</label>
+          <select id="tAmpCh"><option value="A">心房（P波）</option><option value="V">心室（R波）</option></select></div>
+        <div class="trow"><label for="tAmpMode">モード</label>
+          <select id="tAmpMode"><option>VVI</option><option>DDD</option></select></div>
+        <div class="ctl"><div class="top"><label for="tAmpRate">レート</label><span class="val" id="v-tAmpRate">40 bpm</span></div>
+          <input type="range" id="tAmpRate" min="30" max="90" step="5" value="40"></div>
+        </div>
+        <div class="btnrow"><button id="tAmpGo" class="primary" type="button">テスト開始</button>
+          <button id="tAmpStop" type="button">中止</button></div>
+        <div class="tstat" id="tAmpStat">待機中</div>
+        <div class="note">テスト中だけこの設定で動かし、自己波を5拍ぶん拾えたら自動で止まって平均を記録します。自己波が出るように、レートは自己脈より遅くしてください。</div>
+        <div class="note" id="amp-hint">—</div>
+      </div>
+
+      <div class="proc" id="proc-imp" hidden>
+        <div class="btnrow">
+          <button id="btn-zA">心房リードを測定</button>
+          <button id="btn-zV">心室リードを測定</button>
+        </div>
+        <table class="z" id="ztable">
+          <thead><tr><th>回</th><th>チャネル</th><th style="text-align:right">インピーダンス</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="tstat" id="tZStat">待機中</div>
+        <div class="note" id="imp-hint">サブスレッショルドの試験パルスで測るので、ペーシングが出ていなくても測れます。目安：おおむね 300〜1200 Ω。極端な高値は断線、極端な低値は絶縁不良を疑います（実際の基準値は機種・リードにより異なります）。1回の値で決めず、2〜3回測って振れ幅も見てください。</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ 右：記録と判定 ============ -->
+  <div>
+    <section class="panel">
+      <h2><span class="dot"></span>測定値の記録</h2>
+      <div class="rechead">テストの結果がここに入ります（手入力もできます）</div>
+      <div class="rec">
+        <label for="ansAthr">心房閾値<small>V ＠<select class="pwsel" id="rw-ansAthr"><option value="0.25">0.25</option><option value="0.4" selected>0.40</option><option value="0.5">0.50</option><option value="1">1.00</option></select> ms</small></label>
+        <input type="number" id="ansAthr" step="0.1" min="0" placeholder="—">
+        <label for="ansVthr">心室閾値<small>V ＠<select class="pwsel" id="rw-ansVthr"><option value="0.25">0.25</option><option value="0.4" selected>0.40</option><option value="0.5">0.50</option><option value="1">1.00</option></select> ms</small></label>
+        <input type="number" id="ansVthr" step="0.1" min="0" placeholder="—">
+        <label for="ansP">P波高値<small>mV</small></label>
+        <input type="number" id="ansP" step="0.1" min="0" placeholder="—">
+        <label for="ansR">R波高値<small>mV</small></label>
+        <input type="number" id="ansR" step="0.1" min="0" placeholder="—">
+        <label for="ansZA">心房リード抵抗<small>Ω</small></label>
+        <input type="number" id="ansZA" step="10" min="0" placeholder="—">
+        <label for="ansZV">心室リード抵抗<small>Ω</small></label>
+        <input type="number" id="ansZV" step="10" min="0" placeholder="—">
+      </div>
+      <div class="proc" style="padding-top:0">
+        <div class="btnrow"><button class="primary" id="btn-check">判定する</button><button id="btn-clear">記録をクリア</button></div>
+      </div>
+      <div class="result" id="result"></div>
+    </section>
+
+    <section class="panel">
+      <h2><span class="dot"></span>判定の目安</h2>
+      <div class="body">
+        <div class="note">閾値：0.4 msで概ね1.0 V以下。出力は閾値の2倍以上（電圧2倍または安全域設定）を確保します。</div>
+        <div class="note">波高値：P波は1.5〜2.0 mV以上、R波は5 mV以上が望ましい。感度設定は実測値の1/2〜1/3を目安にします。</div>
+        <div class="note">抵抗：300〜1200 Ω程度。前回値からの急な変化（±30%以上）はリードトラブルを疑う所見です。</div>
+        <div class="note warn">ペーシング依存例（cAVB）の閾値測定は、捕捉が消えた瞬間に補充調律まで心拍が落ちます。出力を下げている間の心拍を必ず監視してください。</div>
+        <div class="note warn">心房細動が持続しているあいだ、心房閾値は測れません（捕捉できないため）。記録欄を空のままにして「測定不可」と残すのが正解です。波高値のほうは測れます。測っているのは細動波なので振れ幅が大きく、感度設定の根拠に使います。</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<footer class="fine">
+  教育用の簡略モデルです。捕捉／センシングの判定、インピーダンスのばらつき、強さ-持続時間の関係は単純化してあります。実際の測定手順・判定基準は機種ごとのマニュアルと施設の手順書に従ってください。
+</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===================== 定数 ===================== */
+var SENS_STEPS = [0.5,1,1.5,2,2.5,3,4,5,6,8,10,12];   // mV
+var A_REFRAC = 200, V_REFRAC = 260;                     // 生理的不応期（簡略）
+/* 心室の脱分極が房室結節に回り込んで、次の順行性伝導をブロックする時間。
+   長すぎると、いったん心室ペースが入ったあと伝導が戻れず VP が続いてしまう。
+   房室結節の不応期に見合う長さ（400 ms＝おおむね 150 bpm まで1:1）にしてある。 */
+var AVN_SHADOW = 400;
+var PW_ANSWER = 0.4;
+
+/* ===================== 症例 ===================== */
+var CASE = null, caseNo = 0;
+function rnd(a,b){ return a + Math.random()*(b-a); }
+function r1(x){ return Math.round(x*10)/10; }
+
+function newCase(pattern){
+  caseNo++;
+  var fault = "none", roll = Math.random();
+  var faultCh = Math.random() < .5 ? "A" : "V";
+  if(roll < .12) fault = "fracture"; else if(roll < .22) fault = "insulation";
+
+  var zA = Math.round(rnd(380, 900)), zV = Math.round(rnd(400, 950));
+  if(fault === "fracture"){ if(faultCh === "A") zA = Math.round(rnd(2400,3600)); else zV = Math.round(rnd(2400,3600)); }
+  if(fault === "insulation"){ if(faultCh === "A") zA = Math.round(rnd(140,240)); else zV = Math.round(rnd(140,240)); }
+
+  CASE = {
+    no: caseNo,
+    pattern: pattern,
+    /* AF では sinus を細動波（f波）の目安の頻度として使う */
+    sinus: pattern === "SSS" ? Math.round(rnd(38,50))
+         : pattern === "AF"  ? Math.round(rnd(240,300))
+         : Math.round(rnd(68,86)),
+    escape: pattern === "cAVB" ? Math.round(rnd(28,38)) : 0,
+    pr: Math.round(rnd(150,210)),
+    aThr: r1(rnd(0.4,1.4)),      // @0.4 ms
+    vThr: r1(rnd(0.5,1.6)),      // @0.4 ms
+    chron: r1(rnd(0.25,0.45)),   // クロナキシー
+    pAmp: r1(rnd(1.4,5.0)),
+    afAmp: r1(rnd(0.4,1.2)),     // 細動波の大きさ
+    rAmp: r1(rnd(5,14)),
+    zA: zA, zV: zV, fault: fault, faultCh: faultCh
+  };
+  /* 細動している心房は捕捉できないので閾値は測れない。
+     波高値は測れる（ただし測っているのは細動波で、1拍ごとにばらつく）。 */
+  if(pattern === "AF"){ CASE.aThr = null; CASE.pAmp = CASE.afAmp; }
+  document.getElementById("pill-case").textContent =
+    CASE.pattern + " ／ CASE " + ("0" + CASE.no).slice(-2);
+  document.getElementById("case-note").className = "note";
+  document.getElementById("case-note").textContent =
+    (pattern === "AF"
+      ? "心房は細動しています。測れるものと測れないものを見分けてください。測れない項目は空のままにします。"
+      : "閾値・波高値・抵抗の真値は伏せてあります。中央のテストで測ると、結果が右の記録欄に入ります。");
+  document.getElementById("result").innerHTML = "";
+  zlog = []; renderZ();
+  if(typeof TEST !== "undefined") testAbort();
+  resetSim();
+}
+
+/* 強さ-持続時間曲線：0.4 msの閾値から任意パルス幅の閾値を出す */
+function thrAt(v04, pw){
+  var rheo = v04 / (1 + CASE.chron/PW_ANSWER);
+  return rheo * (1 + CASE.chron/pw);
+}
+
+/* ===================== 設定値 ===================== */
+var P = { mode:"DDD", rate:60, av:180, pw:0.4, outA:3.5, outV:3.5, sensA:0.5, sensV:2.0 };
+function LRI(){ return 60000/P.rate; }
+
+/* ===================== シミュレーション ===================== */
+var t = 0, running = true;
+var lastAdepol = -1e6, lastVdepol = -1e6;
+var sinusNext = 400, escapeNext = null, conductNext = null;
+var schedA = null, schedV = null;
+var lastVdev = -1e6;
+var events = [];
+
+function push(e){ events.push(e); if(events.length > 1200) events.splice(0,350); }   /* さかのぼる分だけ長めに持つ */
+/* 実測値らしく1拍ごとに数%のばらつきを持たせる */
+function meas(mv){ return Math.round(mv*(1 + (Math.random()-0.5)*0.08)*10)/10; }
+function sinusInt(){
+  if(CASE.pattern === "AF") return 60000/CASE.sinus * (0.6 + Math.random()*0.9);
+  return 60000/CASE.sinus * (1 + (Math.random()-0.5)*0.10);
+}
+/* 細動波は1拍ごとに大きさが変わる。自己P波のように一定ではない */
+function aAmpNow(){ return CASE.pattern === "AF" ? r1(CASE.afAmp*(0.5+Math.random())) : CASE.pAmp; }
+function aRef(){ return CASE.pattern === "AF" ? 130 : A_REFRAC; }
+function escInt(){ return 60000/CASE.escape * (1 + (Math.random()-0.5)*0.10); }
+
+function resetSim(){
+  t = 0; events = [];
+  lastAdepol = -1e6; lastVdepol = -1e6; lastVdev = -1e6;
+  sinusNext = 400; conductNext = null;
+  escapeNext = CASE.pattern === "cAVB" ? 700 : null;
+  schedV = 600; schedA = P.mode === "DDD" ? 420 : null;
+  cal = { t1:null, t2:null, drag:false };
+}
+
+/* --- デバイスがイベントを認識したときのタイマー処理 --- */
+var URI_MS = 400;   // 上限追従レート 150 bpm 相当。細動波をそのまま追わないための歯止め
+function deviceA(){
+  schedA = null;
+  if(P.mode === "DDD"){
+    var vt = Math.max(t + P.av, lastVdev + URI_MS);
+    if(schedV === null || vt < schedV) schedV = vt;
+  }
+}
+function deviceV(){
+  lastVdev = t;
+  schedV = t + LRI();
+  schedA = (P.mode === "DDD") ? t + LRI() - P.av : null;
+}
+
+/* --- 心房 --- */
+function atrialDepol(intrinsic){
+  if(t - lastAdepol < aRef()) return false;
+  lastAdepol = t;
+  sinusNext = t + sinusInt();
+  if(CASE.pattern === "SSS") conductNext = t + CASE.pr;
+  return true;
+}
+function sinusFire(){
+  sinusNext = t + sinusInt();
+  if(t - lastAdepol < aRef()) return;
+  lastAdepol = t;
+  if(CASE.pattern === "SSS") conductNext = t + CASE.pr;
+  /* 細動では房室結節が間引くので、伝導するのは一部の波だけ */
+  else if(CASE.pattern === "AF" && Math.random() < 0.4) conductNext = t + CASE.pr;
+  var amp = aAmpNow();
+  var seen = amp >= P.sensA, mv = meas(amp);
+  var sensed = (P.mode === "DDD") && seen;
+  push({ t:t, ch:"A", paced:false, depol:true, amp:amp, mamp:mv, marker: sensed ? "AS" : null });
+  if(sensed) deviceA();
+  if(seen) testSense("A", mv);
+}
+function paceA(){
+  schedA = null;
+  /* 細動中の心房は捕捉できない（CASE.aThr は null） */
+  var refr = (t - lastAdepol < aRef());   /* 直前の心房興奮が近すぎる */
+  var cap = CASE.aThr !== null && (P.outA >= thrAt(CASE.aThr, P.pw)) && !refr;
+  push({ t:t, ch:"A", paced:true, depol:cap, amp:aAmpNow(), marker:"AP", cap:cap, refr:refr,
+         tv:(TEST.on && TEST.kind === "thr" && TEST.ch === "A") ? P.outA : 0 });
+  if(cap) atrialDepol(false);
+  deviceA();
+  testPace("A");
+  // 心房ペース後の心室は AVディレイ後（DDD）／自己伝導（SSS）
+}
+
+/* --- 心室 --- */
+function ventIntrinsic(kind){
+  if(t - lastVdepol < V_REFRAC){ conductNext = null; return; }
+  lastVdepol = t;
+  if(CASE.pattern === "cAVB") escapeNext = t + escInt();
+  conductNext = null;
+  var sensed = CASE.rAmp >= P.sensV, mv = meas(CASE.rAmp);
+  push({ t:t, ch:"V", paced:false, depol:true, amp:CASE.rAmp, mamp:mv, marker: sensed ? "VS" : null, kind:kind });
+  if(sensed){ deviceV(); testSense("V", mv); }
+}
+function paceV(){
+  schedV = null;
+  var refr = (t - lastVdepol < V_REFRAC);   /* 直前の心室興奮が近すぎる */
+  var cap = (P.outV >= thrAt(CASE.vThr, P.pw)) && !refr;
+  push({ t:t, ch:"V", paced:true, depol:cap, amp:CASE.rAmp, marker:"VP", cap:cap, refr:refr,
+         tv:(TEST.on && TEST.kind === "thr" && TEST.ch === "V") ? P.outV : 0 });
+  if(cap){
+    lastVdepol = t; conductNext = null;
+    if(CASE.pattern === "cAVB") escapeNext = t + escInt();
+  }
+  deviceV();
+  testPace("V");
+}
+
+function step(dt){
+  var target = t + dt, guard = 0;
+  while(guard++ < 400){
+    var best = null, kind = null;
+    function cand(time, k){ if(time !== null && time <= target && (best === null || time < best)){ best = time; kind = k; } }
+    cand(schedA, "pa"); cand(schedV, "pv");
+    cand(sinusNext, "sinus"); cand(escapeNext, "esc"); cand(conductNext, "cond");
+    if(best === null) break;
+    t = Math.max(t, best);
+    if(kind === "pa") paceA();
+    else if(kind === "pv") paceV();
+    else if(kind === "sinus") sinusFire();
+    else if(kind === "esc") ventIntrinsic("escape");
+    else { conductNext = null; if(t - lastVdepol >= AVN_SHADOW) ventIntrinsic("conducted"); }
+  }
+  t = target;
+}
+
+/* ===================== 描画 ===================== */
+var cv = document.getElementById("scope"), cx = cv.getContext("2d");
+var PXMS = 0.0945, W = 800, H = 300, dpr = 1, CO = {}, showAmp = true, back = 0;   /* back＝画面を何ms さかのぼって見ているか */
+/* ===================== 心内電位の合成と描画 =====================
+   プログラマの画面と同じく、イベントごとの絵ではなく1本の連続した線として描く。
+   各イベントは持続時間つきの波形テンプレートを持ち、時間軸上で足し合わせる。
+     ・近接電位（自己波・捕捉された波）は立ち上がりが速く、幅の狭い鋭い波
+     ・遠隔電位（ファーフィールドR波）と再分極（T波）はなだらかで低い波
+     ・刺激パルスは増幅器を飽和させ、そのあとに電極分極の尾が残る
+     ・表示範囲を超えた分は頭打ちになる（クリップ）
+   波形はミリ秒で定義してあるので、掃引速度を変えると横に伸縮する。 */
+function gp(s,c,w){ var z=(s-c)/w; return Math.exp(-z*z); }
+var SH={
+  pWave:function(s){ return 1.00*gp(s,8,5)  - 0.45*gp(s,22,9); },
+  pCap: function(s){ return 0.92*gp(s,12,7) - 0.40*gp(s,30,12); },
+  rWave:function(s){ return -0.18*gp(s,6,4) + 1.00*gp(s,16,6) - 0.50*gp(s,32,10) + 0.08*gp(s,52,16); },
+  rCap: function(s){ return -0.30*gp(s,10,7)+ 1.00*gp(s,26,13)- 0.34*gp(s,60,24); },
+  rWide:function(s){ return -0.25*gp(s,10,8)+ 1.00*gp(s,30,16)- 0.45*gp(s,72,28); },
+  tWave:function(s){ return 1.00*gp(s,140,64); },
+  ffr:  function(s){ return 1.00*gp(s,22,16)- 0.42*gp(s,62,26); },
+  art:  function(s){ return 1.00*gp(s,6,4)  - 0.45*gp(s,16,7); },
+  pol:  function(s){ return s<0?0:Math.exp(-s/11); }
+};
+var DUR={ pWave:60, pCap:70, rWave:95, rCap:115, rWide:140, tWave:330, ffr:130, art:45, pol:130 };
+var GAIN_A=8.0, CLIP_A_UP=40, CLIP_A_DN=28;    /* px/mV：心房は概ね ±4.5 mV で頭打ち */
+var GAIN_V=3.33, CLIP_V_UP=50, CLIP_V_DN=30;   /* px/mV：心室は概ね ±15 mV で頭打ち */
+var POL_A=2.5, POL_V=6.0;                      /* 刺激直後に残る電極分極（mV相当） */
+
+/* 基線のゆらぎ：時刻から決まる値なので、一時停止しても揺れない */
+function h32(n){ n=n|0; n=(n^61)^(n>>>16); n=(n+(n<<3))|0; n=n^(n>>>4); n=Math.imul(n,0x27d4eb2d); n=n^(n>>>15); return (n>>>0)/4294967296; }
+function bnoise(ms,isA){
+  var u=ms/7, i=Math.floor(u), f=u-i, s=f*f*(3-2*f), seed=isA?7:131;
+  var a=h32(i+seed)*2-1, b=h32(i+1+seed)*2-1;
+  return (a+(b-a)*s)*(isA?0.035:0.055);
+}
+function buildTrace(isA){
+  var n=Math.max(2,Math.round(W))+1, buf=new Float32Array(n), i,k,p,x;
+  for(i=0;i<n;i++) buf[i]=bnoise(TIME(i),isA);
+  for(k=0;k<events.length;k++){
+    var ev=events[k]; if((ev.ch==="A")!==isA) continue;
+    var parts=shapesOf(ev,isA);
+    for(p=0;p<parts.length;p++){
+      var q=parts[p], t0=ev.t+q.off;
+      var x0=Math.floor(X(t0)), x1=Math.ceil(X(t0+q.dur));
+      if(x1<0||x0>=n) continue;
+      for(x=Math.max(0,x0);x<=Math.min(n-1,x1);x++) buf[x]+=q.amp*q.f(TIME(x)-t0);
+    }
+  }
+  return buf;
+}
+function drawTrace(isA,base,col){
+  var buf=buildTrace(isA), g=isA?GAIN_A:GAIN_V;
+  var up=isA?CLIP_A_UP:CLIP_V_UP, dn=isA?CLIP_A_DN:CLIP_V_DN, x, y, k, ev;
+  function yy(i){ return base-Math.max(-dn,Math.min(up,buf[i]*g)); }
+  cx.save(); cx.lineJoin="round"; cx.lineCap="round"; cx.globalAlpha=1;
+  /* 刺激パルスは増幅器を振り切るので、掃引速度によらず1本の線で立てる */
+  cx.strokeStyle=col; cx.lineWidth=1; cx.globalAlpha=.8;
+  for(k=0;k<events.length;k++){
+    ev=events[k]; if((ev.ch==="A")!==isA||!isPace(ev)) continue;
+    x=X(ev.t); if(x<-4||x>W+4) continue;
+    cx.beginPath(); cx.moveTo(x,base+dn); cx.lineTo(x,base-up); cx.stroke();
+  }
+  cx.globalAlpha=1; cx.lineWidth=1.25;
+  cx.beginPath();
+  for(x=0;x<buf.length;x++){ y=yy(x); if(x===0) cx.moveTo(x,y); else cx.lineTo(x,y); }
+  cx.stroke();
+  /* 装置が自己波と取り違えた信号は色を変えて重ね描きする */
+  for(k=0;k<events.length;k++){
+    ev=events[k]; if((ev.ch==="A")!==isA||!hilite(ev)) continue;
+    var xa=Math.max(0,Math.floor(X(ev.t))-2), xb=Math.min(buf.length-1,Math.ceil(X(ev.t+80))+2);
+    if(xb<=xa) continue;
+    cx.strokeStyle=CO.al||col; cx.beginPath();
+    for(x=xa;x<=xb;x++){ y=yy(x); if(x===xa) cx.moveTo(x,y); else cx.lineTo(x,y); }
+    cx.stroke();
+  }
+  cx.restore();
+}
+
+/* イベントの種類ごとに、どの波形テンプレートを何 mV で重ねるか */
+function isPace(ev){ return !!ev.paced; }
+function hilite(ev){ return false; }
+function shapesOf(ev,isA){
+  var a=[];
+  if(ev.paced){
+    a.push({f:SH.pol,amp:isA?POL_A:POL_V,off:0,dur:DUR.pol});
+    if(ev.depol) a.push(isA?{f:SH.pCap,amp:ev.amp,off:10,dur:DUR.pCap}
+                           :{f:SH.rCap,amp:ev.amp,off:14,dur:DUR.rCap});
+    return a;
+  }
+  if(!ev.depol) return a;
+  if(!isA && ev.kind==="escape") return [{f:SH.rWide,amp:ev.amp,off:-10,dur:DUR.rWide}];
+  return isA?[{f:SH.pWave,amp:ev.amp,off:-6,dur:DUR.pWave}]
+            :[{f:SH.rWave,amp:ev.amp,off:-8,dur:DUR.rWave}];
+}
+
+
+/* レーンの位置は高さ300pxを基準に決めてある。狭い画面で低くしたときは同じ比率で縮める。 */
+var Y_A_LABEL, Y_A_BASE, Y_SEP1, Y_M, Y_M_A_TOP, Y_M_A_TXT, Y_M_V_BOT, Y_M_V_TXT, Y_SEP2, Y_V_LABEL, Y_V_BASE, SCK = 1;
+/* 文字も高さに合わせて少し小さくする（下限8px） */
+function FS(px){ return Math.max(8,px*SCK).toFixed(1); }
+function layout(){
+  SCK = (H||300)/300;
+  Y_A_LABEL = 18*SCK;
+  Y_A_BASE = 60*SCK;
+  Y_SEP1 = 98*SCK;
+  Y_M = 146*SCK;
+  Y_M_A_TOP = 118*SCK;
+  Y_M_A_TXT = 112*SCK;
+  Y_M_V_BOT = 174*SCK;
+  Y_M_V_TXT = 188*SCK;
+  Y_SEP2 = 202*SCK;
+  Y_V_LABEL = 218*SCK;
+  Y_V_BASE = 262*SCK;
+  GAIN_A = 8.0*SCK; CLIP_A_UP = 40*SCK; CLIP_A_DN = 28*SCK;
+  GAIN_V = 3.33*SCK; CLIP_V_UP = 50*SCK; CLIP_V_DN = 30*SCK;
+}
+
+function readColors(){
+  var s = getComputedStyle(document.documentElement);
+  CO = { bg:s.getPropertyValue("--scope-bg").trim(), grid:s.getPropertyValue("--scope-grid").trim(),
+         ink:s.getPropertyValue("--scope-ink").trim(), a:s.getPropertyValue("--scope-a").trim(),
+         v:s.getPropertyValue("--scope-v").trim() };
+}
+function resize(){
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = cv.clientWidth; H = cv.clientHeight; layout();
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+  cx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener("resize", resize);
+function X(ms){ return W - (t - back - ms)*PXMS; }
+function TIME(px){ return t - back - (W - px)/PXMS; }
+
+/* ---------- キャリパー（一時停止中に使用） ---------- */
+var cal={t1:null,t2:null,drag:null,moved:false};
+function calX(e){ var r=cv.getBoundingClientRect(); return (e.clientX-r.left)*(W/(r.width||W)); }
+function calAt(e){ return TIME(calX(e)); }
+function calGrab(e){            /* 近くの線をつかめるか（指の太さを見込んで 26 px） */
+  if(cal.t1===null) return null;
+  var x=calX(e), d1=Math.abs(X(cal.t1)-x), d2=(cal.t2===null)?1e9:Math.abs(X(cal.t2)-x);
+  if(Math.min(d1,d2)>26) return null;
+  return (d1<=d2)?1:2;
+}
+cv.addEventListener("pointerdown",function(e){
+  if(running) return;
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  var g=calGrab(e);
+  if(g){ cal.drag=g; }
+  else if(cal.t1!==null&&cal.t2===null){ cal.t2=calAt(e); cal.drag=2; }
+  else { cal.t1=calAt(e); cal.t2=null; cal.drag=2; }
+  cal.moved=false; updateCalRead();
+});
+cv.addEventListener("pointermove",function(e){
+  if(!cal.drag) return; e.preventDefault();
+  var v=calAt(e); if(cal.drag===1) cal.t1=v; else cal.t2=v;
+  cal.moved=true; updateCalRead();
+});
+cv.addEventListener("pointerup",function(e){
+  if(!cal.drag) return; e.preventDefault();
+  /* タップだけで離したときは、2点目を次のタップで受ける */
+  if(cal.drag===2&&!cal.moved&&cal.t2!==null&&Math.abs(cal.t2-cal.t1)<8) cal.t2=null;
+  cal.drag=null; updateCalRead();
+});
+cv.addEventListener("pointercancel",function(){ cal.drag=null; });
+function updateCalRead(){ var el=document.getElementById("cal-read");
+  if(cal.t1===null){ el.textContent="—"; return; }
+  if(cal.t2===null){ el.textContent="2点目をタップ"; return; }
+  var ms=Math.abs(cal.t2-cal.t1);
+  el.textContent=Math.round(ms)+" ms"+(ms>150?"　/　"+Math.round(60000/ms)+" bpm":""); }
+
+function drawCaliper(){
+  if(cal.t1===null) return;
+  var x1=X(cal.t1), x2=(cal.t2===null)?null:X(cal.t2), y=H-18;
+  var xs=(x2===null)?[x1]:[x1,x2];
+  cx.save(); cx.strokeStyle=CO.ink; cx.lineWidth=1; cx.globalAlpha=.9; cx.setLineDash([4,3]);
+  xs.forEach(function(x){ cx.beginPath(); cx.moveTo(x+.5,14); cx.lineTo(x+.5,H-8); cx.stroke(); });
+  cx.setLineDash([]);
+  /* 指でつかめるように、線の上端につまみを置く */
+  xs.forEach(function(x){ cx.beginPath(); cx.arc(x,14,5.5,0,Math.PI*2);
+    cx.fillStyle=CO.bg; cx.globalAlpha=.95; cx.fill();
+    cx.globalAlpha=1; cx.strokeStyle=CO.ink; cx.lineWidth=1.5; cx.stroke(); });
+  if(x2===null){ cx.restore(); return; }
+  cx.lineWidth=1; cx.beginPath(); cx.moveTo(x1,y); cx.lineTo(x2,y); cx.stroke();
+  var ms=Math.abs(cal.t2-cal.t1), lab=Math.round(ms)+" ms";
+  if(ms>150) lab+=" / "+Math.round(60000/ms)+" bpm";
+  cx.font="500 "+FS(11)+"px 'IBM Plex Mono',monospace"; cx.textAlign="center";
+  var mx=(x1+x2)/2,w=cx.measureText(lab).width;
+  cx.fillStyle=CO.bg; cx.globalAlpha=.95; cx.fillRect(mx-w/2-6,y-24,w+12,16);
+  cx.globalAlpha=1; cx.fillStyle=CO.ink; cx.fillText(lab,mx,y-12);
+  cx.textAlign="left"; cx.restore();
+}
+
+function draw(){
+  cx.fillStyle = CO.bg; cx.fillRect(0,0,W,H);
+
+  cx.strokeStyle = CO.grid; cx.lineWidth = 1;
+  var tv = t - back, t0 = Math.floor((tv - W/PXMS)/200)*200;
+  for(var g = t0; g <= tv; g += 200){
+    var x = Math.round(X(g)) + .5;
+    if(x < 0 || x > W) continue;
+    cx.globalAlpha = (Math.round(g/200) % 5 === 0) ? 1 : .4;
+    cx.beginPath(); cx.moveTo(x, 8); cx.lineTo(x, H-8); cx.stroke();
+  }
+  cx.globalAlpha = .9;
+  [Y_SEP1, Y_SEP2].forEach(function(y){ cx.beginPath(); cx.moveTo(0,y+.5); cx.lineTo(W,y+.5); cx.stroke(); });
+
+  cx.strokeStyle = CO.ink; cx.globalAlpha = .18;
+  [Y_A_BASE, Y_V_BASE].forEach(function(y){ cx.beginPath(); cx.moveTo(0,y+.5); cx.lineTo(W,y+.5); cx.stroke(); });
+  cx.globalAlpha = .3; cx.beginPath(); cx.moveTo(0,Y_M+.5); cx.lineTo(W,Y_M+.5); cx.stroke();
+  cx.globalAlpha = 1;
+
+  drawTrace(true,Y_A_BASE,CO.a); drawTrace(false,Y_V_BASE,CO.v);
+
+  cx.textAlign = "center";
+  var lastAmpX = { A:-999, V:-999 };
+  for(var j=0;j<events.length;j++){
+    var ev = events[j], x = X(ev.t);
+    if(x < -60 || x > W+10) continue;
+    var isA = (ev.ch === "A"), col = isA ? CO.a : CO.v;
+
+    // センスした自己波の波高値
+    if(showAmp && !ev.paced && ev.depol && ev.mamp && ev.amp>=(isA?P.sensA:P.sensV)){
+      var hh = isA ? ampPxA(ev.amp) : ampPxV(ev.amp);
+      var yy = (isA ? Y_A_BASE : Y_V_BASE) - hh - 7;
+      if(x - lastAmpX[ev.ch] > 40 && x > 120 && x < W-16){
+        cx.font = "500 "+FS(9.5)+"px 'IBM Plex Mono',monospace";
+        cx.fillStyle = col; cx.globalAlpha = .9;
+        cx.fillText(ev.mamp.toFixed(1) + " mV", x, yy);
+        cx.globalAlpha = 1;
+        lastAmpX[ev.ch] = x;
+      }
+    }
+    // 閾値テスト中は、そのパルスの出力を上に出す
+    if(ev.tv && x > 120 && x < W-16){
+      cx.font = "500 "+FS(9.5)+"px 'IBM Plex Mono',monospace";
+      cx.fillStyle = col; cx.globalAlpha = .95;
+      cx.fillText(ev.tv.toFixed(1) + " V", x, (isA ? Y_A_BASE-CLIP_A_UP : Y_V_BASE-CLIP_V_UP) - 4);
+      cx.globalAlpha = 1;
+    }
+    if(ev.marker){
+      cx.strokeStyle = col; cx.fillStyle = col; cx.lineWidth = 1.7; cx.globalAlpha = 1;
+      cx.beginPath();
+      if(isA){ cx.moveTo(x, Y_M); cx.lineTo(x, Y_M_A_TOP); } else { cx.moveTo(x, Y_M); cx.lineTo(x, Y_M_V_BOT); }
+      cx.stroke();
+      cx.font = "500 "+FS(10.5)+"px 'IBM Plex Mono',monospace";
+      cx.fillText(ev.marker, x, isA ? Y_M_A_TXT : Y_M_V_TXT);
+    }
+  }
+  drawIntervals();
+  cx.textAlign = "left";
+  cx.font = "500 "+FS(9.5)+"px 'IBM Plex Mono',monospace";
+  laneLabel("A EGM　±" + (CLIP_A_UP/GAIN_A).toFixed(0) + " mV", Y_A_LABEL, CO.a);
+  laneLabel("MARKER　間隔 ms", Y_SEP1 + 15, CO.ink);
+  laneLabel("V EGM　±" + (CLIP_V_UP/GAIN_V).toFixed(0) + " mV", Y_V_LABEL, CO.v);
+  drawCaliper();
+}
+
+function laneLabel(text, y, col){
+  var w = cx.measureText(text).width;
+  cx.globalAlpha = 1; cx.fillStyle = CO.bg;
+  cx.fillRect(2, y-9, w+8, 13);
+  cx.globalAlpha = .6; cx.fillStyle = col;
+  cx.fillText(text, 6, y);
+  cx.globalAlpha = 1;
+}
+
+/* 電位の振幅は実際の波高値に比例させている */
+function ampPxA(mv){ return Math.min(CLIP_A_UP, mv*GAIN_A); }
+function ampPxV(mv){ return Math.min(CLIP_V_UP, mv*GAIN_V); }
+
+/* マーカーチャネルに拍間隔を数字で入れる（実機のマーカー表示にならう） */
+function drawIntervals(){
+  var A=[],V=[],i;
+  for(i=0;i<events.length;i++){ var e=events[i]; if(!e.marker) continue;
+    if(e.ch==="A") A.push(e.t); else V.push(e.t); }
+  cx.font="500 "+FS(9)+"px 'IBM Plex Mono',monospace"; cx.textAlign="center";
+  function run(arr,y){
+    for(var k=1;k<arr.length;k++){
+      var x1=X(arr[k-1]), x2=X(arr[k]);
+      if(x2<24||x1>W-10||x2-x1<26) continue;
+      var d=Math.round(arr[k]-arr[k-1]); if(d<60||d>4000) continue;
+      var mx=(x1+x2)/2, lab=String(d), w=cx.measureText(lab).width;
+      cx.globalAlpha=1; cx.fillStyle=CO.bg; cx.fillRect(mx-w/2-3,y-8,w+6,11);
+      cx.globalAlpha=.72; cx.fillStyle=CO.ink; cx.fillText(lab,mx,y); cx.globalAlpha=1;
+    }
+  }
+  run(A,Y_M-4); run(V,Y_M+14);
+}
+
+
+
+
+
+/* ===================== 自動テスト =====================
+   閾値・波高値のテストは、そのあいだだけテスト用の設定でペーシングする。
+   プログラム設定は触らず、テストが終わると元へ戻る。結果は記録欄に入る。 */
+var TEST = { on:false, kind:null, ch:"V", save:null, cnt:0, n:3, amps:[], t0:0, from:0, pw:0.4 };
+function eid(id){ return document.getElementById(id); }
+
+function testStart(kind, ch, cfg){
+  if(TEST.on) return false;
+  TEST.save = {}; for(var k in P) TEST.save[k] = P[k];
+  TEST.on = true; TEST.kind = kind; TEST.ch = ch; TEST.cnt = 0; TEST.amps = []; TEST.t0 = t;
+  for(var c in cfg) P[c] = cfg[c];
+  schedA = (P.mode === "DDD") ? t + 200 : null;
+  /* DDDでは、最初の1拍もAVディレイのあとに心室が出るようにする */
+  schedV = (schedA !== null) ? schedA + P.av : t + 320;
+  eid("prog-test").hidden = false;
+  return true;
+}
+function testStop(){
+  if(!TEST.on) return;
+  for(var k in TEST.save) P[k] = TEST.save[k];
+  TEST.on = false; TEST.kind = null;
+  schedA = (P.mode === "DDD") ? t + 200 : null; schedV = t + 320;
+  eid("prog-test").hidden = true;
+}
+function testAbort(){
+  if(TEST.on) testStop();
+  var h = eid("tThrHold"); if(h){ h.className = "hold"; h.textContent = "押している間テスト"; }
+  if(eid("tAmpGo")) eid("tAmpGo").disabled = false;
+  ["tThrStat","tAmpStat"].forEach(function(id){ var e = eid(id); if(e){ e.className = "tstat"; e.textContent = "待機中"; } });
+  if(eid("tThrMemo")) eid("tThrMemo").hidden = true;
+}
+
+/* AP のあとに何が続いたかをマーカーだけから読む。
+   VS＝自己伝導が届いた（心房は捕捉されている）／VP＝伝導がなくAVディレイで打った。 */
+function condTrail(){
+  var out=[], i, j;
+  for(i=events.length-1;i>=0&&out.length<6;i--){
+    var e=events[i];
+    if(!(e.ch==="A"&&e.paced)) continue;
+    if(e.t < TEST.t0) break;              /* テスト開始前の拍は混ぜない */
+    if(t < e.t+P.av+60) continue;            /* まだ結果が出ていない拍は数えない */
+    var lim=e.t+P.av+60, tag="—";
+    for(j=i+1;j<events.length;j++){
+      var v=events[j]; if(v.t>lim) break;
+      if(v.ch!=="V"||!v.marker) continue;
+      tag=(v.marker==="VS")?"VS":"VP"; break;
+    }
+    out.unshift(e.tv?(e.tv.toFixed(1)+" "+tag):tag);
+  }
+  return out;
+}
+
+/* ---- 閾値テスト ---- */
+function testPace(ch){
+  if(!TEST.on || TEST.kind !== "thr" || TEST.ch !== ch) return;
+  TEST.cnt++;
+  if(TEST.cnt >= TEST.n){
+    TEST.cnt = 0;
+    var k = (ch === "A") ? "outA" : "outV";
+    P[k] = Math.round((P[k]-0.1)*10)/10;
+    if(P[k] <= 0.1){ P[k] = 0.1; thrEnd(true); return; }
+  }
+  thrStat();
+}
+function thrStat(){
+  if(!(TEST.on && TEST.kind === "thr")) return;
+  var k = (TEST.ch === "A") ? "outA" : "outV", s = eid("tThrStat");
+  s.className = "tstat run";
+  var txt = "テスト中　出力 " + P[k].toFixed(1) + " V　（あと " + (TEST.n-TEST.cnt) + " 拍で 0.1 V 下降）";
+  if(TEST.ch === "A" && P.mode === "DDD"){ var tr = condTrail(); if(tr.length) txt += "\n AP→ " + tr.join("　"); }
+  if(TEST.ch === "A" && CASE.pattern === "AF") txt += "\n 心房は細動しています。捕捉の判定はできません（測定不可として記録します）";
+  s.textContent = txt;
+}
+function thrGo(){
+  if(!running) setRun(true);   /* テストを始めたら波形を動かす */
+  if(TEST.on) return;
+  var ch = eid("tThrCh").value, out = parseFloat(eid("tThrOut").value), pw = parseFloat(eid("tThrPw").value);
+  TEST.n = parseInt(eid("tThrN").value,10); TEST.from = out; TEST.pw = pw;
+  var cfg = { mode:eid("tThrMode").value, rate:parseFloat(eid("tThrRate").value), pw:pw };
+  if(cfg.mode === "DDD") cfg.av = parseFloat(eid("tThrAv").value);
+  if(ch === "A") cfg.outA = out; else cfg.outV = out;
+  if(!testStart("thr", ch, cfg)) return;
+  eid("tThrHold").className = "hold run"; eid("tThrHold").textContent = "テスト中（離すと終了）";
+  eid("tThrMemo").hidden = true; thrStat();
+}
+function thrEnd(auto){
+  if(!(TEST.on && TEST.kind === "thr")) return;
+  var ch = TEST.ch, k = (ch === "A") ? "outA" : "outV", last = P[k];
+  testStop();
+  eid("tThrHold").className = "hold"; eid("tThrHold").textContent = "押している間テスト";
+  var s = eid("tThrStat"); s.className = "tstat";
+  s.textContent = auto ? "下限まで下げたので自動で終了しました" : "テスト終了";
+  eid("tThrRange").textContent = (ch === "A" ? "心房" : "心室") + "　" + TEST.from.toFixed(1) + " V → " +
+    last.toFixed(1) + " V　／　パルス幅 " + TEST.pw.toFixed(2) + " ms　／　" + TEST.n + "拍ごと";
+  TEST.ch = ch;
+  eid("tThrVal").value = ""; eid("tThrMemo").hidden = false;
+  eid("tThrMemo").scrollIntoView({ block:"nearest", behavior:"smooth" });
+}
+
+/* ---- 波高値テスト ---- */
+function testSense(ch, mv){
+  if(!TEST.on || TEST.kind !== "amp" || TEST.ch !== ch || !mv) return;
+  TEST.amps.push(mv); ampStat();
+  if(TEST.amps.length >= 5) ampDone();
+}
+function ampStat(){
+  if(!(TEST.on && TEST.kind === "amp")) return;
+  var s = eid("tAmpStat"); s.className = "tstat run";
+  s.textContent = "テスト中　" + TEST.amps.length + " / 5 拍";
+}
+function ampGo(){
+  if(!running) setRun(true);   /* テストを始めたら波形を動かす */
+  if(TEST.on) return;
+  var ch = eid("tAmpCh").value;
+  if(!testStart("amp", ch, { mode:eid("tAmpMode").value, rate:parseFloat(eid("tAmpRate").value) })) return;
+  eid("tAmpGo").disabled = true; ampStat();
+}
+function ampDone(){
+  var ch = TEST.ch, a = TEST.amps.slice(0,5), sum = 0;
+  a.forEach(function(x){ sum += x; });
+  var avg = sum/a.length;
+  testStop(); eid("tAmpGo").disabled = false;
+  eid(ch === "A" ? "ansP" : "ansR").value = avg.toFixed(1);
+  var s = eid("tAmpStat"); s.className = "tstat ok";
+  s.textContent = (ch === "A" ? (CASE.pattern === "AF" ? "細動波" : "P波") : "R波") +
+    " 平均 " + avg.toFixed(1) + " mV を記録　（" +
+    a.map(function(x){ return x.toFixed(1); }).join(" / ") + "）";
+}
+function ampFail(){
+  testStop(); eid("tAmpGo").disabled = false;
+  var s = eid("tAmpStat"); s.className = "tstat";
+  s.textContent = "自己波が5拍そろいませんでした。補充調律の有無と、テスト中のレートを見直してください";
+}
+function testWatch(){
+  if(!TEST.on) return;
+  if(TEST.kind === "amp" && t - TEST.t0 > 12000) ampFail();
+  if(TEST.kind === "thr" && t - TEST.t0 > 60000) thrEnd(true);
+  if(TEST.kind === "thr" && t - TEST.t0 > 4000) thrNoPace();
+}
+/* テスト用の設定で、そのチャネルが1拍もペースされていないとき */
+function thrNoPace(){
+  var paced = [], i;
+  for(i=events.length-1;i>=0&&paced.length<4;i--){
+    var e=events[i]; if(t-e.t > 4000) break;
+    if(e.ch === TEST.ch && e.paced) paced.push(e);
+  }
+  var s = eid("tThrStat"), who = (TEST.ch === "A" ? "心房" : "心室");
+  if(paced.length === 0){
+    s.className = "tstat";
+    s.textContent = who + "にペースが出ていません。自己波に抑制されています。" +
+      "テストのレートを自己脈より速くしてください（心室ならAVディレイを自己PRより短くする手もあります）";
+    return;
+  }
+  if(paced.length >= 3 && paced.every(function(e){ return e.refr; })){
+    s.className = "tstat";
+    s.textContent = who + "のペースが直前の自己興奮に近すぎて、不応期に当たっています。" +
+      "出力を下げたせいではないので、このままでは閾値を読めません。レートや AVディレイを見直してください";
+  }
+}
+
+/* ===================== 状態表示 ===================== */
+function refreshBadges(){
+  // 心室レート（直近5拍の平均）
+  var vs = [], i;
+  for(i=events.length-1;i>=0 && vs.length<5;i--) if(events[i].ch==="V" && events[i].depol) vs.push(events[i].t);
+  var bpm = (vs.length >= 2) ? Math.round(60000/((vs[0]-vs[vs.length-1])/(vs.length-1))) : null;
+  var pr = document.getElementById("pill-rate");
+  pr.textContent = "心室 " + (bpm === null ? "—" : bpm) + " bpm";
+  pr.className = "pill" + (bpm !== null && bpm < 40 ? " alarm" : "");
+
+  var rh = document.getElementById("pill-rhythm");
+  rh.textContent = CASE.pattern === "SSS" ? "洞不全＋房室伝導正常"
+                 : CASE.pattern === "AF"  ? "持続性心房細動"
+                 : "完全房室ブロック";
+  rh.className = "pill";
+
+  // 手順ヒント
+  var th = document.getElementById("thr-hint"), ah = document.getElementById("amp-hint");
+  if(CASE.pattern === "AF"){
+    th.className = "note warn";
+    th.textContent = "心房は細動しています。細動中の心房は捕捉できないので、心房閾値は測れません（記録欄は空のままにします）。心室閾値は測れます。自己の心室応答が速いので、テストレートはそれより速くしてください。";
+    ah.className = "note";
+    ah.textContent = "波高値は測れます。ただし測っているのは洞調律のP波ではなく細動波で、1拍ごとに大きさが変わります。この値が心房感度を決める根拠になります（細動を検出できる細かさが要ります）。R波高値と抵抗も測れます。";
+  }else if(CASE.pattern === "cAVB"){
+    th.className = "note"; th.textContent = "この症例は補充調律のみです。心室閾値のテスト中は、捕捉が消えると心拍が" + CASE.escape + " bpm前後まで落ちます。心房閾値はDDDでテストレートを洞調律（約" + CASE.sinus + " bpm）より速くしてください。";
+    ah.className = "note"; ah.textContent = "P波は洞調律（約" + CASE.sinus + " bpm）より遅いレートにすれば測れます。R波は補充調律なので、テストレートを" + CASE.escape + " bpm未満へ下げてください。DDDのままだと心房追従で心室がペーシングされてしまうので、VVIを選びます。";
+  }else{
+    th.className = "note"; th.textContent = "房室伝導が正常なので、心室ペーシングを確実に出すにはVVIでテストレートを自己脈より速くします（自己P波は約" + CASE.sinus + " bpm）。心房閾値も同じくレートを上げて測ります。";
+    ah.className = "note"; ah.textContent = "自己P波は" + CASE.sinus + " bpm前後で、房室伝導も正常です。テストレートをそれより下げると自己P・自己QRSがそろって出るので、P波・R波を続けて測定できます。";
+  }
+}
+
+/* ===================== インピーダンス ===================== */
+var zlog = [];
+function measureZ(ch){
+  if(!running) setRun(true);   /* テストを始めたら波形を動かす */
+  var hint = document.getElementById("imp-hint");
+  hint.className = "note";
+  hint.textContent = "サブスレッショルドの試験パルスで測るので、ペーシングが出ていなくても測れます。目安：おおむね 300〜1200 Ω。極端な高値は断線、極端な低値は絶縁不良を疑います（実際の基準値は機種・リードにより異なります）。";
+  var base = ch === "A" ? CASE.zA : CASE.zV;
+  var scatter = (CASE.fault === "fracture" && CASE.faultCh === ch) ? 0.18 : 0.03;
+  var val = Math.round(base * (1 + (Math.random()-0.5)*2*scatter));
+  zlog.unshift({ ch:ch, val:val });
+  if(zlog.length > 8) zlog.pop();
+  renderZ();
+  document.getElementById(ch === "A" ? "ansZA" : "ansZV").value = val;
+  var st = document.getElementById("tZStat"); st.className = "tstat ok";
+  st.textContent = (ch === "A" ? "心房" : "心室") + "リード " + val + " Ω を記録しました";
+}
+function renderZ(){
+  var tb = document.querySelector("#ztable tbody");
+  tb.innerHTML = "";
+  zlog.forEach(function(r, i){
+    var tr = document.createElement("tr");
+    tr.innerHTML = "<td>" + (zlog.length - i) + "</td><td>" + (r.ch === "A" ? "心房" : "心室") +
+                   "</td><td class='n'>" + r.val + " Ω</td>";
+    tb.appendChild(tr);
+  });
+}
+
+/* ===================== 判定 ===================== */
+function judge(){
+  var rows = [];
+  function add(label, ansEl, truth, tol, unit, extra){
+    var v = parseFloat(document.getElementById(ansEl).value);
+    /* 測れない項目（細動中の心房）は、空のままが正解 */
+    if(truth === null){
+      rows.push({ ok:isNaN(v), label:label, truth:"測定不可", unit:"", extra:extra,
+                  ans:isNaN(v)?null:v, na:true });
+      return;
+    }
+    if(isNaN(v)){ rows.push({ ok:null, label:label, truth:truth, unit:unit, extra:extra, ans:null }); return; }
+    rows.push({ ok: Math.abs(v - truth) <= tol, label:label, truth:truth, unit:unit, extra:extra, ans:v });
+  }
+  var pwA = parseFloat(document.getElementById("rw-ansAthr").value) || PW_ANSWER;
+  var pwV = parseFloat(document.getElementById("rw-ansVthr").value) || PW_ANSWER;
+  add("心房閾値", "ansAthr", CASE.aThr === null ? null : Math.round(thrAt(CASE.aThr, pwA)*100)/100, 0.15, "V",
+      (CASE.aThr !== null && pwA !== PW_ANSWER) ? "＠" + pwA.toFixed(2) + " ms" : "");
+  add("心室閾値", "ansVthr", Math.round(thrAt(CASE.vThr, pwV)*100)/100, 0.15, "V",
+      pwV !== PW_ANSWER ? "＠" + pwV.toFixed(2) + " ms" : "");
+  add("P波高値", "ansP", CASE.pAmp,
+      CASE.pattern === "AF" ? Math.max(0.4, CASE.pAmp*0.5) : Math.max(0.5, CASE.pAmp*0.3), "mV",
+      CASE.pattern === "AF" ? "細動波" : "");
+  add("R波高値", "ansR", CASE.rAmp, Math.max(1.0, CASE.rAmp*0.3), "mV");
+  add("心房リード抵抗", "ansZA", CASE.zA, Math.max(120, CASE.zA*0.15), "Ω",
+      CASE.fault !== "none" && CASE.faultCh === "A" ? (CASE.fault === "fracture" ? "断線疑い" : "絶縁不良疑い") : "");
+  add("心室リード抵抗", "ansZV", CASE.zV, Math.max(120, CASE.zV*0.15), "Ω",
+      CASE.fault !== "none" && CASE.faultCh === "V" ? (CASE.fault === "fracture" ? "断線疑い" : "絶縁不良疑い") : "");
+
+  var box = document.getElementById("result");
+  box.innerHTML = "";
+  rows.forEach(function(r){
+    var d = document.createElement("div");
+    d.className = "rrow " + (r.ok === null ? "" : r.ok ? "pass" : "fail");
+    var mark = r.ok === null ? "–" : r.ok ? "✓" : "✕";
+    var right = r.na
+      ? (r.ans === null ? "空欄のまま（測定不可）" : r.ans + " → 測定不可")
+      : (r.ans === null ? "未記入 " : r.ans + " → ") + r.truth + " " + r.unit;
+    d.innerHTML = "<span class='mark'>" + mark + "</span><span class='txt'>" + r.label +
+      (r.extra ? "（" + r.extra + "）" : "") + "</span>" +
+      "<span class='truth'></span>";
+    d.children[2].textContent = right;
+    box.appendChild(d);
+  });
+}
+function reveal(){
+  var f = CASE.fault === "none" ? "リードは正常" :
+          (CASE.faultCh === "A" ? "心房" : "心室") + "リードに" + (CASE.fault === "fracture" ? "断線" : "絶縁不良") + "の所見";
+  var n = document.getElementById("case-note");
+  n.className = "note ok";
+  n.textContent = "正解：心房閾値 " + (CASE.aThr === null ? "測定不可（細動中）" : CASE.aThr + " V") +
+    "／心室閾値 " + CASE.vThr + " V（＠0.4 ms）、" +
+    (CASE.pattern === "AF" ? "細動波 " + CASE.pAmp + " mV" : "P波 " + CASE.pAmp + " mV") +
+    "、R波 " + CASE.rAmp + " mV、心房 " + CASE.zA + " Ω、心室 " + CASE.zV + " Ω。" + f + "。";
+}
+
+/* ===================== 入力 ===================== */
+function bindRange(id, key, unit, fmt){
+  var el = document.getElementById(id), out = document.getElementById("v-" + id);
+  function upd(){
+    P[key] = parseFloat(el.value);
+    out.textContent = (fmt ? fmt(P[key]) : P[key]) + " " + unit;
+  }
+  el.addEventListener("input", upd); el.__upd = upd; upd();
+}
+bindRange("rate","rate","bpm");
+bindRange("av","av","ms");
+document.getElementById("mode").addEventListener("change", function(e){
+  if(TEST.on) testAbort();
+  P.mode = e.target.value;
+  document.getElementById("row-av").style.display = P.mode === "DDD" ? "" : "none";
+  schedA = P.mode === "DDD" ? t + 200 : null;
+});
+document.getElementById("pw").addEventListener("change", function(e){ if(TEST.on) testAbort(); P.pw = parseFloat(e.target.value); });
+document.getElementById("pattern").addEventListener("change", function(e){ newCase(e.target.value); });
+document.getElementById("btn-new").addEventListener("click", function(){
+  newCase(document.getElementById("pattern").value);
+});
+document.getElementById("btn-reveal").addEventListener("click", reveal);
+document.getElementById("btn-check").addEventListener("click", judge);
+document.getElementById("btn-clear").addEventListener("click", function(){
+  ["ansAthr","ansVthr","ansP","ansR","ansZA","ansZV"].forEach(function(i){ document.getElementById(i).value = ""; });
+  ["rw-ansAthr","rw-ansVthr"].forEach(function(i){ document.getElementById(i).value = "0.4"; });
+  document.getElementById("result").innerHTML = "";
+});
+
+/* ===== 一時停止中に1画面ぶんだけ波形をさかのぼる ===== */
+function pageMs(){ return W/PXMS; }                    /* 画面1枚ぶんの時間 */
+function setBack(v){
+  back = Math.max(0, Math.min(pageMs(), v));
+  var lab = eid("scr-lab"), pb = eid("btn-older"), nb = eid("btn-newer");
+  if(lab) lab.textContent = back > 0 ? ("−" + (back/1000).toFixed(1) + " s") : "現在";
+  if(pb) pb.disabled = (back >= pageMs() - 1);
+  if(nb) nb.disabled = (back <= 0);
+}
+function setRun(on){
+  running = on;
+  var b = eid("btn-run");
+  b.textContent = on ? "一時停止" : "再開";
+  b.className = on ? "" : "on";
+  cv.classList.toggle("caliper", !on);
+  eid("cal-hint").textContent = on ? "右上の「一時停止」を押すと計測できます。2点をタップするか、そのままドラッグ。" : "2点をタップ、またはドラッグ。◀▶ を押し続けると連続でさかのぼります（1画面ぶんまで）。";
+  eid("scrbar").hidden = on;
+  if(on){ cal.t1 = cal.t2 = null; updateCalRead(); }
+  setBack(0);
+}
+
+/* ◀▶ は押し続けると連続でさかのぼる。速さは画面上の見た目で一定（px/秒）にする */
+var SCR_PXPS = 170, SCR_TAP = 26;      /* 連続時の速さ ／ 1回押しの刻み（px） */
+var scr = {dir:0, last:0, raf:0, timer:null};
+function scrTick(now){
+  if(!scr.dir) return;
+  var dt = Math.min(80, now - scr.last); scr.last = now;
+  var before = back;
+  setBack(back + scr.dir * (SCR_PXPS*dt/1000) / PXMS);
+  if(back === before){ scrStop(); return; }      /* 端まで来たら止める */
+  scr.raf = requestAnimationFrame(scrTick);
+}
+function scrStop(){ scr.dir = 0; if(scr.timer){ clearTimeout(scr.timer); scr.timer = null; }
+  if(scr.raf) cancelAnimationFrame(scr.raf); scr.raf = 0; }
+function scrBind(id, dir){
+  var b = eid(id);
+  b.addEventListener("pointerdown", function(e){
+    if(b.disabled) return;
+    e.preventDefault();
+    scrStop();
+    setBack(back + dir * SCR_TAP / PXMS);        /* ひと押しは少しだけ */
+    scr.timer = setTimeout(function(){           /* 押したままなら連続で */
+      scr.dir = dir; scr.last = performance.now();
+      scr.raf = requestAnimationFrame(scrTick);
+    }, 320);
+  });
+  b.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+}
+scrBind("btn-older", 1);
+scrBind("btn-newer", -1);
+["pointerup","pointercancel"].forEach(function(ev){ window.addEventListener(ev, scrStop); });
+window.addEventListener("blur", scrStop);
+setBack(0);
+document.getElementById("btn-run").addEventListener("click", function(){ setRun(!running); });
+document.getElementById("btn-cal-clear").addEventListener("click", function(){
+  cal.t1 = cal.t2 = null; updateCalRead();
+});
+var ZOOMS = [[0.0945,"25 mm/s"],[0.189,"50 mm/s"],[0.378,"100 mm/s"]], zi = 0;
+document.getElementById("btn-zoom").addEventListener("click", function(e){
+  zi = (zi + 1) % ZOOMS.length;
+  PXMS = ZOOMS[zi][0];
+  e.target.textContent = "掃引 " + ZOOMS[zi][1];
+  setBack(back);
+});
+document.getElementById("btn-zA").addEventListener("click", function(){ measureZ("A"); });
+document.getElementById("btn-zV").addEventListener("click", function(){ measureZ("V"); });
+
+/* --- テスト画面の配線 --- */
+[["tThrRate","bpm",0],["tThrOut","V",1],["tThrAv","ms",0],["tAmpRate","bpm",0]].forEach(function(r){
+  var e = document.getElementById(r[0]), o = document.getElementById("v-" + r[0]);
+  function u(){ o.textContent = parseFloat(e.value).toFixed(r[2]) + " " + r[1]; }
+  e.addEventListener("input", u); u();
+});
+(function(){   /* AVディレイは房室同期のあるモードのときだけ出す */
+  var m = document.getElementById("tThrMode");
+  function u(){ document.getElementById("tThrAvRow").hidden = (m.value !== "DDD"); }
+  m.addEventListener("change", u); u();
+})();
+(function(){
+  var h = document.getElementById("tThrHold");
+  h.addEventListener("pointerdown", function(e){ e.preventDefault(); h.setPointerCapture(e.pointerId); thrGo(); });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(function(ev){
+    h.addEventListener(ev, function(e){ e.preventDefault();
+      /* 離したらその場で波形を止める。流れて見えなくなるのを防ぐ */
+      if(TEST.on && TEST.kind === "thr"){ thrEnd(false); setRun(false); } }); });
+  h.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+})();
+document.getElementById("tThrRec").addEventListener("click", function(){
+  var v = parseFloat(document.getElementById("tThrVal").value); if(isNaN(v)) return;
+  var key = (TEST.ch === "A") ? "ansAthr" : "ansVthr";
+  document.getElementById(key).value = v.toFixed(1);
+  document.getElementById("rw-" + key).value = String(TEST.pw);
+  document.getElementById("tThrMemo").hidden = true;
+  var s = document.getElementById("tThrStat"); s.className = "tstat ok";
+  s.textContent = (TEST.ch === "A" ? "心房" : "心室") + "閾値 " + v.toFixed(1) + " V ＠" + TEST.pw.toFixed(2) + " ms を記録しました";
+});
+document.getElementById("tThrCancel").addEventListener("click", function(){ document.getElementById("tThrMemo").hidden = true; });
+document.getElementById("tAmpGo").addEventListener("click", ampGo);
+document.getElementById("tAmpStop").addEventListener("click", function(){ if(TEST.on && TEST.kind === "amp") ampFail(); });
+
+var tabs = [["tab-thr","proc-thr"],["tab-amp","proc-amp"],["tab-imp","proc-imp"]];
+tabs.forEach(function(pair){
+  document.getElementById(pair[0]).addEventListener("click", function(){
+    tabs.forEach(function(p){
+      var sel = (p[0] === pair[0]);
+      document.getElementById(p[0]).setAttribute("aria-selected", sel ? "true" : "false");
+      document.getElementById(p[1]).hidden = !sel;
+    });
+  });
+});
+
+/* ===================== ループ ===================== */
+var prevTs = null, tick = 0;
+function frame(ts){
+  if(prevTs === null) prevTs = ts;
+  var dt = Math.min(120, ts - prevTs); prevTs = ts;
+  if(running){ step(dt); testWatch(); }
+  if(++tick % 30 === 0) readColors();
+  draw();
+  if(tick % 6 === 0) refreshBadges();
+  requestAnimationFrame(frame);
+}
+
+/* 動作確認用（画面には出ない） */
+window.PMMEAS={ get c(){ return CASE; }, get p(){ return P; }, get test(){ return TEST; }, thrAt:function(v,w){ return thrAt(v,w); } };
+
+readColors(); resize(); layout();
+document.getElementById("row-av").style.display = (P.mode === "DDD") ? "" : "none";
+newCase("SSS");
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
