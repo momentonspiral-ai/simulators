@@ -711,7 +711,8 @@ function lungChart(base,cur){
   labs.sort((a,b)=>b.f-a.f);for(let i=1;i<labs.length;i++)if(labs[i].y<labs[i-1].y+11)labs[i].y=labs[i-1].y+11;
   s+=labs.map(o=>'<text'+o.c+' x="'+(A.X(100)+5)+'" y="'+o.y.toFixed(1)+'">'+o.t+'</text>').join("");
   s+='<line class="ref" x1="'+A.L+'" x2="'+A.X(100)+'" y1="'+A.Y(90)+'" y2="'+A.Y(90)+'"/>';
-  if(cur&&isFinite(cur.cpv)){const y=fromC(cur.cpv,base.hb).S*100,x=base.s*100;s+=opPoint(A,x,y,y>=90?"ok":y>=85?"warn":"ng","FiO₂ "+base.fio2.toFixed(2)+"・"+fx(y,0)+"%");}
+  if(cur&&isFinite(cur.cpv)){const y=fromC(cur.cpv,base.hb).S*100,x=base.s*100;const py=A.Y(y),ty=py<A.T+24?py+20:py-8,right=x>60;
+    s+='<line class="guide" x1="'+A.X(x)+'" x2="'+A.X(x)+'" y1="'+py+'" y2="'+(A.H-A.B)+'"/><line class="guide" x1="'+A.L+'" x2="'+A.X(x)+'" y1="'+py+'" y2="'+py+'"/><circle class="pt '+(y>=90?"ok":y>=85?"warn":"ng")+'" cx="'+A.X(x)+'" cy="'+py+'" r="5.5"/><text class="lab" x="'+(A.X(x)+(right?-9:9))+'" y="'+ty+'" text-anchor="'+(right?"end":"start")+'">FiO₂ '+base.fio2.toFixed(2)+'・'+fx(y,0)+'%</text>';}
   return s+'</svg>';}
 // 予測モードのとき、DO₂/VO₂ の欄をすべてモデルの値で埋める。予測モードでなければ false を返す
 function lungCalc(){
