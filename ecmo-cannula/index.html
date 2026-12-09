@@ -770,6 +770,13 @@ const LAB={ok:"適合",warn:"余裕小",hi:"上限超え（注意）",ng:"超過
 const PILL={ok:"ok",warn:"warn",hi:"warn",ng:"ng"};
 let OXYNOW=NaN;
 const SEL={},SLOTC={},CHOSEN={};
+// 表で選んでいるカニューレ（行クリック、なければ表示中の先頭、なければ推奨）とそのΔP
+function chosenRow(type,Q,label){
+  const {rows,pick}=judge(type,Q);if(!rows.length)return null;
+  const top=pick||rows[0],ids=(SEL[label]||[cid(top.c)]).filter(id=>rows.some(r=>cid(r.c)===id));
+  const ch=rows.find(r=>cid(r.c)===CHOSEN[label]),shown=rows.filter(r=>ids.includes(cid(r.c))||r===ch);
+  return ch||shown[0]||top;
+}
 function table(type,Q,ix,ref,label){
   const {rows,lim,pick,vl}=judge(type,Q);
   if(!rows.length){$("tbl"+ix).innerHTML='<p class="note">この用途のカニューレは未登録です。</p>';return null;}
@@ -780,7 +787,11 @@ function table(type,Q,ix,ref,label){
   const mg=(num("margin")||80)/100,isV=type==="V",art=label==="動脈送血";
   const base=isV?num("cvp"):art?num("map"):num("cvp"),pl=num("pLine"),pvMin=num("pvMin");
   // 追加列: 脱血は予測脱血圧（CVP−ΔP）、送血は予測回路内圧（MAPまたはCVP＋人工肺の圧損＋ΔP）
-  const extra=d=>isV?base-d:base+OXYNOW+d;
+  // 送血を動脈・静脈に分岐する構成では、人工肺の出口圧は両枝で共通。
+  // 低い側の枝は絞りで高い側に合わせることになるので、回路内圧は2本の経路の高いほう（＝絞りの圧損を含む）で評価する
+  const oth=!isV&&BOTH?chosenRow("A",art?QV:QA,art?"静脈送血":"動脈送血"):null;
+  const othP=oth?(art?num("cvp"):num("map"))+oth.d:NaN;
+  const extra=d=>isV?base-d:OXYNOW+(isFinite(othP)?Math.max(base+d,othP):base+d);
   const col=v=>!isFinite(v)?"":isV?(v>=pvMin*mg?"ok":v>=pvMin?"warn":"ng"):(v<=pl*mg?"ok":v<=pl?"warn":"ng");
   let h='<table><thead><tr><th>表示</th><th>判定</th><th>メーカー / 型式</th><th class="n">Fr</th><th class="n">長さ</th><th class="n">ΔP</th><th class="n">'+(isV?"予測脱血圧":"予測回路内圧")+'</th><th class="n">上限での最大流量</th></tr></thead><tbody>';
   for(const r of rows){const c=r.c,ev=extra(r.d),ec=col(ev);
@@ -793,7 +804,7 @@ function table(type,Q,ix,ref,label){
     else h+='<p style="margin:8px 0 0;color:var(--warn);font-size:13px">送血ΔPの上限内に余裕をもって収まる候補がありません。使えるサイズに上限があるセット（例: 16.5Frまで）では、上限超えを「注意」として表示しています。予測回路内圧が目安（'+fx(pl,0)+' mmHg）を超えないか、溶血の兆候がないかを確認してください。</p>';
   }
   if(isV)h+='<p class="note" style="margin:8px 0 0">予測脱血圧 ＝ CVP '+fx(base,0)+' − ΔP。判定は'+(vl.how==="pv"?'予測脱血圧が '+fx(vl.pv,0)+' mmHg 以上か（ΔP上限に換算して '+fx(lim,0)+' mmHg）':'ΔP上限 '+fx(lim,0)+' mmHg')+'で行っています。予測脱血圧の色は '+fx(pvMin,0)+' mmHg との比較です（固定上限の判定と食い違う行は、色と判定が一致しません）。</p>';
-  else h+='<p class="note" style="margin:8px 0 0">予測回路内圧 ＝ '+(art?"平均動脈圧":"中心静脈圧")+' '+fx(base,0)+' ＋ 人工肺の圧損 '+fx(OXYNOW,0)+' ＋ ΔP（回路チューブの圧損は含みません）。色は回路内圧の目安 '+fx(pl,0)+' mmHg との比較です。</p>';
+  else h+='<p class="note" style="margin:8px 0 0">予測回路内圧 ＝ '+(art?"平均動脈圧":"中心静脈圧")+' '+fx(base,0)+' ＋ 人工肺の圧損 '+fx(OXYNOW,0)+' ＋ ΔP（回路チューブの圧損は含みません）。'+(oth?'送血を2本に分ける構成なので、人工肺の出口圧は共通です。もう一方の枝（'+esc(cname(oth.c))+'、'+(art?"中心静脈圧":"平均動脈圧")+'＋ΔP ＝ '+fx(othP,0)+' mmHg）より低い経路は絞りで合わせる前提とし、高いほうの値を表示しています。':'')+'色は回路内圧の目安 '+fx(pl,0)+' mmHg との比較です。</p>';
   $("tbl"+ix).innerHTML=h;
   chart(ix,shown,lim,pick,Q,ref);
   SLOTC[label]=use.c;
