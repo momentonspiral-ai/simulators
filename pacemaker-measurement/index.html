@@ -309,11 +309,14 @@ footer.fine .credit{margin-top:9px;color:var(--ink-2);letter-spacing:.04em}
           <select id="tAmpMode"><option>VVI</option><option>DDD</option></select></div>
         <div class="ctl"><div class="top"><label for="tAmpRate">レート</label><span class="val" id="v-tAmpRate">40 bpm</span></div>
           <input type="range" id="tAmpRate" min="30" max="90" step="5" value="40"></div>
+        <div class="ctl" id="tAmpAvRow" hidden><div class="top"><label for="tAmpAv">AVディレイ</label><span class="val" id="v-tAmpAv">250 ms</span></div>
+          <input type="range" id="tAmpAv" min="60" max="350" step="10" value="250"></div>
         </div>
         <div class="btnrow"><button id="tAmpGo" class="primary" type="button">テスト開始</button>
           <button id="tAmpStop" type="button">中止</button></div>
         <div class="tstat" id="tAmpStat">待機中</div>
         <div class="note">テスト中だけこの設定で動かし、自己波を5拍ぶん拾えたら自動で止まって平均を記録します。自己波が出るように、レートは自己脈より遅くしてください。</div>
+        <div class="note">AVディレイは DDD のときに出ます。DDD で R波を測るときは、AV を自己PRより長くすると、心室ペースが出る前に伝導した自己QRS（VS）を拾えます。短いと AS→VP になって R波が出ません。</div>
         <div class="note" id="amp-hint">—</div>
       </div>
 
@@ -974,7 +977,9 @@ function ampGo(){
   if(!running) setRun(true);   /* テストを始めたら波形を動かす */
   if(TEST.on) return;
   var ch = eid("tAmpCh").value;
-  if(!testStart("amp", ch, { mode:eid("tAmpMode").value, rate:parseFloat(eid("tAmpRate").value) })) return;
+  var cfg = { mode:eid("tAmpMode").value, rate:parseFloat(eid("tAmpRate").value) };
+  if(cfg.mode === "DDD") cfg.av = parseFloat(eid("tAmpAv").value);
+  if(!testStart("amp", ch, cfg)) return;
   eid("tAmpGo").disabled = true; ampStat();
 }
 function ampDone(){
@@ -1234,15 +1239,17 @@ document.getElementById("btn-zA").addEventListener("click", function(){ measureZ
 document.getElementById("btn-zV").addEventListener("click", function(){ measureZ("V"); });
 
 /* --- テスト画面の配線 --- */
-[["tThrRate","bpm",0],["tThrOut","V",1],["tThrAv","ms",0],["tAmpRate","bpm",0]].forEach(function(r){
+[["tThrRate","bpm",0],["tThrOut","V",1],["tThrAv","ms",0],["tAmpRate","bpm",0],["tAmpAv","ms",0]].forEach(function(r){
   var e = document.getElementById(r[0]), o = document.getElementById("v-" + r[0]);
   function u(){ o.textContent = parseFloat(e.value).toFixed(r[2]) + " " + r[1]; }
   e.addEventListener("input", u); u();
 });
 (function(){   /* AVディレイは房室同期のあるモードのときだけ出す */
-  var m = document.getElementById("tThrMode");
-  function u(){ document.getElementById("tThrAvRow").hidden = (m.value !== "DDD"); }
-  m.addEventListener("change", u); u();
+  [["tThrMode","tThrAvRow"],["tAmpMode","tAmpAvRow"]].forEach(function(r){
+    var m = document.getElementById(r[0]);
+    function u(){ document.getElementById(r[1]).hidden = (m.value !== "DDD"); }
+    m.addEventListener("change", u); u();
+  });
 })();
 (function(){
   var h = document.getElementById("tThrHold");
