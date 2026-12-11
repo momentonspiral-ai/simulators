@@ -307,8 +307,11 @@ label.mz-ck{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-
   </div>
   <p class="note" id="totLine" style="margin:0 0 12px"></p>
   <div class="fields" style="margin-bottom:14px">
-        <label>脱血 ΔP上限 (mmHg)<input id="limV" type="number" value="200" min="10" max="400" step="5"></label>
+    <label>脱血の判定基準<select id="vMode"><option value="dp">ΔP上限（固定値）</option><option value="pv">予測脱血圧（CVP−ΔP）</option></select></label>
+    <label id="lLimV">脱血 ΔP上限 (mmHg)<input id="limV" type="number" value="100" min="10" max="400" step="5"></label>
+    <label id="lPvMin" hidden>予測脱血圧の下限 (mmHg)<input id="pvMin" type="number" value="-100" min="-300" max="0" step="5"></label>
     <label>送血 ΔP上限 (mmHg)<input id="limA" type="number" value="300" min="10" max="600" step="5"></label>
+    <label>回路内圧の目安 (mmHg)<input id="pLine" type="number" value="300" min="100" max="600" step="10"></label>
     <label>余裕ありとみなす割合 (%)<input id="margin" type="number" value="80" min="30" max="100" step="5"></label>
     <label>水データの補正係数<input id="corr" type="number" value="1.0" min="1" max="3" step="0.05"></label>
   </div>
@@ -729,45 +732,79 @@ function renderSys(){
 }
 function renderSlots(){
   const ss=slots();
+  const sys=SYSTEMS.find(y=>y.id===$("sysSel").value)||SYSTEMS[0],free=!sys.pump;
+  const ox=OXY.find(o=>o.id===(free?$("oxySel").value:sys.oxy)),pump=PUMPS.find(o=>o.id===(free?$("pumpSel").value:sys.pump));
+  const oxy=ox?dp(ox,QT):num("oxyP")*QT/num("oxyQ"),oxExt=ox&&QT>prep(ox).qmax;
+  OXYNOW=oxy;
   $("slots").innerHTML=ss.map((s,i)=>'<div class="side'+s.cls+'"><h3><b>'+s.label+'</b>カニューレ<em>'+fx(s.q,2)+' L/min</em></h3><div id="chart'+i+'"></div><div class="tblwrap" id="tbl'+i+'"></div></div>').join("");
   const res=ss.map((s,i)=>({s,r:table(s.type,s.q,i,s.ref,s.label)}));
   const dr=res.filter(x=>x.s.type==="V"),rt=res.filter(x=>x.s.type==="A");
-  const sys=SYSTEMS.find(y=>y.id===$("sysSel").value)||SYSTEMS[0],free=!sys.pump;
-  const ox=OXY.find(o=>o.id===(free?$("oxySel").value:sys.oxy)),pump=PUMPS.find(o=>o.id===(free?$("pumpSel").value:sys.pump));
   $("lPumpSel").hidden=$("lOxySel").hidden=!free;$("lOxyP").hidden=$("lOxyQ").hidden=!(free&&!ox);
-  $("lMap").hidden=$("lCvp").hidden=!rt.some(x=>x.s.cls===" art");
-  const dmax=Math.max.apply(null,dr.map(x=>x.r?x.r.d:NaN)),oxy=ox?dp(ox,QT):num("oxyP")*QT/num("oxyQ"),oxExt=ox&&QT>prep(ox).qmax;
+  $("lMap").hidden=!rt.some(x=>x.s.cls===" art");$("lCvp").hidden=false;
+  $("lLimV").hidden=$("vMode").value==="pv";$("lPvMin").hidden=!$("lLimV").hidden;
+  const dmax=Math.max.apply(null,dr.map(x=>x.r?x.r.d:NaN));
   const paths=rt.map(x=>{const a=x.r?x.r.d:NaN,pt=x.s.cls===" art"?Math.max(0,num("map")-num("cvp")):0;return {label:x.s.label,a,pt,sum:dmax+oxy+a+pt};});
   HEAD={paths,dmax,oxy,oxExt,ox,pump};
   $("headLine").innerHTML=paths.map(x=>x.label+'の経路: 脱血 '+fx(dmax,0)+' ＋ 人工肺 '+fx(oxy,0)+(oxExt?"（外挿）":"")+' ＋ 送血 '+fx(x.a,0)+(x.pt?' ＋ 患者側 '+fx(x.pt,0):'')+' ＝ <b>必要揚程 '+fx(x.sum,0)+' mmHg</b>').join("<br>")
     +'<br><span class="note">各枠で選択したカニューレ（行をクリック。未選択なら推奨候補）の合計です。人工肺の圧損は、機種を選ぶと登録した曲線から総ポンプ流量での値を求め（図の範囲を超えると外挿）、手入力では総ポンプ流量に比例させて換算します。患者側の圧差とシステムの選択は2で設定します。回路チューブの圧損は含みません。</span>';
   $("useQ").textContent=isFinite(QA)&&isFinite(QV)?"1の流量を入れる（動脈 "+fx(QA,2)+" ／ 静脈 "+fx(QV,2)+"）":isFinite(QA)?"動脈送血側の流量を入れる（"+fx(QA,2)+"）":"静脈送血の目標流量を入れる（"+fx(QT,2)+"）";
 }
-function judge(type,Q){
-  const lim=num(type==="V"?"limV":"limA"),mg=(num("margin")||80)/100;
-  const rows=db().filter(c=>c.type===type).map(c=>{const d=dp(c,Q);
-    return {c,d,st:!isFinite(d)?"ng":d<=lim*mg?"ok":d<=lim?"warn":"ng",mf:maxFlow(c,lim),ext:Q>prep(c).qmax};});
-  const rank={ok:0,warn:1,ng:2};
-  rows.sort((a,b)=>rank[a.st]-rank[b.st]||(a.st==="ng"?a.d-b.d:a.c.fr-b.c.fr||a.d-b.d));
-  const pick=rows.find(r=>r.st==="ok")||null;
-  return {rows,lim,pick};
+// 脱血の上限: 固定のΔP上限か、予測脱血圧（CVP−ΔP）の下限から換算した上限（CVP−下限）
+function vLimit(){
+  const cvp=num("cvp"),pv=num("pvMin");
+  if($("vMode").value==="pv"&&isFinite(cvp)&&isFinite(pv))return {lim:Math.max(5,cvp-pv),how:"pv",cvp,pv};
+  return {lim:num("limV"),how:"dp",cvp,pv};
 }
-const LAB={ok:"適合",warn:"余裕小",ng:"超過"};
+function judge(type,Q){
+  const vl=type==="V"?vLimit():null,lim=type==="V"?vl.lim:num("limA"),mg=(num("margin")||80)/100;
+  // 送血は上限を超えても「不適合」にせず「上限超え（注意）」にする（16.5Frまでのセットなど、太くできない場合があるため）
+  const over=type==="A"?"hi":"ng";
+  const rows=db().filter(c=>c.type===type).map(c=>{const d=dp(c,Q);
+    return {c,d,st:!isFinite(d)?"ng":d<=lim*mg?"ok":d<=lim?"warn":over,mf:maxFlow(c,lim),ext:Q>prep(c).qmax};});
+  const rank={ok:0,warn:1,hi:2,ng:3};
+  rows.sort((a,b)=>rank[a.st]-rank[b.st]||(a.st==="ng"||a.st==="hi"?a.d-b.d:a.c.fr-b.c.fr||a.d-b.d));
+  const pick=rows.find(r=>r.st==="ok")||null;
+  return {rows,lim,pick,vl};
+}
+const LAB={ok:"適合",warn:"余裕小",hi:"上限超え（注意）",ng:"超過"};
+const PILL={ok:"ok",warn:"warn",hi:"warn",ng:"ng"};
+let OXYNOW=NaN;
 const SEL={},SLOTC={},CHOSEN={};
+// 表で選んでいるカニューレ（行クリック、なければ表示中の先頭、なければ推奨）とそのΔP
+function chosenRow(type,Q,label){
+  const {rows,pick}=judge(type,Q);if(!rows.length)return null;
+  const top=pick||rows[0],ids=(SEL[label]||[cid(top.c)]).filter(id=>rows.some(r=>cid(r.c)===id));
+  const ch=rows.find(r=>cid(r.c)===CHOSEN[label]),shown=rows.filter(r=>ids.includes(cid(r.c))||r===ch);
+  return ch||shown[0]||top;
+}
 function table(type,Q,ix,ref,label){
-  const {rows,lim,pick}=judge(type,Q);
+  const {rows,lim,pick,vl}=judge(type,Q);
   if(!rows.length){$("tbl"+ix).innerHTML='<p class="note">この用途のカニューレは未登録です。</p>';return null;}
   const top=pick||rows[0];
   const ids=(SEL[label]||[cid(top.c)]).filter(id=>rows.some(r=>cid(r.c)===id));
   const ch=rows.find(r=>cid(r.c)===CHOSEN[label]);
   const shown=rows.filter(r=>ids.includes(cid(r.c))||r===ch),use=ch||shown[0]||top;
-  let h='<table><thead><tr><th>表示</th><th>判定</th><th>メーカー / 型式</th><th class="n">Fr</th><th class="n">長さ</th><th class="n">ΔP</th><th class="n">上限での最大流量</th></tr></thead><tbody>';
-  for(const r of rows){const c=r.c;
-    h+='<tr class="'+(r===pick?"pick":"")+(r===use?" chosen":"")+'" data-rslot="'+label+'" data-rid="'+esc(cid(c))+'"><td><input type="checkbox" data-slot="'+label+'" data-id="'+esc(cid(c))+'"'+(shown.includes(r)?" checked":"")+' aria-label="グラフに表示"></td><td><span class="pill '+r.st+'">'+(r===pick?"推奨":LAB[r.st])+'</span></td><td>'+esc(c.maker)+' '+esc(c.model)
+  const mg=(num("margin")||80)/100,isV=type==="V",art=label==="動脈送血";
+  const base=isV?num("cvp"):art?num("map"):num("cvp"),pl=num("pLine"),pvMin=num("pvMin");
+  // 追加列: 脱血は予測脱血圧（CVP−ΔP）、送血は予測回路内圧（MAPまたはCVP＋人工肺の圧損＋ΔP）
+  // 送血を動脈・静脈に分岐する構成では、人工肺の出口圧は両枝で共通。
+  // 低い側の枝は絞りで高い側に合わせることになるので、回路内圧は2本の経路の高いほう（＝絞りの圧損を含む）で評価する
+  const oth=!isV&&BOTH?chosenRow("A",art?QV:QA,art?"静脈送血":"動脈送血"):null;
+  const othP=oth?(art?num("cvp"):num("map"))+oth.d:NaN;
+  const extra=d=>isV?base-d:OXYNOW+(isFinite(othP)?Math.max(base+d,othP):base+d);
+  const col=v=>!isFinite(v)?"":isV?(v>=pvMin*mg?"ok":v>=pvMin?"warn":"ng"):(v<=pl*mg?"ok":v<=pl?"warn":"ng");
+  let h='<table><thead><tr><th>表示</th><th>判定</th><th>メーカー / 型式</th><th class="n">Fr</th><th class="n">長さ</th><th class="n">ΔP</th><th class="n">'+(isV?"予測脱血圧":"予測回路内圧")+'</th><th class="n">上限での最大流量</th></tr></thead><tbody>';
+  for(const r of rows){const c=r.c,ev=extra(r.d),ec=col(ev);
+    h+='<tr class="'+(r===pick?"pick":"")+(r===use?" chosen":"")+'" data-rslot="'+label+'" data-rid="'+esc(cid(c))+'"><td><input type="checkbox" data-slot="'+label+'" data-id="'+esc(cid(c))+'"'+(shown.includes(r)?" checked":"")+' aria-label="グラフに表示"></td><td><span class="pill '+PILL[r.st]+'">'+(r===pick?"推奨":LAB[r.st])+'</span></td><td>'+esc(c.maker)+' '+esc(c.model)
       +(c.demo?'<span class="tag">デモ</span>':'')+(r.ext?'<span class="tag">外挿</span>':'')+(c.fluid==="water"?'<span class="tag">水</span>':'')
-      +'</td><td class="n">'+(+c.fr)+'</td><td class="n">'+(c.len?fx(+c.len,0)+' cm':'–')+'</td><td class="n">'+fx(r.d,0)+' mmHg</td><td class="n">'+fx(r.mf,1)+' L/min</td></tr>';}
+      +'</td><td class="n">'+(+c.fr)+'</td><td class="n">'+(c.len?fx(+c.len,0)+' cm':'–')+'</td><td class="n">'+fx(r.d,0)+' mmHg</td><td class="n"'+(ec?' style="color:var(--'+ec+');font-weight:600"':'')+'>'+fx(ev,0)+' mmHg</td><td class="n">'+fx(r.mf,1)+' L/min</td></tr>';}
   h+='</tbody></table>';
-  if(!pick)h+='<p class="err" style="margin:8px 0 0">余裕をもってこの流量を満たす候補がありません。サイズ・本数・配分・上限設定を見直してください。</p>';
+  if(!pick){
+    if(isV)h+='<p class="err" style="margin:8px 0 0">余裕をもってこの流量を満たす候補がありません。サイズ・本数・配分・上限設定を見直してください。</p>';
+    else h+='<p style="margin:8px 0 0;color:var(--warn);font-size:13px">送血ΔPの上限内に余裕をもって収まる候補がありません。使えるサイズに上限があるセット（例: 16.5Frまで）では、上限超えを「注意」として表示しています。予測回路内圧が目安（'+fx(pl,0)+' mmHg）を超えないか、溶血の兆候がないかを確認してください。</p>';
+  }
+  if(isV)h+='<p class="note" style="margin:8px 0 0">予測脱血圧 ＝ CVP '+fx(base,0)+' − ΔP。判定は'+(vl.how==="pv"?'予測脱血圧が '+fx(vl.pv,0)+' mmHg 以上か（ΔP上限に換算して '+fx(lim,0)+' mmHg）':'ΔP上限 '+fx(lim,0)+' mmHg')+'で行っています。予測脱血圧の色は '+fx(pvMin,0)+' mmHg との比較です（固定上限の判定と食い違う行は、色と判定が一致しません）。</p>';
+  else h+='<p class="note" style="margin:8px 0 0">予測回路内圧 ＝ '+(art?"平均動脈圧":"中心静脈圧")+' '+fx(base,0)+' ＋ 人工肺の圧損 '+fx(OXYNOW,0)+' ＋ ΔP（回路チューブの圧損は含みません）。'+(oth?'送血を2本に分ける構成なので、人工肺の出口圧は共通です。もう一方の枝（'+esc(cname(oth.c))+'、'+(art?"中心静脈圧":"平均動脈圧")+'＋ΔP ＝ '+fx(othP,0)+' mmHg）より低い経路は絞りで合わせる前提とし、高いほうの値を表示しています。':'')+'色は回路内圧の目安 '+fx(pl,0)+' mmHg との比較です。</p>';
   $("tbl"+ix).innerHTML=h;
   chart(ix,shown,lim,pick,Q,ref);
   SLOTC[label]=use.c;
