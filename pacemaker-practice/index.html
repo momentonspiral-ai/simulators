@@ -530,7 +530,7 @@ footer.fine .credit{margin-top:9px;color:var(--ink-2);letter-spacing:.04em}
 
 /* ===================== 定数 ===================== */
 var SENS_A=[0.15,0.25,0.3,0.5,0.75,1.0,1.5,2.0,3.0];
-var SENS_V=[0.5,1.0,1.5,2.0,2.5,3.0,4.0,5.0,6.0];
+var SENS_V=[0.15,0.3,0.5,1.0,1.5,2.0,2.5,3.0,4.0,5.0,6.0];
 /* AVN_SHADOW：心室の脱分極が房室結節に回り込んで、次の順行性伝導をブロックする時間。
    これが長すぎると、いったん心室ペースが入ったあと伝導が戻れず VP が続いてしまうので、
    房室結節の不応期に見合う長さ（400 ms＝おおむね 150 bpm まで1:1）にしてある。 */
@@ -3357,7 +3357,7 @@ C({ch:11,title:"胸痛で入院中、急にスパイクだけになった",
       ptNG:"胸が、まだ痛いです",
       drNG:"（後日）出力を上げても捕捉しなかったよ。R波と抵抗は見てくれた？"},
  hints:["心室の抵抗と、自己の R波の大きさを測って、前回値と比べてください",
-        "抵抗は変わっていません。それなのに、どの出力でも捕捉せず、R波は 12 mV から 1 mV 未満に落ちています",
+        "抵抗は変わっていません。それなのに、どの出力でも捕捉せず、R波は 12 mV から 1 mV 未満に落ちています。いまの心室感度では小さすぎて測れないので、感度を 0.3 mV 以下に鋭くしてから波高値を測ります",
         "リードは正常で、リードの先の心筋が興奮できなくなっています。胸痛と合わせると、急性の虚血を疑う組み合わせです。設定では直せません。測定値を添えて至急で報告します"]}),
 
 C({ch:11,title:"血圧を支えたいのでレートを上げて",
@@ -3734,6 +3734,7 @@ function mvpOn(){ return mvpCap() && !mvpDDD; }                                 
 function mvpToDDD(){ mvpDDD=true; mvpCheck=false; mvpHist=[]; mvpCheckAt=t+mvpInt; }
 function mvpA(){
   var miss=(mvpLastA>-1e5)&&(lastVdev<mvpLastA)&&(lastVdepol<mvpLastA); mvpLastA=t; schedV=miss?t+80:null;
+  schedA=t+LRI();      /* AAI 側では心房どうしの間隔で下限レートを守る（心室が抜けた拍でも次の心房を打てるように） */
   if(mvpCheck){                                   /* 伝導チェックの1拍 */
     if(miss){ mvpInt=Math.min(mvpInt*2,57600000); mvpToDDD(); return; }
     mvpCheck=false; mvpInt=60000; mvpHist=[]; return;
@@ -3782,7 +3783,7 @@ function atrialSignal(cause,amp){
   var amv=depol?meas(amp):0;
   push({t:t,ch:"A",cause:cause,amp:amp,depol:depol,res:res,mamp:amv,
         marker:res==="sense"?"AS":(res==="ref"?"AR":null)});
-  if(depol) testSense("A",amv);
+  if(depol&&amp>=P.sensA) testSense("A",amv);     /* 設定感度より小さい波は、波高値テストでも測れない */
   if(res==="ref"||res==="sense") aHist.push(t);
   if(res==="sense"){
     schedA=null; arpEnd=t+ARP;
@@ -3837,7 +3838,7 @@ function ventSignal(cause,amp){
   if(res==="sense") mk="VS"; else if(res==="ref") mk="VR"; else if(res==="xtalk") mk="VS";
   var vmv=depol?meas(amp):0;
   push({t:t,ch:"V",cause:cause,amp:amp,depol:depol,res:res,mamp:vmv,marker:mk});
-  if(depol) testSense("V",vmv);
+  if(depol&&amp>=P.sensV) testSense("V",vmv);     /* 設定感度より小さい波は、波高値テストでも測れない */
   if(res==="xtalk"){ if(P.vsp){ schedV=lastAP+VSP_AV; vspPending=true; } else deviceV(false); }
   else if(res==="sense") deviceV(false);
 }
@@ -3865,7 +3866,7 @@ function deviceV(paced){
   if(!paced){ for(var i=events.length-1;i>=0;i--){ if(events[i].ch==="V"&&events[i].t===t){ events[i].win={pvab:P.pvab,pvarp:Math.max(P.pvab,pv),vrp:P.vrp}; break; } } }
   schedV=pacesV()?t+LRI():null;
   schedA=pacesA()?t+LRI()-avEff():null;
-  if(mvpOn()) schedV=null;      /* AAI として動いているあいだは、心室を下限レートでは打たない */
+  if(mvpOn()){ schedV=null; if(mvpLastA>-1e5&&mvpLastA<t) schedA=mvpLastA+LRI(); }   /* AAI として動いているあいだは、心室を下限レートでは打たず、心房の間隔は心房から数える */
   if(!H.swap) condNext=null;
   trigger="escape";
 }
@@ -4422,7 +4423,7 @@ function ampDone(){
 function ampFail(){
   testStop(); el("tAmpGo").disabled=false;
   var s=el("tAmpStat"); s.className="tstat";
-  s.textContent="自己波が5拍そろいませんでした。補充調律の有無と、テスト中のレートを見直してください";
+  s.textContent="自己波が5拍そろいませんでした。補充調律の有無と、テスト中のレートを見直してください。設定の感度より小さい波は測れません。波が小さいときは、感度を鋭く（数字を小さく）してから測り直してください";
 }
 function testWatch(){
   if(!TEST.on) return;
@@ -4683,7 +4684,7 @@ RANGES.forEach(function(r){ var e=el(r[0]),o=el("v-"+r[0]);
   function u(){ P[r[1]]=parseFloat(e.value); o.textContent=parseFloat(e.value).toFixed(r[3])+" "+r[2]; touched();
     if(r[1]==="pvarp"||r[1]==="pvab"||r[1]==="vb"||r[1]==="ctw"||r[1]==="vrp"){ restampWin(); showBand=true; syncBandBtn(); } }
   e.addEventListener("input",u); e.__u=u; });
-function bindSens(id,steps,key){ var e=el(id),o=el("v-"+id);
+function bindSens(id,steps,key){ var e=el(id),o=el("v-"+id); e.max=steps.length-1;
   function u(){ P[key]=steps[parseInt(e.value,10)]; o.textContent=P[key].toFixed(2)+" mV"; touched(); }
   e.addEventListener("input",u); e.__u=u; e.__s=steps; }
 bindSens("sensA",SENS_A,"sensA"); bindSens("sensV",SENS_V,"sensV");
