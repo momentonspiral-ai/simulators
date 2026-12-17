@@ -100,6 +100,9 @@ body.tx-play{padding-bottom:120px}
   <div class="b">
     <div class="tx-f"><label for="tx-name">氏名（必須）</label><input type="text" id="tx-name" autocomplete="off" maxlength="40"></div>
     <div class="tx-f"><label for="tx-affil">所属・番号など（任意）</label><input type="text" id="tx-affil" autocomplete="off" maxlength="60"></div>
+    <div class="tx-f" id="tx-tokbox"><label for="tx-token">記録用の鍵（GitHub トークン。入れると記録が GitHub に残ります。空欄ならこの端末だけに残ります）</label>
+      <input type="password" id="tx-token" autocomplete="off" spellcheck="false" maxlength="200"></div>
+    <div class="note ok" id="tx-tokset" hidden></div>
     <ul class="tx-rules" id="tx-rules"></ul>
     <div class="note warn" id="tx-err" hidden></div>
     <div class="btnrow">
@@ -190,10 +193,11 @@ function updateRec(rec,done){
 /* ===================== GitHub への保存 =====================
    送信先のリポジトリと鍵（トークン）は、この端末のブラウザにだけ置く。ページには埋め込まない。
    記録は records/<記録ID>.json として1件1ファイルで残す（ファイル名とコミットに氏名は入れない）。 */
-var GHKEY="pmtest.github.v1";
+var GHKEY="pmtest.github.v1", GHREPO="momentonspiral-ai/simulator-records", ghMem=null;
 var GH={
-  cfg:function(){ try{ return JSON.parse(localStorage.getItem(GHKEY)||"null"); }catch(e){ return null; } },
-  set:function(c){ try{ if(c) localStorage.setItem(GHKEY,JSON.stringify(c)); else localStorage.removeItem(GHKEY); return true; }catch(e){ return false; } },
+  /* ブラウザに保存できない環境では、ページを開いているあいだだけ覚えておく */
+  cfg:function(){ try{ return JSON.parse(localStorage.getItem(GHKEY)||"null")||ghMem; }catch(e){ return ghMem; } },
+  set:function(c){ ghMem=c||null; try{ if(c) localStorage.setItem(GHKEY,JSON.stringify(c)); else localStorage.removeItem(GHKEY); return true; }catch(e){ return false; } },
   on:function(){ var c=GH.cfg(); return !!(c&&c.repo&&c.token); },
   api:function(path,opt,c){
     c=c||GH.cfg(); opt=opt||{};
@@ -594,7 +598,7 @@ function ghSettings(b){
   var c=GH.cfg()||{}, d=mk("details","tx-q"), sm=mk("summary","", "GitHub に記録を残す設定"+(GH.on()?"（設定済み："+c.repo+"）":"（未設定）"));
   d.appendChild(sm); var inn=mk("div","in");
   inn.appendChild(mk("div","note","設定した端末では、テストが終わるたびに記録が GitHub の非公開リポジトリへ送られ、コメントも同じ場所に保存されます。鍵（アクセストークン）はこの端末のブラウザにだけ保存され、ページや記録には含まれません。"));
-  var f1=mk("div","tx-f"); f1.appendChild(mk("label","","リポジトリ（所有者/名前）")); var i1=mk("input"); i1.type="text"; i1.value=c.repo||"momentonspiral-ai/simulator-records"; i1.autocomplete="off"; f1.appendChild(i1); inn.appendChild(f1);
+  var f1=mk("div","tx-f"); f1.appendChild(mk("label","","リポジトリ（所有者/名前）")); var i1=mk("input"); i1.type="text"; i1.value=c.repo||GHREPO; i1.autocomplete="off"; f1.appendChild(i1); inn.appendChild(f1);
   var f2=mk("div","tx-f"); f2.appendChild(mk("label","","鍵（fine-grained アクセストークン。Contents の読み書きだけを許可したもの）")); var i2=mk("input"); i2.type="password"; i2.value=c.token||""; i2.autocomplete="off"; f2.appendChild(i2); inn.appendChild(f2);
   var st=mk("div","note"); st.hidden=true; inn.appendChild(st);
   function say(t,cls){ st.hidden=false; st.className="note "+(cls||""); st.textContent=t; }
@@ -606,10 +610,10 @@ function ghSettings(b){
         if(!r.private){ say("このリポジトリは公開です。受験者の氏名や操作ログが誰でも読めてしまうため、設定しませんでした。非公開のリポジトリを指定してください。","warn"); return; }
         if(r.permissions&&r.permissions.push===false){ say("この鍵には書き込みの権限がありません。","warn"); return; }
         if(!GH.set(nc)){ say("この端末には設定を保存できませんでした。","warn"); return; }
-        sm.textContent="GitHub に記録を残す設定（設定済み："+nc.repo+"）";
+        sm.textContent="GitHub に記録を残す設定（設定済み："+nc.repo+"）"; showStart();
         say("接続できました。非公開リポジトリ "+nc.repo+" に記録を残します。","ok");
       },function(e){ say("接続できませんでした（"+e.message+"）。","warn"); }); }],
-    GH.on()?["この端末の設定を解除","",function(){ GH.set(null); showAdmin(); }]:null]);
+    GH.on()?["この端末の設定を解除","",function(){ GH.set(null); showStart(); showAdmin(); }]:null]);
   d.appendChild(inn); b.appendChild(d);
 }
 
@@ -779,11 +783,35 @@ PB.close=function(){
 /* ===================== 開始画面 ===================== */
 function showStart(){
   el("tx-start").hidden=false; el("tx-err").hidden=true;
-  el("tx-name").value=""; el("tx-affil").value="";
+  el("tx-name").value=""; el("tx-affil").value=""; el("tx-token").value="";
+  /* 鍵がこの端末に入っていれば、入力欄は出さない */
+  var on=GH.on(), c=GH.cfg();
+  el("tx-tokbox").hidden=on; el("tx-tokset").hidden=!on;
+  if(on) el("tx-tokset").textContent="記録は GitHub（"+c.repo+"）に残ります。鍵はこの端末に設定済みです。";
 }
+var starting=false;
 function start(){
-  var name=el("tx-name").value.trim();
-  if(!name){ el("tx-err").hidden=false; el("tx-err").textContent="氏名を入れてください。"; el("tx-name").focus(); return; }
+  if(starting) return;
+  var name=el("tx-name").value.trim(), tok=el("tx-token").value.trim();
+  function err(t){ el("tx-err").hidden=false; el("tx-err").textContent=t; }
+  if(!name){ err("氏名を入れてください。"); el("tx-name").focus(); return; }
+  if(tok&&!GH.on()){
+    /* 鍵が入っていたら、非公開リポジトリに書けることを確かめてから始める */
+    var nc={repo:GHREPO,token:tok};
+    starting=true; el("tx-err").hidden=false; el("tx-err").className="note"; el("tx-err").textContent="鍵を確認しています…";
+    GH.check(nc).then(function(r){
+      starting=false; el("tx-err").className="note warn";
+      if(!r.private){ err("記録先のリポジトリが公開になっているため、鍵を設定しませんでした。"); return; }
+      if(r.permissions&&r.permissions.push===false){ err("この鍵には書き込みの権限がありません。"); return; }
+      GH.set(nc); el("tx-token").value=""; begin(name);
+    },function(e){ starting=false; el("tx-err").className="note warn";
+      err("鍵を確認できませんでした（"+e.message+"）。入れ直すか、空欄にするとこの端末だけに記録します。"); el("tx-token").focus(); });
+    return;
+  }
+  begin(name);
+}
+function begin(name){
+  el("tx-err").hidden=true; el("tx-err").className="note warn";
   REC={ver:2,id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),test:"ペースメーカ理解度テスト",comments:[],name:name,affil:el("tx-affil").value.trim(),startedAt:Date.now(),
        ua:navigator.userAgent,questions:[]};
   el("srmode").value="2";
@@ -806,6 +834,7 @@ function start(){
   el("tx-go").addEventListener("click",start);
   el("tx-admin").addEventListener("click",showAdmin);
   el("tx-name").addEventListener("keydown",function(e){ if(e.key==="Enter") start(); });
+  showStart();
   window.addEventListener("beforeunload",function(e){ if(REC){ e.preventDefault(); e.returnValue=""; } });
   window.addEventListener("afterprint",function(){ document.body.classList.remove("tx-print"); });
 })();
