@@ -42,6 +42,12 @@ details.tx-q>.in{padding:4px 11px 12px;display:flex;flex-direction:column;gap:10
 .tx-chk li::before{position:absolute;left:0;top:0;font-weight:700}
 .tx-chk li.ok::before{content:"○";color:var(--ok)}
 .tx-chk li.ng::before{content:"×";color:var(--alarm)}
+.tx-plist{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.tx-pitem{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;width:100%}
+.tx-pitem .no{flex:0 0 1.6em;color:var(--ink-3,var(--ink-2));font-variant-numeric:tabular-nums}
+.tx-pitem .ti{flex:1 1 auto}
+.tx-pitem .sc{flex:0 0 auto;font-size:12px;color:var(--ink-2)}
+.tx-pitem .sc.ok{color:var(--ok);font-weight:700}
 .tx-chk li.ng{color:var(--ink)}
 .tx-log{max-height:260px;overflow:auto;border:1px solid var(--line-soft);border-radius:3px;background:var(--panel-2)}
 .tx-log table{width:100%;border-collapse:collapse;font-size:11.5px}
@@ -216,7 +222,67 @@ var PAPERS=[
   url:"https://pmc.ncbi.nlm.nih.gov/articles/PMC5588790",
   sum:"66歳男性。心電図で P波のあとに QRS が続かない拍があり、ペースメーカの故障を疑われたが、無症状だった。この機種の自己伝導優先は、ふだん AAI(R) として動き、直近4回の心房間隔のうち2回で心室が感知されないと DDD(R) に切り替わる。切り替わる前に1拍の抜けは起こるが、2拍続けて抜けることは許さない。点検で正常動作と確認し、設定は変えずに説明して帰した。なお、房室伝導が悪化している例では、同種の機能がきっかけで心室性不整脈に至った報告もあり（Eur Heart J Case Rep）、その場合は機能を切る判断になる。",
   good:"閾値と抵抗で故障でないことを確かめ、自己伝導優先を残したまま報告できています。症例報告でも、仕様の動作と確認したうえで設定は変えていません。",
-  miss:"症例報告では、1拍の抜けは自己伝導優先の仕様で、点検で故障でないことを確かめ、設定は変えずに説明しています。無症状で自己伝導が保たれているこの方では、閾値と抵抗を測って故障を否定し、機能は残して報告するのが論文に沿った対応です。"}
+  miss:"症例報告では、1拍の抜けは自己伝導優先の仕様で、点検で故障でないことを確かめ、設定は変えずに説明しています。無症状で自己伝導が保たれているこの方では、閾値と抵抗を測って故障を否定し、機能は残して報告するのが論文に沿った対応です。"},
+ {title:"安静では正常なのに、歩くと息が上がる",
+  cite:"Topf A, et al. J Interv Card Electrophysiol 2020.（症例報告）",
+  url:"https://pmc.ncbi.nlm.nih.gov/articles/PMC7508958/",
+  sum:"房室結節アブレーション後でペースメーカに依存している患者（VVIR）。期外収縮を拾わせるために、心室感度を 3 mV から 1 mV に上げていた。安静時のチェックは正常だったが、運動中は T波を2拍に1回ほど感知してしまい、心拍が上がらず息切れが出た。感度を 3 mV に戻して解消した。",
+  good:"T波を拾わない感度に戻せています。症例報告でも、鋭くしすぎた心室感度を元に戻すことで解決しています。",
+  miss:"症例報告では、心室感度を 1 mV まで鋭くしていたことが原因で、運動中だけ T波を感知していました。安静時の波形だけでは見つかりません。自己QRSのない方なので、感度を鈍くして T波を拾わないようにするのが論文に沿った対応です。"},
+ {title:"設定は DDD なのに追従しない",
+  cite:"Liu J, et al. BMC Cardiovasc Disord 2020.（2症例の報告）",
+  url:"https://pmc.ncbi.nlm.nih.gov/articles/PMC7376836/",
+  sum:"DDDR で動いていた83歳男性。電池が交換指標（ERI）に達し、本体が自動で VVI 65 に切り替わった。房室の同期がなくなり、胸痛と息切れ（ペースメーカ症候群）が出た。本体を交換して改善した。",
+  good:"設定を無理に戻そうとせず、ERI に入ったことを報告できています。症例報告でも、治療は本体交換でした。",
+  miss:"症例報告では、ERI で自動的に VVI 65 に切り替わったことが症状の原因で、本体交換で改善しています。設定の変更では戻せないので、電池の状態を確かめて、交換が必要なことを報告するのが論文に沿った対応です。"},
+ {title:"スパイクのあとに QRS が出ていない",
+  cite:"Akbarzadeh MA, et al. J Arrhythm 2015.（症例報告）",
+  url:"https://pmc.ncbi.nlm.nih.gov/articles/PMC4823583/",
+  sum:"完全房室ブロックに DDD を植え込んだ翌日、QRS の上にスパイクが乗り、捕捉していないように見えた。実際には、促進した接合部調律を心房ペーシングの直後に感知して心室安全ペーシングが出ており、それが心室筋の不応期に入っていただけだった。下限レートを 65 に上げ、心房・心室の順次ペーシングに戻した。",
+  good:"故障でないことを確かめたうえで、下限レートを接合部調律より上にできています。症例報告と同じ対応です。安全ペーシングも残せています。",
+  miss:"症例報告では、捕捉不全に見えたのは心室安全ペーシングが自己 QRS の不応期に入っていたためで、リードの異常ではありませんでした。閾値と抵抗で故障を否定し、下限レートを接合部調律より上げるのが論文に沿った対応です。安全ペーシングを切るのは解決になりません。"},
+ {title:"モニタを付けたら脈が 140 になった",
+  cite:"Balt JC, et al. Neth Heart J 2006.（症例報告）",
+  url:"https://pmc.ncbi.nlm.nih.gov/articles/PMC2557223/",
+  sum:"DDDR の84歳女性。CCU のモニタが胸郭インピーダンスで呼吸を測っており、その信号をペースメーカの分時換気量センサが拾って、ペーシングレートが 140 /分になった。モニタを外すと、90 /分へ徐々に下がった。",
+  good:"レートレスポンスを切り、センサへの干渉を報告できています。症例報告でも、原因はモニタの呼吸測定でした。頻拍の薬は要りません。",
+  miss:"症例報告では、モニタの呼吸測定を分時換気量センサが拾ったことが原因でした。速い脈はペースメーカ自身が打っています。レートレスポンスを切り（またはモニタの呼吸測定を止めてもらい）、センサへの干渉を報告するのが論文に沿った対応です。"},
+ {title:"抵抗は正常なのに気を失う",
+  cite:"Mazzone S, et al. Indian Pacing Electrophysiol J 2020.（症例報告）",
+  url:"https://pmc.ncbi.nlm.nih.gov/articles/PMC7952771/",
+  sum:"完全房室ブロックの患者が、植込み14か月後に失神を繰り返した。心室チャネルのノイズを過感知して、ペーシングが抑制されていた。閾値とリード抵抗（約 660 Ω）は正常だった。X線で、リードのピンが本体のヘッダーの奥まで入っていないことが分かり、差し直して解決した。",
+  good:"抵抗と閾値が正常でもノイズで止まっていることを、測定値を添えて報告できています。症例報告でも、決め手は X線で見た接続部でした。",
+  miss:"症例報告では、閾値も抵抗も正常なのに、心室のノイズでペーシングが抑制されていました。原因は断線ではなく、本体との接続部でした。「抵抗が正常だから問題ない」とせず、測定値とノイズの所見を報告して X線につなげるのが論文に沿った対応です。"},
+ {title:"お腹がどんどんと動く",
+  cite:"Madanat L, et al. J Innov Card Rhythm Manag 2022.（症例報告）",
+  url:"https://pmc.ncbi.nlm.nih.gov/articles/PMC9154013/",
+  sum:"植込み9か月後、動悸と、お腹が脈打つ感じで受診。心室閾値は植込み時 2 V / 0.4 ms だったが、8 V / 1 ms でも捕捉せず、横隔膜の刺激があった。感度と抵抗は安定していた。X線と心エコーでは分からず、CT でリードの穿孔と診断され、リードを入れ替えた。",
+  good:"抵抗と R波が変わっていないことを確かめ、出力で解決しようとせずに報告できています。症例報告でも、感度と抵抗は安定したままで、CT で診断がつきました。",
+  miss:"症例報告では、捕捉できないのに感度と抵抗は変わらず、横隔膜の刺激がありました。遅れて起こるリード穿孔です。出力の調整では解決しません。抵抗と R波を測って記録し、至急で報告して画像検査につなげるのが論文に沿った対応です。"},
+ {title:"交換してから動悸がする",
+  cite:"Yoo HS, et al. Clin Case Rep 2018.（症例報告）",
+  url:"https://pmc.ncbi.nlm.nih.gov/articles/PMC5985995/",
+  sum:"本体を交換したあと、幅の狭い QRS の頻拍（約 110 /分）が出て、記録上は PMT とされていた。モードを DDI、AAI、VVI と変えて確かめたところ、心房と心室のリードが逆のポートにつながっていると分かった。つなぎ直して頻拍は消えた。",
+  good:"設定で止めようとせず、リードの逆接続として報告できています。症例報告でも、つなぎ直しで解決しています。",
+  miss:"症例報告では、交換後の頻拍は PMT に見えましたが、原因は心房と心室のリードの逆接続でした。モードを変えて、どちらのポートが何を捕捉しているかを確かめると分かります。設定では直せないので、報告して再手術につなげるのが論文に沿った対応です。"},
+ {title:"感度を上げたら余計に拾わなくなった",
+  cite:"Hayashi K, et al. J Arrhythm 2022.（症例報告）",
+  url:"https://pmc.ncbi.nlm.nih.gov/articles/PMC9745553/",
+  sum:"心房細動中、大きな細動波が心房の不応期を次々に再トリガしてノイズ扱いになり、モードスイッチが安定せず、上限レート 120 で心室がペーシングされた。心房感度を 0.5 mV から 0.2 mV に上げると、かえって悪化した。DDI にして感度を戻し、解決した。",
+  good:"追従しないモードにして、心房感度を元に戻せています。症例報告と同じ対応です。",
+  miss:"症例報告では、感度を上げるほど細動波が不応期を再トリガして、かえって数えられなくなりました。解決したのは、DDI にして感度を戻す対応です。「拾えないなら感度を上げる」が通じない場面があります。"},
+ {title:"胸ポケットにスマホを入れると動悸がする",
+  cite:"Nadeem F, et al. J Am Heart Assoc 2021.",
+  url:"https://pmc.ncbi.nlm.nih.gov/articles/PMC8477860/",
+  sum:"磁石を内蔵したスマートフォン（iPhone 12 Pro Max）を植込み部の皮膚の上に置くと、調べた3人全員でマグネットモードに入った。ペースメーカは非同期ペーシングになり、ICD では頻拍の治療が止まる。機器から離して持つことが勧められている。",
+  good:"設定は変えず、マグネット応答として報告できています。論文が示すとおり、対策はスマートフォンを本体から離すことです。",
+  miss:"論文では、磁石を内蔵したスマートフォンを植込み部に近づけると、マグネットモード（非同期ペーシング）に入ることが示されています。設定の問題ではないので、設定は変えずに、スマートフォンを本体から離すよう報告・指導するのが論文に沿った対応です。"},
+ {title:"チェックしたら設定が変わっていた",
+  cite:"Yazaki K, et al. Indian Pacing Electrophysiol J 2018.（症例報告）",
+  url:"https://pmc.ncbi.nlm.nih.gov/articles/PMC6090071/",
+  sum:"前日まで遠隔モニタリングと心電図で正常に DDD で動いていた本体が、定期チェックでワンドを当てると、バックアップの DDI 70 にリセットされていた。電磁干渉は見つからなかった。初期化して元の設定に戻し、12か月のあいだ再発はなかった。",
+  good:"閾値を確かめて元の設定に戻し、リセットが起きたことを報告できています。症例報告と同じ対応です。",
+  miss:"症例報告では、原因の分からないパワーオンリセットで設定が DDI 70 に戻っていました。閾値を確かめたうえで前回の設定に戻し、リセットが起きたことを報告する（メーカーにも連絡する）のが論文に沿った対応です。"}
 ];
 function paperOf(title){ for(var i=0;i<PAPERS.length;i++) if(PAPERS[i].title===title) return PAPERS[i]; return null; }
 var PAPERQS=[];
@@ -969,6 +1035,7 @@ function showResult(rec,fresh,back,openQ){
     ["操作ログを保存（CSV）","",function(){ download(fname(rec,"csv"),logCsv([rec]),"text/csv"); }],
     ["印刷","",function(){ var ds=el("tx-body").querySelectorAll("details"); for(var i=0;i<ds.length;i++) ds[i].open=true;
        document.body.classList.add("tx-print"); window.print(); }],
+    (fresh&&rec.mode==="paper")?["別の論文問題を選ぶ","",function(){ closeSheet(); showStart(); showPaperList(); }]:null,
     back==="shared"?["みんなの回答に戻る","",showShared]:back?["一覧に戻る","",showAdmin]:["終了","",function(){ closeSheet(); showStart(); }]]);
   if(!fresh&&(back===true||(back==="shared"&&GH.on()))){
     var rs=mk("div","mb tx-noprint"); rs.id="tx-rescore"; rs.appendChild(mk("b","","採点のやり直し"));
@@ -1282,9 +1349,32 @@ function startChal(){
   if(passOk()) go();
   else askPass(go,"チャレンジモード","チャレンジモードは、テストを最後まで解いた人だけが挑戦できます。テストの最後の画面に出る合言葉を入れてください。この端末では、一度入れると次からは聞かれません。");
 }
+/* 論文問題は一覧から1問を選んで解く。この端末で解いたことのある問題には、最高点を添える。 */
+var paperPick=0;
+function paperBest(){
+  var best={};
+  try{ loadRecs().forEach(function(r){ if(r.mode!=="paper") return;
+    (r.questions||[]).forEach(function(q){ if(best[q.title]==null||q.score>best[q.title]) best[q.title]=q.score; }); }); }catch(e){}
+  return best;
+}
+function showPaperList(){
+  var b=sheet("論文問題","1問を選ぶ");
+  b.appendChild(mk("div","note","解きたい問題を1つ選んでください。1問ごとに採点され、結果の画面に、もとになった論文の要約と評価が出ます。"));
+  var best=paperBest(), box=mk("div","tx-plist");
+  PAPERQS.forEach(function(q,i){
+    var bt=mk("button","tx-pitem"); bt.type="button";
+    bt.appendChild(mk("span","no",String(i+1)));
+    bt.appendChild(mk("span","ti",q.c.title));
+    var sc=best[q.c.title];
+    bt.appendChild(mk("span","sc"+(sc!=null&&sc>=100?" ok":""),sc!=null?(sc+" 点"):"未回答"));
+    bt.onclick=function(){ paperPick=i; closeSheet(); startMode="paper"; start(); };
+    box.appendChild(bt); });
+  b.appendChild(box);
+  btnrow(b,[["閉じる","",closeSheet]]);
+}
 function startPaper(){
   if(!el("tx-name").value.trim()){ el("tx-err").hidden=false; el("tx-err").className="note warn"; el("tx-err").textContent="氏名を入れてください。"; el("tx-name").focus(); return; }
-  function go(){ closeSheet(); startMode="paper"; start(); }
+  function go(){ showPaperList(); }
   if(passOk()) go();
   else askPass(go,"論文問題","論文問題は、テストを最後まで解いた人だけが挑戦できます。テストの最後の画面に出る合言葉を入れてください。この端末では、一度入れると次からは聞かれません。");
 }
@@ -1320,7 +1410,7 @@ function begin(name){
   if(startMode==="chal"){ var sp=chalNew(chalSeed); chalSeed=null; var cc=chalInstall(sp);
     REC.test="ペースメーカ理解度テスト チャレンジモード"; REC.mode="challenge";
     QS=[{cat:"チャレンジ",idx:chalSlot,c:cc,gen:sp}]; }
-  else if(startMode==="paper"){ REC.test="ペースメーカ理解度テスト 論文問題"; REC.mode="paper"; QS=PAPERQS; }
+  else if(startMode==="paper"){ REC.test="ペースメーカ理解度テスト 論文問題"; REC.mode="paper"; QS=[PAPERQS[paperPick]||PAPERQS[0]]; }
   else QS=SETQS;
   startMode="";
   loadQ(0);
@@ -1338,7 +1428,7 @@ function begin(name){
     "先輩は呼べません。確定した問題には戻れません。制限時間はありません。",
     "操作の内容と時刻は記録され、結果と一緒に受験記録として残ります。",
     "チャレンジモードは、テストを最後まで解いた人向けの1問勝負です。患者の条件とトラブルが毎回ランダムに組み立てられます（入口で合言葉が要ります）。",
-    "論文問題は、症例報告や総説に載った珍しいトラブルをもとにした "+PAPERQS.length+" 問です。結果の画面に、もとになった論文の要約と、それに照らした評価が出ます（入口で合言葉が要ります）。",
+    "論文問題は、症例報告や総説に載った珍しいトラブルをもとにした "+PAPERQS.length+" 問から、1問ずつ選んで解きます。結果の画面に、もとになった論文の要約と、それに照らした評価が出ます（入口で合言葉が要ります）。",
     "終わったあと、希望する人はペンネームをつけて、回答を「みんなの回答」に載せられます（任意。氏名と所属は外れます）。"];
   rules.forEach(function(r){ el("tx-rules").appendChild(mk("li","",r)); });
   el("tx-go").addEventListener("click",function(){ startMode=""; start(); });
