@@ -3337,7 +3337,161 @@ C({ch:11,title:"チェックしたら設定が変わっていた",
       drNG:"（後日）設定、前回と違ったままだよ。前回の記録と見比べた？"},
  hints:["いまの設定を、前回の設定と1つずつ見比べてください",
         "モード、下限レート、出力、自己伝導優先などが、まとめて機種の初期値になっています。だれも変えていないなら、本体がリセットされたと考えます",
-        "閾値を測って安全域を確かめたうえで、前回の設定に戻します。原因の調査が要るので、先生に報告します"]})
+        "閾値を測って安全域を確かめたうえで、前回の設定に戻します。原因の調査が要るので、先生に報告します"]}),
+C({ch:11,title:"胸痛で入院中、急にスパイクだけになった",
+ pt:{name:"71歳 女性",dx:"完全房室ブロック",dep:false,act:"入院中",impl:"植込み6年"},
+ chief:"別の病気で入院して7日目。強い胸痛のあと、モニタでスパイクのあとに QRS が出なくなり、遅い自己脈だけになった。前日のチェックでは心室閾値 0.6 V、R波 11 mV 以上だった。",
+ order:"急に捕捉しなくなった！ リードが外れた？ 出力を上げて！",
+ batt:{v:"2.96 V",y:"4.4 年",st:""}, sum:{vp:"97%",ap:"10%",af:"0%",ms:"0 回",hist:[4,30,40,18,5,2,1,0,0,0],
+      prev:[["心房閾値","0.6 / —"],["心室閾値","— / 0.6"],["P波・R波","3.0 / 12.0"],["抵抗","520 / 600"]]},
+ par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.0,outV:2.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.0,vsp:true,pmt:true,ams:true,ivcp:false,rr:false},
+ hid:{sinus:92,block:"cavb",pr:180,esc:34,retro:false,va:260,pAmp:3.0,rAmp:0.4,
+      aThr:0.6,vThr:9.0,zA:525,zV:605,tAmp:0.1,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ need:["zV","rAmp"],
+ lost:true,
+ report:true, ask:"抵抗は変わらないのに、閾値が跳ね上がって R波まで消えかけているのか。リードじゃなくて、リードの先の心筋がやられているね。胸痛もある。心筋梗塞だ。すぐ心電図とカテーテルの準備をするよ",
+ goals:[G_outA(),G_sensA()],
+ say:{ptOK:"（処置室へ運ばれていった）",
+      drOK:"下壁の梗塞だったよ。血流が戻ったら、閾値も R波も数日で元に戻った",
+      ptNG:"胸が、まだ痛いです",
+      drNG:"（後日）出力を上げても捕捉しなかったよ。R波と抵抗は見てくれた？"},
+ hints:["心室の抵抗と、自己の R波の大きさを測って、前回値と比べてください",
+        "抵抗は変わっていません。それなのに、どの出力でも捕捉せず、R波は 12 mV から 1 mV 未満に落ちています",
+        "リードは正常で、リードの先の心筋が興奮できなくなっています。胸痛と合わせると、急性の虚血を疑う組み合わせです。設定では直せません。測定値を添えて至急で報告します"]}),
+
+C({ch:11,title:"血圧を支えたいのでレートを上げて",
+ pt:{name:"73歳 女性",dx:"洞不全症候群・発作性心房細動",dep:false,act:"ICU 入院中",impl:"植込み8年"},
+ chief:"重い糖尿病性ケトアシドーシスで ICU に入院。洞停止になり、下限レートの 60 /分でペーシングされている。補液と昇圧薬を使っても、血圧は 58/26 mmHg。",
+ order:"血圧が上がらない。心拍出量を稼ぎたいから、レートを 80 に上げてくれる？",
+ batt:{v:"2.92 V",y:"3.6 年",st:""}, sum:{vp:"6%",ap:"72%",af:"4%",ms:"12 回",hist:[2,52,30,10,4,1,1,0,0,0],
+      prev:[["心房閾値","0.7 / —"],["心室閾値","— / 0.8"],["P波・R波","2.2 / 10.0"],["抵抗","500 / 590"]]},
+ par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.0,outV:2.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.0,vsp:true,pmt:true,ams:true,ivcp:true,rr:false},
+ hid:{sinus:30,block:"none",pr:180,esc:0,retro:false,va:260,pAmp:2.2,rAmp:10.0,
+      aThr:0.7,vThr:0.8,zA:505,zV:595,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ need:[],
+ report:true, ask:"80 にしてくれたんだね。血圧が少し上がってきたよ。自己脈が戻ってきたら 60 に戻すから、そのときまた声をかける",
+ goals:[{fix:function(){ return "下限レートを 80 /分にします（レートタブ）"; },
+   t:function(){return P.lrl>=80&&P.lrl<=90;},
+   m:function(){return "下限レートが "+P.lrl+" /分です。先生の依頼は、心拍出量を稼ぐために 80 /分前後まで上げることでした";}},
+        {fix:function(){ return "モードは DDD のままにします"; },
+         t:function(){return P.mode==="DDD";},
+         m:function(){return "心房の収縮も血圧の支えになります。心房から打てるモードのままにします（今は "+P.mode+"）";}},
+        G_outV(),G_outA()],
+ say:{ptOK:"（鎮静中）",
+      drOK:"レートを上げて血圧を保てた。40時間ほどで自己脈が戻ったから、元の設定に戻したよ",
+      ptNG:"（鎮静中）",
+      drNG:"（後日）レート、上がってなかったよ。血圧を保つのに苦労した"},
+ hints:["先生の依頼を読み直してください。いまの下限レートはいくつですか",
+        "血圧は、1回に送り出す量と心拍数の掛け算で決まります。薬で上がらないとき、ペースメーカで変えられるのはどちらでしょう",
+        "下限レートを 80 /分に上げます。変えた内容と、回復したら戻す必要があることを先生に伝えます"]}),
+
+C({ch:11,title:"運動の途中で急にしんどくなる",
+ pt:{name:"59歳 男性",dx:"完全房室ブロック",dep:false,act:"ランニングが趣味",impl:"植込み3年"},
+ chief:"走っていると、ある強さを超えたところで急に息が切れて足が止まる。運動負荷試験では、心房のレートが 140 /分に届いたところで心室のレートが急に落ちた。（画面は、運動中で洞調律 150 /分の状態です）",
+ order:"負荷をかけると急に脈が落ちるんだ。若いし、もっと動けるようにしてあげたい",
+ batt:{v:"3.08 V",y:"7.8 年",st:""}, sum:{vp:"99%",ap:"2%",af:"0%",ms:"0 回",hist:[2,20,30,22,14,8,4,0,0,0],
+      prev:[["心房閾値","0.6 / —"],["心室閾値","— / 0.7"],["P波・R波","3.4 / —"],["抵抗","510 / 620"]]},
+ par:{mode:"DDD",lrl:60,url:140,pav:180,sav:150,pvarp:280,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.0,outV:2.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.0,vsp:true,pmt:true,ams:true,ivcp:false,rr:false},
+ hid:{sinus:150,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:3.4,rAmp:9.0,
+      aThr:0.6,vThr:0.7,zA:515,zV:625,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ need:[],
+ goals:[{fix:function(){ return "上限追従レートを 155 /分以上（たとえば 170 /分）に上げます（レートタブ）"; },
+   t:function(){return P.url>=155;},
+   m:function(){return "上限追従レートが "+P.url+" /分です。この方の洞調律は運動で 150 /分まで上がるので、そこで追従が頭打ちになります";}},
+        {fix:function(){ return "心房不応期（PVARP）か AV ディレイを詰めて、TARP を上限追従レートの周期より短くします（不応期タブ）"; },
+         t:function(){return tarp() < 60000/Math.max(P.url,150);},
+         m:function(){return "TARP は AV "+P.sav+" ＋ 心房不応期 "+P.pvarp+" で "+tarp()+" ms です。心房が "+Math.round(60000/tarp())+" /分を超えると、P波が1拍おきに不応期へ入って 2:1 になります";}},
+        {t:function(){return P.sav>=100;},
+         m:function(){return "AV "+P.sav+" ms は短すぎます。TARP は心房不応期のほうでも詰めてください";}},
+        {t:function(){return P.pvarp>=180;},
+         m:function(){return "心房不応期 "+P.pvarp+" ms は短すぎます。AV と合わせて無理のない範囲で詰めてください";}},
+        G_outV(),G_outA(),G_sensA()],
+ say:{ptOK:"最後まで走れるようになりました",
+      drOK:"上限が低すぎたんだね。運動負荷試験でも、最後まで 1:1 で付いてきたよ",
+      ptNG:"やっぱり途中で足が止まります",
+      drNG:"（後日）まだ途中で脈が落ちるよ。上限追従レートと TARP、両方見た？"},
+ hints:["心房のマーカーを見てください。AS のあとに心室ペーシングが続かない拍、AR になっている拍がありませんか",
+        "上限追従レートは 140 /分、TARP は AV ＋ 心房不応期で 430 ms（約 140 /分）です。洞調律がこれを超えると 2:1 になります",
+        "上限追従レートを洞調律より上（170 /分など）に上げ、心房不応期を詰めて TARP もその周期より短くします"]}),
+
+C({ch:11,title:"決まった間隔でふらつく",
+ pt:{name:"57歳 女性",dx:"完全房室ブロック",dep:true,act:"会社員",impl:"植込み2年"},
+ chief:"一日に何度も、数秒だけふらっとする。記録を付けてもらうと、ほぼ決まった間隔で起きていた。閾値とリード抵抗は前回まで正常。（画面では、間隔を縮めて再現しています）",
+ order:"リードの値は全部正常なんだよね。不整脈の薬を考えたほうがいいかな",
+ batt:{v:"3.10 V",y:"8.2 年",st:""}, sum:{vp:"99%",ap:"8%",af:"0%",ms:"0 回",hist:[4,34,40,14,5,2,1,0,0,0],
+      prev:[["心房閾値","0.6 / —"],["心室閾値","— / 0.7"],["P波・R波","3.2 / —"],["抵抗","520 / 640"]]},
+ par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.0,outV:2.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:1.0,vsp:true,pmt:true,ams:true,ivcp:false,rr:false},
+ hid:{sinus:70,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:3.2,rAmp:9.0,burst:{per:11000,n:13,amp:1.2,first:3000},
+      aThr:0.6,vThr:0.7,zA:525,zV:645,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ need:["vThr","zV"],
+ report:true, ask:"リードは正常で、決まった間隔で入る小さな信号を心室で拾っていたのか。本体が自分で出している信号かもしれないね。感度を少し鈍くして止まるなら、それでいい。メーカーにも確認しておくよ",
+ goals:[{fix:function(){ return "心室感度を 1.5 mV 以上（数字の大きいほう）にします（感度タブ）"; },
+   t:function(){return P.sensV>=1.5-0.001||P.mode==="DOO";},
+   m:function(){return "心室感度 "+P.sensV.toFixed(1)+" mV では、決まった間隔で入る小さな信号を心室の興奮として数え、そのあいだペーシングが止まります";}},
+        G_outV(),G_outA(),G_sensA()],
+ say:{ptOK:"ふらつきがなくなりました",
+      drOK:"感度を少し鈍くしただけで止まったね。薬を出さなくてよかった",
+      ptNG:"まだ、決まってふらっとします",
+      drNG:"（後日）まだふらつくそうだよ。ふらつく瞬間の波形は見た？"},
+ hints:["しばらく波形を流してください。心室ペーシングが数秒止まる場面がありませんか",
+        "止まっているあいだ、心室のチャネルに小さな信号が並び、VS が付いています。大きさはどのくらいですか",
+        "1 mV あまりの信号です。心室感度 1.0 mV が鋭すぎます。自己 QRS のない方なので、感度を 1.5 mV 以上に鈍くして拾わないようにし、閾値と抵抗を添えて報告します"]}),
+
+C({ch:11,title:"戻したのに、また設定が変わっている",
+ pt:{name:"85歳 女性",dx:"洞不全症候群・発作性心房細動",dep:false,act:"自宅で生活",impl:"植込み6年"},
+ chief:"2週間前から、首のあたりがどくどくし、息切れとだるさがある。つないでみると、設定が VVI になっている。2週間前のチェックでも同じことがあり、そのとき元に戻したばかり。前回の設定は DDD 60–130、出力は心房 2.0 V・心室 2.0 V、モードスイッチ 入、PMT 対策 入。最近寒くなり、寝るときに電気毛布を使い始めた。",
+ order:"この前戻したよね？ また VVI になってる。本体が壊れてるのかな",
+ batt:{v:"2.95 V",y:"4.0 年",st:""}, sum:{vp:"88%",ap:"0%",af:"2%",ms:"0 回",hist:[2,70,20,5,2,1,0,0,0,0],
+      prev:[["心房閾値","0.7 / —"],["心室閾値","— / 0.8"],["P波・R波","2.6 / 10.2"],["抵抗","510 / 600"]]},
+ par:{mode:"VVI",lrl:65,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:5.0,outV:5.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.5,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
+ hid:{sinus:48,block:"none",pr:200,esc:0,retro:true,va:240,pAmp:2.6,rAmp:10.2,
+      aThr:0.7,vThr:0.8,zA:515,zV:605,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ need:["aThr","vThr"],
+ report:true, ask:"戻しても、またリセットされるのか。本体の故障の前に、強い電磁波を疑うべきだね。電気毛布か。使うのをやめてもらって、それで再発しないか見よう。設定は元に戻してくれてありがとう",
+ goals:[{fix:function(){ return "モードを DDD に戻します（レートタブ）"; },
+   t:function(){return P.mode==="DDD";},
+   m:function(){return "モードが前回の設定（DDD）に戻っていません（今は "+P.mode+"）。心房と心室の同期がなく、首の拍動や息切れの原因になります";}},
+        {fix:function(){ return "下限レートを 60 /分に戻します（レートタブ）"; },
+         t:function(){return P.lrl<=60;},
+         m:function(){return "下限レートが "+P.lrl+" /分のままです。前回の設定は 60 /分でした";}},
+        {fix:function(){ return "モードスイッチを入れ直します"; },
+         t:function(){return P.ams;},
+         m:function(){return "モードスイッチが切れたままです。発作性心房細動のある方なので、入れておく必要があります";}},
+        G_noWaste(),G_outV(),G_outA(),G_sensV(),G_sensA()],
+ say:{ptOK:"首のどくどくがなくなりました。電気毛布はやめておきます",
+      drOK:"電気毛布をやめてから、リセットは起きていないよ",
+      ptNG:"まだ首がどくどくします",
+      drNG:"（後日）設定、前回と違ったままだよ。それと、なんで2回もリセットされたんだろう？"},
+ hints:["いまの設定を、前回の設定と1つずつ見比べてください",
+        "モード、出力、モードスイッチなどが、まとめて機種の初期値になっています。本体がリセットされています。2週間で2回目です",
+        "閾値を確かめて前回の設定に戻します。繰り返すリセットは、身の回りの強い電磁波を疑います。生活の変化（電気毛布）を添えて先生に報告します"]}),
+
+C({ch:11,title:"入れたばかりなのに、最大出力でも捕捉しない",
+ pt:{name:"79歳 男性",dx:"完全房室ブロック",dep:false,act:"入院中",impl:"植込み4日"},
+ chief:"植込み後も失神を繰り返している。心室は最大出力でも捕捉しない拍が多い。捕捉できた拍の12誘導心電図は、右脚ブロック型だった。右室の心尖部から打てば、ふつうは左脚ブロック型になる。",
+ order:"閾値が高いだけなら、出力を最大にして様子を見ようか",
+ batt:{v:"3.20 V",y:"10.0 年",st:""}, sum:{vp:"54%",ap:"4%",af:"0%",ms:"0 回",hist:[30,30,24,10,4,1,1,0,0,0],
+      prev:[["心房閾値","0.8 / —"],["心室閾値","— / 3.5"],["P波・R波","2.8 / 4.2"],["抵抗","560 / 880"]]},
+ par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:3.5,outV:5.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.0,vsp:true,pmt:true,ams:true,ivcp:false,rr:false},
+ hid:{sinus:76,block:"cavb",pr:180,esc:36,retro:false,va:260,pAmp:2.8,rAmp:4.0,
+      aThr:0.8,vThr:9.0,zA:565,zV:890,tAmp:0.2,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ need:["zV","rAmp"],
+ lost:true,
+ report:true, ask:"最大出力でも捕捉しなくて、捕捉した拍は右脚ブロック型か。リードの先が右室に入っていないね。冠静脈のほうに入って、左室側から打っているのかもしれない。レントゲンの側面と心エコーで位置を確かめて、入れ直しを考えるよ",
+ goals:[G_outA(),G_sensV(),G_sensA()],
+ say:{ptOK:"原因を調べてもらえるんですね",
+      drOK:"リードが冠静脈の枝に入っていたよ。右室の心尖部に入れ直した",
+      ptNG:"また気が遠くなりました",
+      drNG:"（後日）最大出力にしても、やっぱり捕捉しない拍があるよ。捕捉した拍の形は見た？"},
+ hints:["心室の閾値テストをしてみてください。最大の出力で捕捉しますか",
+        "捕捉しません。植込みから4日です。症例の記載にある、捕捉できた拍の QRS の形を読み直してください",
+        "右室から打って右脚ブロック型になるのは、左室側が先に興奮しているときです。リードの位置の異常を疑います。出力では解決しないので、抵抗と R波を記録して報告します"]})
 ];
 
 /* 章の順に並べ替えて、章内の連番でIDを振り直す */
@@ -3482,7 +3636,7 @@ function G_keepDDD(){ return {fix:function(){ return "モードは DDD に戻し
 var P={}, H={}, CASE=null, ci=0, running=true, asked=false, askedOK=false, srCalls=0, srIdx=0;
 var t=0, lastAdepol=-1e6, lastVdepol=-1e6, lastVdev=-1e6, prevVV=1000, lastAP=-1e6;
 var pvabEnd=-1,pvarpEnd=-1,arpEnd=-1,vbEnd=-1,ctwEnd=-1,vrpEnd=-1;
-var schedA=null,schedV=null,sig=[],sinusNext=300,escNext=null,condNext=null,noiseNext=null;
+var schedA=null,schedV=null,sig=[],sinusNext=300,escNext=null,condNext=null,noiseNext=null,burstNext=null,burstLeft=0;
 var trigger="escape", pmtCount=0, pmtRun=0, amsOn=false, aHist=[], events=[], zlog=[], since=0;
 function touched(){ since=t; }
 
@@ -3730,11 +3884,13 @@ function step(dt){
   var target=t+dt, guard=0;
   if(H.esc>0&&escNext===null) escNext=((lastVdepol>-1e5)?lastVdepol:t)+60000/H.esc;
   if(H.noise>0&&noiseNext===null) noiseNext=t+300+Math.random()*700;
+  /* 決まった間隔で入る短いノイズの束（症例で burst:{per,n,amp} を指定）。本体の内部動作に由来する信号を表す。 */
+  if(H.burst&&burstNext===null){ burstNext=t+(H.burst.first||3500); burstLeft=H.burst.n; }
   while(guard++<400){
     var best=null,kind=null,idx=-1;
     function cand(x,k,i){ if(x!==null&&x<=target&&(best===null||x<best)){best=x;kind=k;idx=(i===undefined?-1:i);} }
     cand(schedA,"pa"); cand(schedV,"pv"); cand(sinusNext,"sinus");
-    cand(escNext,"esc"); cand(condNext,"cond"); cand(noiseNext,"noise");
+    cand(escNext,"esc"); cand(condNext,"cond"); cand(noiseNext,"noise"); cand(burstNext,"burst");
     for(var i=0;i<sig.length;i++) cand(sig[i].t,"sig",i);
     if(best===null) break;
     t=Math.max(t,best);
@@ -3747,6 +3903,8 @@ function step(dt){
     else if(kind==="sinus"){ sinusNext=t+sinusInt(); atrialSignal("P",aAmpNow()); }
     else if(kind==="esc"){ escNext=null; ventSignal("esc",H.rAmp); }
     else if(kind==="cond"){ condNext=null; if(t-lastVdepol>=AVN_SHADOW) ventSignal("R",H.rAmp); }
+    else if(kind==="burst"){ if(--burstLeft>0) burstNext=t+170; else { burstLeft=H.burst.n; burstNext=t+H.burst.per; }
+      ventSignal("NZ",H.burst.amp); }
     else if(kind==="noise"){ noiseNext=t+250+Math.random()*900; ventSignal("NZ",H.noise*(0.5+Math.random())); }
     else { var s=sig[idx]; sig.splice(idx,1);
       if(s.k==="T") ventSignal("T",H.tAmp);
@@ -4087,7 +4245,7 @@ function loadCase(i){
   lastAdepol=-1e6; lastVdepol=-1e6; lastVdev=-1e6; lastAP=-1e6; prevVV=1000; lastACL=1000; mvpLastA=-1e6; dropN=4; dropRun=0; mvpDDD=false; mvpHist=[]; mvpCheck=false; mvpInt=60000; mvpCheckAt=0; lastASig=-1e6;
   pvabEnd=pvarpEnd=arpEnd=vbEnd=ctwEnd=vrpEnd=-1;
   schedA=pacesA()?300:null; schedV=pacesV()?500:null; sinusNext=250;
-  escNext=null; condNext=null; noiseNext=null; since=0; cal={t1:null,t2:null,drag:false};
+  escNext=null; condNext=null; noiseNext=null; burstNext=null; burstLeft=0; since=0; cal={t1:null,t2:null,drag:false};
   ["r-aThr","r-vThr","r-pAmp","r-rAmp","r-zA","r-zV"].forEach(function(id){ el(id).value=""; });
   ["rw-aThr","rw-vThr"].forEach(function(id){ el(id).value="0.4"; });
   el("pt-name").textContent=CASE.pt.name;
