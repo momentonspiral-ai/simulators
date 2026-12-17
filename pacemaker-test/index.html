@@ -4261,12 +4261,13 @@ el("btn-ask").addEventListener("click",function(){
     askedOK=true;
   }else{
     el("prog-note").className="note";
-    /* 報告が要る症例では、医師がそれらしく応じる。根拠の測定がそろっていなければ聞き返す */
-    var mk0=CASE.report?measureOK():null;
+    /* 報告が要る症例では、医師がそれらしく応じる。手帳に測定値がひとつも無いときだけ聞き返す */
+    var need0=CASE.need||[], got0=need0.filter(function(k){ return !isNaN(parseFloat(el("r-"+k).value)); }).length;
     el("prog-note").textContent=
       !CASE.report ? "先生に確認しました。「そのあたりは任せるよ」との返事です。"
-      : (mk0.missKeys&&mk0.missKeys.length) ? "先生に報告しました。「で、測った値は？ 根拠になる数字をそろえて、もう一度教えて」と聞き返されました。"
-      : "先生に報告しました。「"+(CASE.ask||(CASE.say&&CASE.say.drOK)||"分かった。こちらで対応するよ")+"」との返事です。";
+      : (need0.length&&!got0) ? "先生に報告しました。「で、測った値は？ 根拠になる数字を教えて」と聞き返されました。"
+      : "先生に報告しました。「"+(CASE.ask||(CASE.say&&CASE.say.drOK)||"分かった。こちらで対応するよ")+"」との返事です。"
+        +(got0<need0.length?"　「ほかの測定値も記録に残しておいてね」":"");
   }
 });
 el("btn-save").addEventListener("click",function(){ doSave(saveArmed); });
