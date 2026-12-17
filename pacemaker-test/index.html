@@ -6154,8 +6154,12 @@ function applyAct(x,quiet){
   else if(a.t==="thrCancel"){ el("tThrMemo").hidden=true; }
   else if(a.t==="run"){ PB.simWant=a.on; if(simRunning()!==a.on) el("btn-run").click(); }
   else if(a.t==="zoom"){ el("btn-zoom").click(); }
-  else if(quiet){ if(a.t==="z"){ var ze=el(a.ch==="A"?"r-zA":"r-zV"); if(ze) ze.value=a.v; } return; }
-  else if(a.t==="thr"){
+  else if(a.t==="thr"||a.t==="amp"){ PB.simWant=true; if(!quiet) applyTest(a); }
+  else if(quiet){ if(a.t==="z"){ var ze=el(a.ch==="A"?"r-zA":"r-zV"); if(ze) ze.value=a.v; } }
+  else applyTest(a);
+}
+function applyTest(a){
+  if(a.t==="thr"){
     el("ptabs").children[6].click();
     setCtl("tThrCh",a.ch); setCtl("tThrMode",a.mode); setCtl("tThrRate",a.rate,"input"); setCtl("tThrAv",a.av,"input");
     setCtl("tThrOut",a.out,"input"); setCtl("tThrPw",a.pw); setCtl("tThrN",a.n);
@@ -6227,14 +6231,18 @@ PB.load=function(no,target){
   if(target===0) PB.idx=0;
   /* 頭出しした位置がテストの途中なら、そのテストを始め直して、経過したぶんだけ進める */
   if(target>0){
-    var open=null;
+    /* テストを始めると波形は自動で動き出す。経過は、波形が動いていた時間だけを数える（途中の一時停止は除く） */
+    var open=null, ran=0, on=true, from=0;
     for(var k=0;k<PB.idx;k++){ var xa=q.log[k], aa=xa.a;
-      if(aa&&(aa.t==="thr"||aa.t==="amp")) open=xa;
+      if(aa&&(aa.t==="thr"||aa.t==="amp")){ open=xa; ran=0; on=true; from=xa.t; PB.simWant=true; }
       else if(aa&&(aa.t==="thrEnd"||aa.t==="thrCancel"||aa.t==="ampStop"||aa.t==="thrRec")) open=null;
-      else if(open&&open.a.t==="amp"&&xa.k==="テスト") open=null; }
-    if(open&&(open.a.t==="thr"||target-open.t<12)){
-      try{ applyAct(open,false); S.fast(Math.max(0,Math.round((target-open.t)*1000))); }catch(e){}
-      if(PB.simWant===false&&simRunning()) el("btn-run").click();
+      else if(open&&open.a.t==="amp"&&xa.k==="テスト") open=null;
+      else if(open&&aa&&aa.t==="run"){ if(on) ran+=xa.t-from; on=aa.on; from=xa.t; } }
+    if(open&&on) ran+=target-from;
+    if(open&&(open.a.t==="thr"||ran<12)){
+      try{ applyTest(open.a); S.fast(Math.max(0,Math.round(ran*1000))); }catch(e){}
+      PB.simWant=on;
+      if(!on&&simRunning()) el("btn-run").click();
     }
   }
   PB.clock=target; pbCap(target>0?lastX:q.log[0]); pbMarks(); pbTime(); window.scrollTo(0,0);
