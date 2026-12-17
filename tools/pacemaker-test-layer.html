@@ -276,7 +276,29 @@ function autoPublish(rec){
     var a=loadRecs(); a.forEach(function(r){ if(r.id===rec.id){ r.pubAt=rec.pubAt; r.pubLabel=label; } }); saveRecs(a); });
 }
 function sharedFetch(name){ return fetch("answers/"+name+"?t="+Date.now(),{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }); }
+/* みんなの回答の合言葉。最後まで解いた人の結果画面にだけ出す。入口では端末ごとに一度だけ聞く（ブラウザのデータを消すとまた聞く） */
+var PASSKEY="pmtest.shared.pass.v1", passMem=false;
+function passWord(){ return String.fromCharCode(12375,12414,12420,12435); }
+function passOk(){ try{ if(localStorage.getItem(PASSKEY)==="1") return true; }catch(e){} return passMem; }
+function passSet(){ passMem=true; try{ localStorage.setItem(PASSKEY,"1"); }catch(e){} }
+function passNorm(v){ v=String(v||""); if(v.normalize) v=v.normalize("NFKC"); return v.replace(/\s+/g,""); }
 function showShared(){
+  if(!passOk()){ askPass(); return; }
+  showSharedList();
+}
+function askPass(){
+  var b=sheet("みんなの回答","合言葉");
+  b.appendChild(mk("div","note","みんなの回答は、テストを最後まで解いた人だけが見られます。テストの最後の画面に出る合言葉を入れてください。この端末では、一度入れると次からは聞かれません。"));
+  var f=mk("div","tx-f"); f.style.marginTop="8px"; f.appendChild(mk("label","","合言葉"));
+  var inp=mk("input"); inp.type="text"; inp.id="tx-pass"; inp.maxLength=20; inp.autocomplete="off"; f.appendChild(inp); b.appendChild(f);
+  var note=mk("div","note warn"); note.id="tx-passng"; note.hidden=true; note.style.marginTop="6px"; b.appendChild(note);
+  function go(){ if(passNorm(inp.value)===passWord()){ passSet(); showSharedList(); }
+    else{ note.hidden=false; note.textContent="合言葉が違います。テストを最後まで解くと、結果の画面に表示されます。"; inp.select(); } }
+  inp.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); go(); } });
+  btnrow(b,[["閉じる","",closeSheet],["入る","primary",go]]);
+  setTimeout(function(){ try{ inp.focus(); }catch(e){} },0);
+}
+function showSharedList(){
   var b=sheet("みんなの回答","読み込み中");
   b.appendChild(mk("div","note","公開された回答の操作を、そのまま再生して見ることができます。名前は表示用のもので、本名ではありません。"));
   var box=mk("div",""); b.appendChild(box);
@@ -597,6 +619,10 @@ function showResult(rec,fresh,back,openQ){
   if(openQ){ var dq=b.querySelectorAll("details.tx-q")[openQ-1]; if(dq){ dq.open=true; setTimeout(function(){ dq.scrollIntoView({block:"start"}); },0); } }
   var gn=mk("div","note"); gn.id="tx-ghnote"; gn.hidden=true; b.appendChild(gn);
   if(fresh&&GH.on()) ghNote("GitHub に記録を送っています…");
+  if(fresh){ var pw=mk("div","mb tx-noprint"); pw.id="tx-passbox"; pw.appendChild(mk("b","","みんなの回答の合言葉"));
+    var pv2=mk("div","",passWord()); pv2.id="tx-password"; pv2.style.cssText="font-size:22px;font-weight:700;letter-spacing:.2em;margin:4px 0"; pw.appendChild(pv2);
+    pw.appendChild(document.createTextNode("最後までおつかれさまでした。開始画面の「みんなの回答を見る」でこの合言葉を入れると、ほかの人の操作を再生して見られます。まだ受けていない人には教えないでください。"));
+    b.appendChild(pw); }
   if(fresh) b.appendChild(mk("div","note"+(rec.stored?"":" warn"),rec.stored
     ?"この結果は、この端末のブラウザに受験記録として残りました。提出が必要な場合は「記録ファイルを保存」で書き出したファイルを渡してください。"
     :"この端末には記録を残せませんでした。「記録ファイルを保存」で書き出してください。"));
