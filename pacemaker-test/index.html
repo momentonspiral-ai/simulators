@@ -638,7 +638,7 @@ C({id:"C04",ch:4,title:"植込み翌日の初期設定",
  goals:[{t:function(){return P.mode==="DDD";},m:function(){return "洞調律が "+H.sinus+" 前後で保たれているので、房室同期を使える DDD が第一選択です。今は "+P.mode+" です";}},
         {t:function(){return tarp() < 60000/P.url;},m:function(){return "TARP "+tarp()+" ms だと追従の上限は "+Math.round(60000/tarp())+" bpm です。上限追従レート "+P.url+" bpm と合っていません";}},
         {t:function(){return P.url>=110;},m:function(){return "散歩をする方なので、上限追従レートは 110 bpm 以上は欲しいところです（今は "+P.url+"）";}},
-        G_noWaste(),G_outV(2.5),G_outA(2.5),G_sensV(),G_sensA(),
+        G_noWaste(),G_outV(),G_outA(),G_sensV(),G_sensA(),
         {t:function(){return !P.rr;},m:function(){return "洞機能は保たれているので、レートレスポンスは要りません";}}],
  say:{ptOK:"よろしくお願いします",
       drOK:"ありがとう。これで歩いてもらうよ",
@@ -1403,7 +1403,7 @@ C({ch:3,title:"出力が大きすぎる",
 
 C({ch:3,title:"5 Vでも足りない",
  pt:{name:"84歳 男性",dx:"完全房室ブロック",dep:true,act:"施設入所",impl:"植込み9年"},
- chief:"心室閾値が大きく上昇。0.4 ms では 3.0 V を超えている。",
+ chief:"心室閾値が大きく上昇。0.4 ms では 4.0 V を超えている。",
  order:"閾値が上がってきてるらしいね。安全に打てるようにしておいて",
  batt:{v:"2.90 V",y:"2.0 年",st:""},
  sum:{vp:"100%",ap:"28%",af:"0%",ms:"0 回",hist:[1,36,42,14,4,2,1,0,0,0],
@@ -1411,16 +1411,16 @@ C({ch:3,title:"5 Vでも足りない",
  par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
       outA:2.5,outV:5.0,pwA:0.4,pwV:0.4,sensA:0.3,sensV:2.0,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
  hid:{sinus:60,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.8,rAmp:9.0,
-      aThr:0.8,vThr:3.1,zA:535,zV:600,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+      aThr:0.8,vThr:4.2,zA:535,zV:600,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["vThr"],
  report:true,
  goals:[G_outV(),G_outA(),G_sensV()],
  say:{ptOK:"はい、よろしくお願いします",
-      drOK:"安全域は取れてるんだね。ここまで上がってるなら、交換の相談も進めるよ",
+      drOK:"パルス幅で逃げたのか。うまいこと考えたね。交換の相談も進めるよ",
       ptNG:"はい、大丈夫です",
       drNG:"それで安全域は取れてるの？ 打てなくなったら困るんだよ"},
  hints:["閾値が 1.5 V 以上と高いときは、2倍ではなく閾値＋1.0 V を安全域の目安にします。まず心室閾値を測ってください",
-        "0.4 ms では閾値＋1.0 V でも 4 V を超えます。パルス幅を伸ばすと必要な電圧は下がるので、0.5 ms や 1.0 ms でも計算して比べてください",
+        "0.4 ms のままでは、閾値＋1.0 V が上限の 5.0 V を超えてしまいます。パルス幅を伸ばすと必要な電圧は下がるので、0.5 ms や 1.0 ms で計算し直してください",
         "安全域を確保したうえで、閾値がここまで上がっていることを先生に報告してください"]}),
 
 C({ch:3,title:"依存でない人の出力",
@@ -1485,14 +1485,14 @@ C({ch:4,title:"洞不全の人の初期設定",
    m:function(){return "洞不全で房室伝導は保たれています。心房を打てるモードが要ります。今は "+P.mode+" です";}},
         {t:function(){return P.lrl>=55&&P.lrl<=70;},
          m:function(){return "レート下限 "+P.lrl+" です。失神を防ぐには 60 前後が目安で、上げすぎると自己の脈を潰します";}},
-        G_noWaste(),G_outV(2.5),G_outA(2.5),G_sensV(),G_sensA()],
+        G_noWaste(),G_outV(),G_outA(),G_sensV(),G_sensA()],
  say:{ptOK:"よろしくお願いします",
       drOK:"うん、これで様子をみよう。ありがとう",
       ptNG:"よろしくお願いします",
       drNG:"設定はどうなってる？ 止まらないようにだけはしてね"},
  hints:["この方の房室伝導は保たれています。どのモードが合いますか",
         "退院前なので、閾値と波高値をひととおり測ってから決めます",
-        "急性期は閾値が動くので、安全域は2.5倍を目安にしておきましょう"]}),
+        "急性期は閾値が動きます。安全域は閾値の2倍（閾値が 1.5 V 以上なら閾値＋1.0 V）を必ず確保しておきましょう"]}),
 
 C({ch:4,title:"依存の人の初期設定",
  pt:{name:"79歳 男性",dx:"完全房室ブロック",dep:true,act:"退院後は室内中心",impl:"植込み翌日"},
@@ -1505,7 +1505,7 @@ C({ch:4,title:"依存の人の初期設定",
  hid:{sinus:58,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:3.0,rAmp:9.6,
       aThr:0.9,vThr:1.1,zA:530,zV:610,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["vThr","aThr"],
- goals:[G_noWaste(),G_outV(2.5),G_outA(2.5),G_sensV(),G_sensA(),
+ goals:[G_noWaste(),G_outV(),G_outA(),G_sensV(),G_sensA(),
         {t:function(){return P.vsp;},
          m:function(){return "心室安全ペーシングが切れています。依存の方では、心室が何かを感知して出力を止めるのは危険です";}}],
  say:{ptOK:"よろしくお願いします",
@@ -1513,7 +1513,7 @@ C({ch:4,title:"依存の人の初期設定",
       ptNG:"よろしくお願いします",
       drNG:"安全域は取れてる？ この人は止まったら困るんだよ"},
  hints:["まず両方の閾値を測ってください",
-        "急性期は閾値が上がることがあります。安全域は2.5倍を目安にします",
+        "急性期は閾値が上がることがあります。安全域は閾値の2倍（閾値が 1.5 V 以上なら閾値＋1.0 V）を確保します",
         "依存の方では、心室が誤って出力を止めない仕組みも入れておきましょう"]}),
 
 C({ch:4,title:"心房細動の既往がある人",
@@ -1531,7 +1531,7 @@ C({ch:4,title:"心房細動の既往がある人",
    m:function(){return "モードスイッチが入っていません。発作のたびに心房を追いかけて、心室が速くなります";}},
         {t:function(){return P.sensA<=0.4;},
          m:function(){return "心房感度 "+P.sensA.toFixed(2)+" mV では、細動波を検出できずモードスイッチが働きません";}},
-        G_noWaste(),G_outV(2.5),G_outA(2.5),G_sensV()],
+        G_noWaste(),G_outV(),G_outA(),G_sensV()],
  say:{ptOK:"よろしくお願いします",
       drOK:"発作のときも安心だね。ありがとう",
       ptNG:"よろしくお願いします",
@@ -1555,7 +1555,7 @@ C({ch:4,title:"まだ現役で働く人",
    m:function(){return "上限追従レート "+P.url+" では、現場に戻ったときに頭打ちになります。年齢と仕事から 140 台は欲しいところです";}},
         {t:function(){return tarp() < 60000/P.url;},
          m:function(){return "TARP "+tarp()+" ms では追従できるのは "+Math.round(60000/tarp())+" bpm までです。上限 "+P.url+" と釣り合っていません";}},
-        G_noWaste(),G_outV(2.5),G_outA(2.5),G_sensV(),G_sensA()],
+        G_noWaste(),G_outV(),G_outA(),G_sensV(),G_sensA()],
  say:{ptOK:"仕事に戻れますか",
       drOK:"それだけ出れば現場も大丈夫だろう。ありがとう",
       ptNG:"よろしくお願いします",
@@ -1581,7 +1581,7 @@ C({ch:4,title:"施設に戻る高齢の方",
          m:function(){return "レート下限 "+P.lrl+" は高すぎます。自己の洞調律 "+H.sinus+" を潰してしまいます";}},
         {t:function(){return !P.rr;},
          m:function(){return "洞調律は保たれています。レートレスポンスを足す理由がありません";}},
-        G_noWaste(),G_outV(2.5),G_outA(2.5),G_sensV(),G_sensA()],
+        G_noWaste(),G_outV(),G_outA(),G_sensV(),G_sensA()],
  say:{ptOK:"よろしくお願いします",
       drOK:"無理のない設定だね。それでいこう",
       ptNG:"よろしくお願いします",
@@ -1601,14 +1601,14 @@ C({ch:4,title:"術直後で閾値が高い",
  hid:{sinus:64,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:3.2,rAmp:10.4,
       aThr:0.8,vThr:1.6,zA:510,zV:600,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["vThr","aThr"],
- goals:[G_noWaste(),G_outV(2.5),G_outA(2.5),G_sensV(),G_sensA()],
+ goals:[G_noWaste(),G_outV(),G_outA(),G_sensV(),G_sensA()],
  say:{ptOK:"よろしくお願いします",
       drOK:"厚めに取ってくれたんだね。1か月後にまた測ろう",
       ptNG:"よろしくお願いします",
       drNG:"安全域は？ 急性期は上がることがあるって聞くけど"},
  hints:["いま測れる閾値は、これから変わる可能性があります",
         "植込み直後から数週間は閾値が上がることがあります",
-        "急性期は2.5倍を目安に、厚めの安全域を取っておきましょう。閾値が 1.5 V 以上のときは閾値＋1.0 V が目安です"]}),
+        "急性期でも安全域の目安は同じです。閾値が 1.5 V 以上のときは閾値＋1.0 V、それより低ければ2倍を確保します"]}),
 
 C({ch:4,title:"単極リードのVDD",
  pt:{name:"77歳 男性",dx:"完全房室ブロック",dep:true,act:"退院後は散歩",impl:"植込み翌日"},
@@ -1625,7 +1625,7 @@ C({ch:4,title:"単極リードのVDD",
    m:function(){return "洞機能が正常で心房は打てないリードです。心房に追従して心室を打つモードが合います。今は "+P.mode+" です";}},
         {t:function(){return P.sensA<=0.9;},
          m:function(){return "この電極で拾えるP波は "+H.pAmp.toFixed(1)+" mV と小さめです。心房感度 "+P.sensA.toFixed(2)+" mV では取りこぼします";}},
-        G_noWaste(),G_outV(2.5),G_sensV()],
+        G_noWaste(),G_outV(),G_sensV()],
  say:{ptOK:"よろしくお願いします",
       drOK:"ちゃんと追いかけてるね。それでいこう",
       ptNG:"よろしくお願いします",
@@ -1646,7 +1646,7 @@ C({ch:4,title:"退院前の最終確認",
  hid:{sinus:66,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:3.2,rAmp:10.0,
       aThr:0.8,vThr:1.0,zA:522,zV:605,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["vThr","aThr","zA","zV"],
- goals:[G_noWaste(),G_outV(2.5),G_outA(2.5),G_sensV(),G_sensA(),
+ goals:[G_noWaste(),G_outV(),G_outA(),G_sensV(),G_sensA(),
         {t:function(){return P.outV<=3.0;},
          m:function(){return "心室閾値は "+H.vThr.toFixed(1)+" V まで落ち着いています。出力 "+P.outV.toFixed(1)+" V は必要以上です";}}],
  say:{ptOK:"明日、帰れるんですね",
@@ -1655,7 +1655,7 @@ C({ch:4,title:"退院前の最終確認",
       drNG:"退院して大丈夫？ 数字を教えて"},
  hints:["植込み日の値と今日の値を比べてください",
         "閾値が落ち着いてきていれば、退院時の出力は見直せます",
-        "安全域（2.5倍、閾値が 1.5 V 以上なら閾値＋1.0 V）を保ったまま、無駄のない出力にしてください"]}),
+        "安全域（2倍、閾値が 1.5 V 以上なら閾値＋1.0 V）を保ったまま、無駄のない出力にしてください"]}),
 
 C({ch:4,title:"心房パルスで心室が止まる",
  pt:{name:"72歳 男性",dx:"完全房室ブロック",dep:true,act:"退院後は畑仕事",impl:"植込み翌日"},
@@ -1672,7 +1672,7 @@ C({ch:4,title:"心房パルスで心室が止まる",
    m:function(){return "心房パルスの回り込みが "+H.xd+" ms 続いています。心室ブランキング "+P.vb+" ms では、そのあいだに心室が反応してしまいます";}},
         {t:function(){return P.vsp;},
          m:function(){return "心室安全ペーシングが切れています。依存の方では、これも入れておきましょう";}},
-        G_noWaste(),G_outV(2.5),G_outA(2.5),G_sensV()],
+        G_noWaste(),G_outV(),G_outA(),G_sensV()],
  say:{ptOK:"よろしくお願いします",
       drOK:"止まらなくなったね。原因は何だったの",
       ptNG:"よろしくお願いします",
@@ -2363,7 +2363,7 @@ C({ch:8,title:"逆行性伝導のある人の設定",
    m:function(){return "逆行性伝導は "+H.va+" ms です。心房不応期 "+P.pvarp+" ms のままだと、退院後に頻拍が出ます";}},
         {t:function(){return tarp() < 60000/P.url;},
          m:function(){return "心房不応期を伸ばすと TARP が "+tarp()+" ms になり、上限追従レート "+P.url+" に届かなくなります";}},
-        G_noWaste(),G_outV(2.5),G_outA(2.5),G_sensV(),G_sensA()],
+        G_noWaste(),G_outV(),G_outA(),G_sensV(),G_sensA()],
  say:{ptOK:"よろしくお願いします",
       drOK:"先に手を打っておいてくれたんだね。ありがとう",
       ptNG:"よろしくお願いします",
@@ -2813,7 +2813,7 @@ C({ch:10,title:"初期設定をひととおり",
          m:function(){return "逆行性伝導が "+H.va+" ms です。心房不応期 "+P.pvarp+" ms では頻拍の輪ができます";}},
         {t:function(){return tarp() < 60000/P.url;},
          m:function(){return "TARP "+tarp()+" ms と上限追従レート "+P.url+" bpm が噛み合っていません";}},
-        G_noWaste(),G_outV(2.5),G_outA(2.5),G_sensV(),
+        G_noWaste(),G_outV(),G_outA(),G_sensV(),
         {t:function(){return P.vsp;},
          m:function(){return "依存の方です。安全ペーシングを入れておいてください";}}],
  say:{ptOK:"よろしくお願いします",
@@ -2956,7 +2956,7 @@ var CHAP={
    "波高値のほうは細動中でも測れる。測っているのは洞調律のP波ではなく細動波で、1拍ごとにばらつく。この値が、細動を検出できる心房感度の根拠になる。",
    "測るのは数字を集めるためではなく、設定の根拠を作るため。"]},
  3:{t:"出力と感度の決め方",k:[
-   "出力は閾値の2倍が基本。植込み直後や閾値が動いている時期は2.5倍を目安にする。",
+   "出力は閾値の2倍が基本。植込み直後も同じ基準で決め、閾値が動く時期は早めに測り直す。",
    "閾値が 1.5 V 以上と高いときは、倍率で取ると出力が電池電圧を大きく超えて消費が早くなる。このときは閾値＋1.0 V を目安にする。",
    "感度は波高値の半分より細かく。鈍すぎると自己波を取りこぼし、細かすぎると雑音を拾う。",
    "パルス幅を伸ばすと必要な電圧は下がるが、1拍の電荷は増える。短くしすぎると昇圧の段が上がる。",
@@ -2966,7 +2966,7 @@ var CHAP={
    "感度をいじって症状を消そうとするのは、原因を隠すだけになることが多い。"]},
  4:{t:"植込み直後の初期設定",k:[
    "適応疾患・自己の洞調律・房室伝導の3つから、まずモードを決める。",
-   "急性期は閾値が上がることがあるので、安全域は2.5倍を目安に厚めに取る。",
+   "急性期は閾値が上がることがある。安全域（2倍、閾値が 1.5 V 以上なら閾値＋1.0 V）を確保し、次の測定で見直す。",
    "レート下限は自己の脈を潰さない範囲で、失神を防げる値にする。おおむね 60 前後。",
    "上限追従レートは年齢と生活から決め、TARP（AV＋心房不応期）と噛み合わせる。",
    "心房細動の既往があれば、モードスイッチと、細動波を拾える心房感度を用意する。",
@@ -3031,7 +3031,7 @@ function showChap(ch){
    消費が増えるので「閾値＋1.0 V」を必要な出力とする。 */
 var HIGH_THR=1.5, HIGH_ADD=1.0;
 function needOut(thr,k){ return thr>=HIGH_THR-0.001 ? thr+HIGH_ADD : thr*(k||2); }
-function needTxt(thr,k){ return thr>=HIGH_THR-0.001 ? "閾値が高いので、閾値＋1.0 V" : (k>2?"植込み直後なので 2.5 倍":"2 倍"); }
+function needTxt(thr,k){ return thr>=HIGH_THR-0.001 ? "閾値が高いので、閾値＋1.0 V" : "2 倍"; }
 function G_outV(k){ k=k||2; return {fix:function(){ return "心室出力を "+(Math.ceil(needOut(thrAt(H.vThr,P.pwV),k)*10-0.001)/10).toFixed(1)+" V 以上にします（出力タブ）"; },
   t:function(){return P.outV >= needOut(thrAt(H.vThr,P.pwV),k) - 0.001;},
   m:function(){var th=thrAt(H.vThr,P.pwV); return "心室出力が閾値 "+th.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms での値）に対して "+P.outV.toFixed(1)+" V です。"+needTxt(th,k)+"は取っておきましょう";}}; }
@@ -3045,15 +3045,15 @@ function G_sensA(){ return {fix:function(){ return "心房感度を "+(H.pAmp/2)
   t:function(){return P.mode==="VVI"||P.sensA <= H.pAmp/2 + 0.001;},
   m:function(){return "心房感度 "+P.sensA.toFixed(2)+" mV は "+(H.af?"細動波 ":"P波 ")+H.pAmp.toFixed(1)+" mV の半分より鈍い設定です";}}; }
 
-/* 退院時に出力を決めきる（5.0 V のまま置かない）。安全域は2.5倍〜4倍のあいだに収める。 */
-function G_noWaste(){ return {fix:function(){ return "安全域は2.5倍（閾値が 1.5 V 以上なら閾値＋1.0 V）で十分です。心房 "+(Math.ceil(needOut(thrAt(H.aThr,P.pwA),2.5)*10-0.001)/10).toFixed(1)+
-    " V ／ 心室 "+(Math.ceil(needOut(thrAt(H.vThr,P.pwV),2.5)*10-0.001)/10).toFixed(1)+" V あたりまで下げます（出力タブ）"; },
+/* 退院時に出力を決めきる（5.0 V のまま置かない）。安全域は2倍〜4倍のあいだに収める。 */
+function G_noWaste(){ return {fix:function(){ return "安全域は2倍（閾値が 1.5 V 以上なら閾値＋1.0 V）で十分です。心房 "+(Math.ceil(needOut(thrAt(H.aThr,P.pwA),2)*10-0.001)/10).toFixed(1)+
+    " V ／ 心室 "+(Math.ceil(needOut(thrAt(H.vThr,P.pwV),2)*10-0.001)/10).toFixed(1)+" V あたりまで下げます（出力タブ）"; },
   t:function(){
     var okV = P.outV <= thrAt(H.vThr,P.pwV)*4 + 0.001;
     var okA = P.outA <= thrAt(H.aThr,P.pwA)*4 + 0.001;
     return okV && okA; },
   m:function(){ return "出力が閾値の4倍を超えています（心房 "+P.outA.toFixed(1)+" V ／ 心室 "+P.outV.toFixed(1)+
-    " V）。急性期でも2.5倍あれば十分で、それ以上は電池を減らすだけです"; }}; }
+    " V）。急性期でも2倍あれば十分で、それ以上は電池を減らすだけです"; }}; }
 
 /* 電池の節約でモードを落とす（房室同期を捨てる）のは筋が違う症例に付ける */
 function G_keepDDD(){ return {fix:function(){ return "モードは DDD に戻します（レートタブ）"; },
@@ -4441,8 +4441,10 @@ function updateShared(rec,done){
       if(!cur||!cur.content) return;
       var full; try{ full=JSON.parse(unb64(cur.content)); }catch(e){ return; }
       full.comments=rec.comments; full.updatedAt=now;
+      if(rec.rescoredAt){ full.questions=rec.questions; full.score=rec.score; full.rescoredAt=rec.rescoredAt; }
       return GH.api(path,{method:"PUT",body:{message:"受験記録 "+rec.id+" を更新",content:b64(JSON.stringify(full,null,1)),sha:cur.sha}}).then(function(){
-        var a=loadRecs(), hit=false; a.forEach(function(x){ if(x.id===rec.id){ x.comments=rec.comments.slice(); x.updatedAt=now; x.syncedAt=now; hit=true; } });
+        var a=loadRecs(), hit=false; a.forEach(function(x){ if(x.id===rec.id){ x.comments=rec.comments.slice(); x.updatedAt=now; x.syncedAt=now; hit=true;
+          if(rec.rescoredAt){ x.questions=rec.questions; x.score=rec.score; x.rescoredAt=rec.rescoredAt; } } });
         if(hit) saveRecs(a); });
     });
   }).then(function(){ if(done) done(""); },function(e){ if(done) done(pubErr(e)); });
@@ -4763,6 +4765,36 @@ function evaluate(){
   return {checks:checks,pass:pass,total:total,broke:broke,score:score,mark:mark,danger:dg};
 }
 
+/* 保存済みの記録を、いまの採点基準で採点し直す。症例を開き直し、操作ログを順にたどったうえで、
+   記録に残っている最終設定と手帳の値を当てて evaluate() をかける。操作ログや所要時間は変えない。
+   戻り値は点が変わった問題の一覧 [{no,from,to}] */
+function rescoreRec(rec){
+  if(REC) return null;
+  var keepQ=Q, keepA=active, changed=[];
+  active=false;
+  rec.questions.forEach(function(q){
+    var idx=caseIdx(q.title); if(idx<0) return;
+    S.load(idx); S.fast(SETTLE_MS);
+    var c=S.cur();
+    Q={asked:q.asked||0,base:(c.goals||[]).map(function(g){ var ok=!!g.t(); return {ok:ok,msg:ok?"":g.m()}; })};
+    (q.log||[]).forEach(function(x){ try{ applyAct(x,true); }catch(e){} });
+    var k; for(k in q.final||{}){ if(PN[k]) try{ setParam(k,q.final[k],true); }catch(e){} }
+    var M=q.measured||{};
+    for(k in RN){ var f=el("r-"+k); if(f) f.value=M[k]==null?"":M[k]; }
+    if(M.pwA!=null&&M.pwA!=="") el("rw-aThr").value=M.pwA;
+    if(M.pwV!=null&&M.pwV!=="") el("rw-vThr").value=M.pwV;
+    S.fast(SETTLE_MS);
+    var r=evaluate();
+    if(r.score!==q.score||r.mark!==q.mark) changed.push({no:q.no,from:q.score,to:r.score});
+    q.checks=r.checks; q.pass=r.pass; q.total=r.total; q.broke=r.broke; q.score=r.score; q.mark=r.mark; q.danger=r.danger;
+  });
+  Q=keepQ; active=keepA;
+  var sum=0; rec.questions.forEach(function(q){ sum+=q.score; });
+  rec.score=rec.questions.length?Math.round(sum/rec.questions.length):0;
+  rec.rescoredAt=Date.now();
+  return changed;
+}
+
 function submit(){
   if(testing()){ var st=el("tAmpStop"); if(st) st.click(); }
   poll(true);
@@ -4895,6 +4927,17 @@ function showResult(rec,fresh,back,openQ){
     ["印刷","",function(){ var ds=el("tx-body").querySelectorAll("details"); for(var i=0;i<ds.length;i++) ds[i].open=true;
        document.body.classList.add("tx-print"); window.print(); }],
     back==="shared"?["みんなの回答に戻る","",showShared]:back?["一覧に戻る","",showAdmin]:["終了","",function(){ closeSheet(); showStart(); }]]);
+  if(!fresh&&(back===true||(back==="shared"&&GH.on()))){
+    var rs=mk("div","mb tx-noprint"); rs.id="tx-rescore"; rs.appendChild(mk("b","","採点のやり直し"));
+    rs.appendChild(document.createTextNode("採点基準を変えたあとは、記録に残っている最終設定と測定値から、いまの基準で採点し直せます。操作ログとコメントは変わりません。"+
+      (rec.rescoredAt?"（前回の採点し直し："+stamp(rec.rescoredAt)+"）":"")));
+    var rn=mk("div","note"); rn.hidden=true; rn.style.marginTop="6px";
+    var rr=btnrow(rs,[["いまの基準で採点し直す","primary",function(){
+      var before=rec.score, ch=rescoreRec(rec); if(!ch) return;
+      var txt=ch.length?("総合 "+before+" 点 → "+rec.score+" 点。"+ch.map(function(x){ return "問"+x.no+"："+x.from+"→"+x.to; }).join("、")):"点数は変わりませんでした。";
+      updateRec(rec,function(err){ showResult(rec,false,back);
+        var n2=el("tx-rescore").querySelector(".note"); n2.hidden=false; n2.className="note "+(err?"warn":"ok"); n2.textContent="採点し直しました。"+txt+(err?"　ただし保存に失敗しました（"+err+"）":GH.on()?"　GitHub にも保存しました。":""); });
+    }]]); rr.style.marginTop="6px"; rs.appendChild(rn); b.appendChild(rs); }
   if((back===true||fresh)&&GH.on()) pubBox(b,rec,fresh);
   b.appendChild(mk("div","tx-noprint")).id="tx-copybox";
 }
