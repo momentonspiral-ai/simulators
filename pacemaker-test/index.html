@@ -4284,7 +4284,44 @@ details.tx-q>.in{padding:4px 11px 12px;display:flex;flex-direction:column;gap:10
 .tx-log td:nth-child(2){white-space:nowrap;color:var(--ink-2)}
 #tx-copy{width:100%;height:150px;font:11px "IBM Plex Mono",Consolas,monospace;background:var(--panel-2);color:var(--ink);
   border:1px solid var(--line);border-radius:3px}
+/* ---- プレイバック ---- */
+#tx-block{position:fixed;inset:0;z-index:60}
+#tx-bar{position:fixed;left:0;right:0;bottom:0;z-index:65;background:var(--panel);border-top:1px solid var(--line);
+  box-shadow:0 -8px 24px -12px rgba(0,0,0,.4);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+#tx-bar .r{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#tx-bar .cap{flex:1;min-width:160px;font-size:12.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tx-bar .cap b{font-family:"IBM Plex Mono",Consolas,monospace;font-weight:500;color:var(--muted);margin-right:6px}
+#tx-bar .tm{font-family:"IBM Plex Mono",Consolas,monospace;font-size:11.5px;color:var(--ink-2);white-space:nowrap}
+#tx-bar select{width:auto}
+#tx-seekbox{position:relative;flex:1;min-width:140px;height:22px;display:flex;align-items:center}
+#tx-seek{width:100%}
+#tx-marks{position:absolute;left:6px;right:6px;top:0;bottom:0;pointer-events:none}
+#tx-marks i{position:absolute;top:1px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--pt);border:1px solid var(--panel)}
+#tx-marks i.op{top:auto;bottom:2px;width:2px;height:5px;margin-left:-1px;border-radius:0;border:none;background:var(--muted);opacity:.6}
+#tx-cbox{display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
+#tx-cbox textarea{flex:1;min-width:200px;height:52px;font:inherit;font-size:13px;padding:6px 8px;color:var(--ink);background:var(--panel-2);
+  border:1px solid var(--pt);border-radius:3px;resize:vertical}
+button.tx-cm{background:var(--pt);border-color:var(--pt);color:#fff;font-weight:600}
+body.tx-play{padding-bottom:120px}
+@media (max-width:620px){body.tx-play{padding-bottom:230px}}
+.tx-flash{outline:2px solid var(--v)!important;outline-offset:3px;border-radius:3px;animation:txflash 1.4s ease-out}
+@keyframes txflash{0%{background:color-mix(in srgb,var(--v) 30%,transparent)}100%{background:transparent}}
+.tx-bub{position:absolute;z-index:66;max-width:min(320px,86vw);background:var(--pt);color:#fff;font-size:13.5px;line-height:1.55;
+  padding:9px 13px 10px;border-radius:14px;box-shadow:0 10px 26px -8px rgba(0,0,0,.55);transform-origin:var(--ox,50%) 100%;
+  animation:txpop .42s cubic-bezier(.2,1.6,.4,1);white-space:pre-wrap;word-break:break-word;pointer-events:none}
+.tx-bub.dn{transform-origin:var(--ox,50%) 0}
+.tx-bub::after{content:"";position:absolute;left:var(--ox,50%);margin-left:-8px;bottom:-8px;border:8px solid transparent;border-bottom:none;border-top-color:var(--pt)}
+.tx-bub.dn::after{bottom:auto;top:-8px;border:8px solid transparent;border-top:none;border-bottom-color:var(--pt)}
+.tx-bub small{display:block;font-family:"IBM Plex Mono",Consolas,monospace;font-size:10px;opacity:.8;margin-bottom:1px}
+.tx-bub.out{opacity:0;transition:opacity .5s}
+@keyframes txpop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+.tx-cl{margin:0;padding:0;list-style:none;font-size:12.5px;display:flex;flex-direction:column;gap:4px}
+.tx-cl li{display:flex;gap:8px;align-items:baseline;border-left:3px solid var(--pt);padding:1px 0 1px 8px}
+.tx-cl li .t{font-family:"IBM Plex Mono",Consolas,monospace;color:var(--muted);white-space:nowrap}
+.tx-cl li .x{flex:1;white-space:pre-wrap}
+.tx-cl li button{padding:0 7px;font-size:11px}
 @media print{
+  #tx-bar,#tx-block,.tx-bub{display:none!important}
   body.tx-print>.wrap{display:none!important}
   .tx-ov{position:static!important;background:none!important;padding:0!important}
   .tx-ov .sheet{box-shadow:none;border:none;max-width:none}
@@ -4313,6 +4350,28 @@ details.tx-q>.in{padding:4px 11px 12px;display:flex;flex-direction:column;gap:10
   <header><h3 id="tx-title">—</h3><span class="spacer"></span><span class="pill" id="tx-tag">—</span></header>
   <div class="b" id="tx-body"></div>
 </div></div>
+
+<div id="tx-block" hidden></div>
+<div id="tx-bar" hidden>
+  <div class="r">
+    <span class="pill" id="tx-pwho">—</span>
+    <select id="tx-pq" aria-label="再生する問題"></select>
+    <span class="cap" id="tx-cap">—</span>
+    <button type="button" id="tx-pclose">再生を閉じる</button>
+  </div>
+  <div class="r">
+    <button type="button" class="primary" id="tx-pplay">一時停止</button>
+    <select id="tx-pspd" aria-label="再生速度"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+    <span id="tx-seekbox"><input type="range" id="tx-seek" min="0" max="100" step="0.1" value="0" aria-label="再生位置"><span id="tx-marks"></span></span>
+    <span class="tm" id="tx-ptime">0:00 / 0:00</span>
+    <button type="button" class="tx-cm" id="tx-pcm">コメント</button>
+  </div>
+  <div id="tx-cbox" hidden>
+    <textarea id="tx-ctext" placeholder="この場面へのコメント（ツッコミ）" maxlength="300"></textarea>
+    <button type="button" class="tx-cm" id="tx-csave">残す</button>
+    <button type="button" id="tx-ccancel">やめる</button>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -4350,8 +4409,51 @@ SET.forEach(function(q){
 
 /* ===================== 受験記録の保管（この端末のブラウザ内） ===================== */
 var memStore=[];
-function loadRecs(){ try{ var s=localStorage.getItem(STORE); return s?JSON.parse(s):[]; }catch(e){ return memStore; } }
+function loadRecs(){ var a; try{ var s=localStorage.getItem(STORE); a=s?JSON.parse(s):[]; }catch(e){ a=memStore; }
+  a.forEach(function(r){ if(!r.id) r.id="r"+r.startedAt.toString(36); if(!r.comments) r.comments=[]; }); return a; }
 function saveRecs(a){ memStore=a; try{ localStorage.setItem(STORE,JSON.stringify(a)); return true; }catch(e){ return false; } }
+/* 1件を差し替えて保存する（コメントを足したときなど）。GitHub が設定されていればそちらにも送る */
+function updateRec(rec,done){
+  rec.updatedAt=Date.now();
+  var a=loadRecs(), hit=false;
+  for(var i=0;i<a.length;i++) if(a[i].id===rec.id){ a[i]=rec; hit=true; }
+  if(!hit) a.push(rec);
+  saveRecs(a);
+  if(GH.on()) GH.upload(rec).then(function(){ if(done) done(""); },function(e){ if(done) done("GitHub への保存に失敗（"+e.message+"）"); });
+  else if(done) done("");
+}
+
+/* ===================== GitHub への保存 =====================
+   送信先のリポジトリと鍵（トークン）は、この端末のブラウザにだけ置く。ページには埋め込まない。
+   記録は records/<記録ID>.json として1件1ファイルで残す（ファイル名とコミットに氏名は入れない）。 */
+var GHKEY="pmtest.github.v1";
+var GH={
+  cfg:function(){ try{ return JSON.parse(localStorage.getItem(GHKEY)||"null"); }catch(e){ return null; } },
+  set:function(c){ try{ if(c) localStorage.setItem(GHKEY,JSON.stringify(c)); else localStorage.removeItem(GHKEY); return true; }catch(e){ return false; } },
+  on:function(){ var c=GH.cfg(); return !!(c&&c.repo&&c.token); },
+  api:function(path,opt,c){
+    c=c||GH.cfg(); opt=opt||{};
+    var h={"Authorization":"Bearer "+c.token,"Accept":opt.raw?"application/vnd.github.raw+json":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
+    return fetch("https://api.github.com/repos/"+c.repo+(path?"/"+path:""),{method:opt.method||"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined,cache:"no-store"})
+      .then(function(r){ if(r.status===404&&opt.miss) return null;
+        if(!r.ok) throw new Error(r.status===401?"鍵が無効です":r.status===403?"権限がありません":r.status===404?"リポジトリが見つかりません":"HTTP "+r.status);
+        return r.json(); });
+  },
+  check:function(c){ return GH.api("",{},c); },
+  upload:function(rec){
+    var path="contents/records/"+rec.id+".json";
+    var body=btoa(unescape(encodeURIComponent(JSON.stringify(rec,null,1))));
+    return GH.api(path,{miss:true}).then(function(cur){
+      return GH.api(path,{method:"PUT",body:{message:"受験記録 "+rec.id+(cur?" を更新":" を追加"),content:body,sha:cur?cur.sha:undefined}}); });
+  },
+  pull:function(){
+    return GH.api("contents/records",{miss:true}).then(function(list){
+      if(!list) return [];
+      list=list.filter(function(f){ return /\.json$/.test(f.name); });
+      return Promise.all(list.map(function(f){ return GH.api("contents/records/"+f.name,{raw:true}); })); });
+  }
+};
+function ghNote(txt,cls){ var n=el("tx-ghnote"); if(!n) return; n.hidden=false; n.className="note "+(cls||""); n.textContent=txt; }
 
 /* ===================== 操作ログ ===================== */
 var PN={mode:["モード",""],lrl:["下限レート","bpm"],url:["上限追従レート","bpm"],pav:["ペースAV","ms"],sav:["センスAV","ms"],
@@ -4372,10 +4474,12 @@ function pv(k,v){
 var REC=null, Q=null, qi=-1, active=false;
 var snapP={}, snapR={}, pend={}, wasTest=false, lastCal="";
 
-function log(kind,msg,at){
+/* a＝プレイバックで同じ操作をやり直すための情報 */
+function log(kind,msg,at,a){
   if(!Q) return;
-  var tt=((at||Date.now())-Q.t0)/1000;
-  Q.log.push({t:Math.round(tt*10)/10,k:kind,m:msg});
+  var tt=((at||Date.now())-Q.t0)/1000, e={t:Math.round(tt*10)/10,k:kind,m:msg};
+  if(a) e.a=a;
+  Q.log.push(e);
 }
 function testing(){ return !el("prog-test").hidden; }
 function readRec(){
@@ -4397,15 +4501,17 @@ function poll(force){
         var m=el("tThrMode").value;
         log("テスト","閾値テスト開始："+(el("tThrCh").value==="A"?"心房":"心室")+"／"+m+"／"+el("tThrRate").value+" bpm"+
           ((m==="DDD"||m==="DOO")?"／AV "+el("tThrAv").value+" ms":"")+"／初期出力 "+parseFloat(el("tThrOut").value).toFixed(1)+" V／パルス幅 "+
-          parseFloat(el("tThrPw").value).toFixed(2)+" ms／"+el("tThrN").value+"拍ごと");
+          parseFloat(el("tThrPw").value).toFixed(2)+" ms／"+el("tThrN").value+"拍ごと",0,
+          {t:"thr",ch:el("tThrCh").value,mode:m,rate:el("tThrRate").value,av:el("tThrAv").value,out:el("tThrOut").value,pw:el("tThrPw").value,n:el("tThrN").value});
       }else{
-        log("テスト","波高値テスト開始："+(el("tAmpCh").value==="A"?"心房":"心室")+"／"+el("tAmpMode").value+"／"+el("tAmpRate").value+" bpm");
+        log("テスト","波高値テスト開始："+(el("tAmpCh").value==="A"?"心房":"心室")+"／"+el("tAmpMode").value+"／"+el("tAmpRate").value+" bpm",0,
+          {t:"amp",ch:el("tAmpCh").value,mode:el("tAmpMode").value,rate:el("tAmpRate").value});
       }
       Q.tests++;
     }else{
-      if(!el("tThrMemo").hidden) log("テスト","閾値テスト終了："+el("tThrRange").textContent.replace(/\s+/g," "));
+      if(!el("tThrMemo").hidden) log("テスト","閾値テスト終了："+el("tThrRange").textContent.replace(/\s+/g," "),0,{t:"thrEnd"});
       else if(!el("m-amp").hidden) log("テスト","波高値テスト終了："+el("tAmpStat").textContent.replace(/\s+/g," "));
-      else log("テスト","テスト終了");
+      else log("テスト","テスト終了",0,{t:"thrEnd"});
     }
     wasTest=tst;
   }
@@ -4424,8 +4530,8 @@ function poll(force){
   keys.forEach(function(key3){ var d=pend[key3];
     if(!force && now-d.at<700) return;
     if(d.from!==d.to){
-      if(d.p){ log("設定変更",PN[d.k][0]+"："+pv(d.k,d.from)+" → "+pv(d.k,d.to),d.at); Q.changes++; }
-      else log("記録",recLabel(d.k)+"："+recVal(d.k,d.from)+" → "+recVal(d.k,d.to),d.at);
+      if(d.p){ log("設定変更",PN[d.k][0]+"："+pv(d.k,d.from)+" → "+pv(d.k,d.to),d.at,{t:"p",k:d.k,v:d.to}); Q.changes++; }
+      else log("記録",recLabel(d.k)+"："+recVal(d.k,d.from)+" → "+recVal(d.k,d.to),d.at,{t:"r",k:d.k,v:d.to});
     }
     delete pend[key3]; });
 }
@@ -4435,18 +4541,18 @@ setInterval(function(){ poll(false); },250);
 document.addEventListener("click",function(e){
   if(!active||!Q) return;
   var b=e.target.closest?e.target.closest("button"):null; if(!b) return;
-  if(b.closest("#tx-ov")||b.closest("#tx-start")) return;
-  if(b.getAttribute("role")==="tab"){ log("画面","タブ「"+b.textContent+"」を開く"); return; }
+  if(b.closest("#tx-ov")||b.closest("#tx-start")||b.closest("#tx-bar")) return;
+  if(b.getAttribute("role")==="tab"){ log("画面","タブ「"+b.textContent+"」を開く",0,{t:"tab",i:Array.prototype.indexOf.call(b.parentNode.children,b)}); return; }
   var id=b.id;
   if(id==="z-a"||id==="z-v"){ setTimeout(function(){
-      var a=id==="z-a"; log("測定",(a?"心房":"心室")+"リード抵抗を測定："+el(a?"r-zA":"r-zV").value+" Ω"); Q.tests++; },0); return; }
-  if(id==="btn-ask"){ Q.asked++; setTimeout(function(){ log("医師","医師に確認する　→　"+el("prog-note").textContent); },0); return; }
-  if(id==="btn-run"){ setTimeout(function(){ log("画面",b.textContent==="再開"?"波形を一時停止":"波形を再開"); },0); return; }
-  if(id==="btn-zoom"){ setTimeout(function(){ log("画面",b.textContent); },0); return; }
-  if(id==="btn-band"){ setTimeout(function(){ log("画面","不応期の表示を"+(b.className==="on"?"オン":"オフ")); },0); return; }
-  if(id==="tThrRec"){ log("記録","閾値テストの読み値を記録："+el("tThrVal").value+" V"); return; }
-  if(id==="tThrCancel"){ log("記録","閾値テストの読み値を記録せずに閉じる"); return; }
-  if(id==="tAmpStop"){ log("テスト","波高値テストを中止"); return; }
+      var a=id==="z-a"; log("測定",(a?"心房":"心室")+"リード抵抗を測定："+el(a?"r-zA":"r-zV").value+" Ω",0,{t:"z",ch:a?"A":"V",v:el(a?"r-zA":"r-zV").value}); Q.tests++; },0); return; }
+  if(id==="btn-ask"){ Q.asked++; setTimeout(function(){ log("医師","医師に確認する　→　"+el("prog-note").textContent,0,{t:"ask"}); },0); return; }
+  if(id==="btn-run"){ setTimeout(function(){ var off=b.textContent==="再開"; log("画面",off?"波形を一時停止":"波形を再開",0,{t:"run",on:!off}); },0); return; }
+  if(id==="btn-zoom"){ setTimeout(function(){ log("画面",b.textContent,0,{t:"zoom"}); },0); return; }
+  if(id==="btn-band"){ setTimeout(function(){ log("画面","不応期の表示を"+(b.className==="on"?"オン":"オフ"),0,{t:"band"}); },0); return; }
+  if(id==="tThrRec"){ log("記録","閾値テストの読み値を記録："+el("tThrVal").value+" V",0,{t:"thrRec",v:el("tThrVal").value}); return; }
+  if(id==="tThrCancel"){ log("記録","閾値テストの読み値を記録せずに閉じる",0,{t:"thrCancel"}); return; }
+  if(id==="tAmpStop"){ log("テスト","波高値テストを中止",0,{t:"ampStop"}); return; }
 },true);
 /* キャリパーの読み値 */
 window.addEventListener("pointerup",function(e){
@@ -4466,6 +4572,7 @@ function loadQ(i){
   el("prog-note").textContent="測定 → 再設定 → 回答を確定 の順に進めます。確定すると次の問題に進み、戻ることはできません。";
   el("btn-save").textContent=(i===QS.length-1)?"回答を確定して終了":"回答を確定して次へ";
   var tabs=el("ptabs").children; if(tabs.length) tabs[0].click();
+  if(!simRunning()) el("btn-run").click();
   window.scrollTo(0,0);
   snapP=snapshotP(); snapR=readRec(); pend={}; wasTest=false; lastCal="";
   /* 来院時の状態で、どの採点項目がすでに満たされているかを控えておく（何もしなければ 0 点になるように） */
@@ -4579,11 +4686,13 @@ function finish(){
   REC.finishedAt=Date.now();
   var sum=0; REC.questions.forEach(function(q){ sum+=q.score; });
   REC.score=REC.questions.length?Math.round(sum/REC.questions.length):0;
+  REC.updatedAt=Date.now();
   var all=loadRecs(); all.push(REC); REC.stored=saveRecs(all);
+  if(GH.on()) GH.upload(REC).then(function(){ ghNote("GitHub に記録を保存しました。","ok"); },function(e){ ghNote("GitHub への保存に失敗しました（"+e.message+"）。この端末には残っています。","warn"); });
   var done=REC; REC=null; qi=-1;
   showResult(done,true);
 }
-function renderRecord(b,rec){
+function renderRecord(b,rec,opts){
   var top=mk("div",""); top.style.cssText="display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap";
   var big=mk("div","tx-big",String(rec.score)); big.appendChild(mk("small",""," / 100 点")); top.appendChild(big);
   var who=mk("div",""); who.style.cssText="font-size:13px;color:var(--ink-2);line-height:1.6";
@@ -4615,6 +4724,15 @@ function renderRecord(b,rec){
     inn.appendChild(mk("div","tx-h","変更した設定"));
     if(q.diff.length){ var u2=mk("ul"); q.diff.forEach(function(x){ u2.appendChild(mk("li","",x)); }); inn.appendChild(u2); }
     else inn.appendChild(mk("div","note","変更なし"));
+    var cms=(rec.comments||[]).filter(function(c){ return c.q===q.no; }).sort(function(a,b){ return a.t-b.t; });
+    inn.appendChild(mk("div","tx-h","コメント（"+cms.length+"）"));
+    var pr=mk("div","btnrow tx-noprint"), pb=mk("button","primary","▶ この問題の操作を再生"); pb.type="button";
+    pb.onclick=function(){ PB.open(rec,q.no,opts||{}); }; pr.appendChild(pb); inn.appendChild(pr);
+    if(cms.length){ var cl=mk("ul","tx-cl"); cms.forEach(function(c){ var li=mk("li");
+        li.appendChild(mk("span","t",mmss(c.t))); li.appendChild(mk("span","x",c.text));
+        var del=mk("button","tx-noprint","削除"); del.type="button";
+        del.onclick=function(){ var i=rec.comments.indexOf(c); if(i>=0) rec.comments.splice(i,1); updateRec(rec); li.remove(); };
+        li.appendChild(del); cl.appendChild(li); }); inn.appendChild(cl); }
     inn.appendChild(mk("div","tx-h","操作ログ"));
     var lg=mk("div","tx-log"), t2=mk("table"), tb2=mk("tbody");
     q.log.forEach(function(x){ var tr=mk("tr"); tr.appendChild(mk("td","",mmss(x.t))); tr.appendChild(mk("td","",x.k)); tr.appendChild(mk("td","",x.m)); tb2.appendChild(tr); });
@@ -4622,9 +4740,12 @@ function renderRecord(b,rec){
     d.appendChild(inn); b.appendChild(d);
   });
 }
-function showResult(rec,fresh,back){
+function showResult(rec,fresh,back,openQ){
   var b=sheet("テスト結果",rec.score>=80?"合格圏":"要復習",rec.score>=80?"ok":"");
-  renderRecord(b,rec);
+  renderRecord(b,rec,{fresh:fresh,back:back});
+  if(openQ){ var dq=b.querySelectorAll("details.tx-q")[openQ-1]; if(dq){ dq.open=true; setTimeout(function(){ dq.scrollIntoView({block:"start"}); },0); } }
+  var gn=mk("div","note"); gn.id="tx-ghnote"; gn.hidden=true; b.appendChild(gn);
+  if(fresh&&GH.on()) ghNote("GitHub に記録を送っています…");
   if(fresh) b.appendChild(mk("div","note"+(rec.stored?"":" warn"),rec.stored
     ?"この結果は、この端末のブラウザに受験記録として残りました。提出が必要な場合は「記録ファイルを保存」で書き出したファイルを渡してください。"
     :"この端末には記録を残せませんでした。「記録ファイルを保存」で書き出してください。"));
@@ -4681,8 +4802,18 @@ function showAdmin(){
       body.appendChild(tr); });
     tb.appendChild(body); b.appendChild(tb);
   }
+  var gn=mk("div","note"); gn.id="tx-ghnote"; gn.hidden=true; b.appendChild(gn);
   var armed=false;
-  btnrow(b,[recs.length?["成績一覧を保存（CSV）","primary",function(){ download("pmtest_成績一覧.csv",sumCsv(recs),"text/csv"); }]:null,
+  btnrow(b,[GH.on()?["GitHub から記録を読み込む","primary",function(){
+      ghNote("GitHub から読み込んでいます…");
+      GH.pull().then(function(list){ var a=loadRecs(), n=0;
+        list.forEach(function(r){ if(!r||!r.id||!r.questions) return; var hit=false;
+          for(var i=0;i<a.length;i++) if(a[i].id===r.id){ hit=true; if((r.updatedAt||0)>=(a[i].updatedAt||0)) a[i]=r; }
+          if(!hit){ a.push(r); n++; } });
+        a.sort(function(x,y){ return x.startedAt-y.startedAt; }); saveRecs(a); showAdmin();
+        ghNote("GitHub の記録 "+list.length+" 件を確認しました（新しく取り込んだもの "+n+" 件）。","ok");
+      },function(e){ ghNote("読み込めませんでした（"+e.message+"）。","warn"); }); }]:null,
+    recs.length?["成績一覧を保存（CSV）","primary",function(){ download("pmtest_成績一覧.csv",sumCsv(recs),"text/csv"); }]:null,
     recs.length?["全員の操作ログを保存（CSV）","",function(){ download("pmtest_操作ログ.csv",logCsv(recs),"text/csv"); }]:null,
     recs.length?["全記録を保存（JSON）","",function(){ download("pmtest_全記録.json",JSON.stringify(recs,null,1),"application/json"); }]:null,
     recs.length?["この端末の記録を消去","",function(e){ var bt=e.target;
@@ -4690,7 +4821,194 @@ function showAdmin(){
       saveRecs([]); showAdmin(); }]:null,
     ["閉じる","",closeSheet]]);
   b.appendChild(mk("div","")).id="tx-copybox";
+  ghSettings(b);
 }
+/* GitHub の送信先設定（この端末のブラウザにだけ保存） */
+function ghSettings(b){
+  var c=GH.cfg()||{}, d=mk("details","tx-q"), sm=mk("summary","", "GitHub に記録を残す設定"+(GH.on()?"（設定済み："+c.repo+"）":"（未設定）"));
+  d.appendChild(sm); var inn=mk("div","in");
+  inn.appendChild(mk("div","note","設定した端末では、テストが終わるたびに記録が GitHub の非公開リポジトリへ送られ、コメントも同じ場所に保存されます。鍵（アクセストークン）はこの端末のブラウザにだけ保存され、ページや記録には含まれません。"));
+  var f1=mk("div","tx-f"); f1.appendChild(mk("label","","リポジトリ（所有者/名前）")); var i1=mk("input"); i1.type="text"; i1.value=c.repo||"momentonspiral-ai/simulator-records"; i1.autocomplete="off"; f1.appendChild(i1); inn.appendChild(f1);
+  var f2=mk("div","tx-f"); f2.appendChild(mk("label","","鍵（fine-grained アクセストークン。Contents の読み書きだけを許可したもの）")); var i2=mk("input"); i2.type="password"; i2.value=c.token||""; i2.autocomplete="off"; f2.appendChild(i2); inn.appendChild(f2);
+  var st=mk("div","note"); st.hidden=true; inn.appendChild(st);
+  function say(t,cls){ st.hidden=false; st.className="note "+(cls||""); st.textContent=t; }
+  btnrow(inn,[["保存して接続を確認","primary",function(){
+      var nc={repo:i1.value.trim().replace(/^https:\/\/github\.com\//,"").replace(/\/+$/,""),token:i2.value.trim()};
+      if(!/^[\w.-]+\/[\w.-]+$/.test(nc.repo)||!nc.token){ say("リポジトリは「所有者/名前」の形で、鍵と一緒に入れてください。","warn"); return; }
+      say("確認しています…");
+      GH.check(nc).then(function(r){
+        if(!r.private){ say("このリポジトリは公開です。受験者の氏名や操作ログが誰でも読めてしまうため、設定しませんでした。非公開のリポジトリを指定してください。","warn"); return; }
+        if(r.permissions&&r.permissions.push===false){ say("この鍵には書き込みの権限がありません。","warn"); return; }
+        if(!GH.set(nc)){ say("この端末には設定を保存できませんでした。","warn"); return; }
+        sm.textContent="GitHub に記録を残す設定（設定済み："+nc.repo+"）";
+        say("接続できました。非公開リポジトリ "+nc.repo+" に記録を残します。","ok");
+      },function(e){ say("接続できませんでした（"+e.message+"）。","warn"); }); }],
+    GH.on()?["この端末の設定を解除","",function(){ GH.set(null); showAdmin(); }]:null]);
+  d.appendChild(inn); b.appendChild(d);
+}
+
+/* ===================== プレイバック =====================
+   操作ログを時刻どおりに画面へやり直す。波形はその場で計算し直すので、拍の並びは受験時と完全には一致しない。
+   再生中は画面の操作を止め、下のバーだけを受け付ける。コメントは記録に保存され、次の再生から吹き出しで出る。 */
+var PANES=["pane-rate","pane-av","pane-ref","pane-out","pane-sens","pane-alg","m-thr","m-amp","m-imp"];
+var PB={rec:null,q:null,opts:null,clock:0,idx:0,playing:false,speed:1,raf:0,last:0,debt:0,anchor:"scope",simPausedByMe:false,done:false,bubs:[]};
+function simRunning(){ return el("btn-run").textContent==="一時停止"; }
+function fire(e,type){ e.dispatchEvent(new Event(type,{bubbles:true})); }
+function openPaneOf(node){
+  var pane=node.closest?node.closest(".body"):null; if(!pane||!pane.id) return;
+  var i=PANES.indexOf(pane.id); if(i>=0&&pane.hidden) el("ptabs").children[i].click();
+}
+function flash(node,quiet){
+  if(!node) return; var box=node.closest(".ctl")||node.closest(".check")||node.closest(".trow")||node;
+  PB.anchor=node.id||PB.anchor;
+  if(quiet) return;
+  box.classList.remove("tx-flash"); void box.offsetWidth; box.classList.add("tx-flash");
+  setTimeout(function(){ box.classList.remove("tx-flash"); },1500);
+  if(box.scrollIntoView) box.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function setCtl(id,v,type){ var e=el(id); if(!e) return null; e.value=String(v); fire(e,type||"change"); return e; }
+function setParam(k,v,quiet){
+  var e=el(k); if(!e) return;
+  openPaneOf(e);
+  if(e.type==="checkbox"){ if(e.checked!==!!v) e.click(); }
+  else if(e.__s){ var i=e.__s.indexOf(v); if(i<0) i=0; e.value=i; e.__u(); }
+  else if(e.__u){ e.value=v; e.__u(); }
+  else { e.value=String(v); fire(e,"change"); }
+  flash(e,quiet);
+}
+/* 記録された1操作を画面でやり直す。quiet＝頭出し用（テストなど時間のかかる操作は結果だけ反映する） */
+function applyAct(x,quiet){
+  var a=x.a; if(!a) return;
+  if(a.t==="p") setParam(a.k,a.v,quiet);
+  else if(a.t==="r"){ var id=a.k==="pwA"?"rw-aThr":a.k==="pwV"?"rw-vThr":"r-"+a.k, e=el(id); if(e){ e.value=a.v; flash(e,quiet); } }
+  else if(a.t==="tab"){ var tb=el("ptabs").children[a.i]; if(tb){ tb.click(); if(!quiet) PB.anchor="ptabs"; } }
+  else if(a.t==="ask"){ el("btn-ask").click(); flash(el("btn-ask"),quiet); }
+  else if(a.t==="thrRec"){ if(!el("tThrMemo").hidden){ el("tThrVal").value=a.v; el("tThrRec").click(); } }
+  else if(a.t==="thrCancel"){ el("tThrMemo").hidden=true; }
+  else if(quiet) return;
+  else if(a.t==="thr"){
+    el("ptabs").children[6].click();
+    setCtl("tThrCh",a.ch); setCtl("tThrMode",a.mode); setCtl("tThrRate",a.rate,"input"); setCtl("tThrAv",a.av,"input");
+    setCtl("tThrOut",a.out,"input"); setCtl("tThrPw",a.pw); setCtl("tThrN",a.n);
+    var h=el("tThrHold"); h.setPointerCapture=function(){};
+    h.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true})); delete h.setPointerCapture; flash(h);
+  }
+  else if(a.t==="thrEnd"){ el("tThrHold").dispatchEvent(new PointerEvent("pointerup",{bubbles:true,cancelable:true})); }
+  else if(a.t==="amp"){ el("ptabs").children[7].click(); setCtl("tAmpCh",a.ch); setCtl("tAmpMode",a.mode); setCtl("tAmpRate",a.rate,"input"); el("tAmpGo").click(); flash(el("tAmpGo")); }
+  else if(a.t==="ampStop"){ el("tAmpStop").click(); }
+  else if(a.t==="z"){ el("ptabs").children[8].click(); var zb=el(a.ch==="A"?"z-a":"z-v"); zb.click(); el(a.ch==="A"?"r-zA":"r-zV").value=a.v; flash(zb); }
+  else if(a.t==="run"){ if(simRunning()!==a.on) el("btn-run").click(); }
+  else if(a.t==="zoom"){ el("btn-zoom").click(); }
+  else if(a.t==="band"){ el("btn-band").click(); }
+}
+function caseIdx(title){ for(var i=0;i<S.cases.length;i++) if(S.cases[i].title===title) return i; return -1; }
+function pbCap(x){ var c=el("tx-cap"); c.innerHTML=""; if(!x){ c.textContent="—"; return; }
+  c.appendChild(mk("b","",mmss(x.t))); c.appendChild(document.createTextNode(x.k+"　"+x.m)); c.title=x.m; }
+function pbTime(){ el("tx-ptime").textContent=mmss(PB.clock)+" / "+mmss(PB.dur);
+  if(document.activeElement!==el("tx-seek")) el("tx-seek").value=PB.dur?PB.clock/PB.dur*100:0; }
+function pbMarks(){
+  var m=el("tx-marks"); m.innerHTML="";
+  PB.q.log.forEach(function(x){ if(!x.a||x.a.t==="tab") return; var i=mk("i","op"); i.style.left=(PB.dur?x.t/PB.dur*100:0)+"%"; m.appendChild(i); });
+  PB.cms().forEach(function(c){ var i=mk("i"); i.style.left=(PB.dur?Math.min(c.t,PB.dur)/PB.dur*100:0)+"%"; i.title=c.text; m.appendChild(i); });
+}
+PB.cms=function(){ return (PB.rec.comments||[]).filter(function(c){ return c.q===PB.q.no; }).sort(function(a,b){ return a.t-b.t; }); };
+function clearBubs(){ PB.bubs.forEach(function(b){ b.remove(); }); PB.bubs=[]; }
+/* 吹き出し：その場面で触っていた部品のそばに出す */
+function bubble(c){
+  var a=el(c.anchor)||el("scope"), box=a.closest(".ctl")||a.closest(".check")||a;
+  if(box.offsetParent===null) box=el("scope");
+  var b=mk("div","tx-bub"); b.appendChild(mk("small","",mmss(c.t)+"　コメント")); b.appendChild(document.createTextNode(c.text));
+  document.body.appendChild(b);
+  var r=box.getBoundingClientRect(), bw=b.offsetWidth, bh=b.offsetHeight, vw=document.documentElement.clientWidth;
+  var cx=r.left+Math.min(r.width/2,160), left=Math.max(8,Math.min(vw-bw-8,cx-bw/2));
+  var up=r.top-bh-12>=4, top=up?r.top-bh-12:r.bottom+12;
+  top+=PB.bubs.length%3*14;
+  b.style.left=(left+window.scrollX)+"px"; b.style.top=(top+window.scrollY)+"px";
+  b.style.setProperty("--ox",Math.max(14,Math.min(bw-14,cx-left))+"px");
+  if(!up) b.classList.add("dn");
+  var vh=window.innerHeight-130;
+  if(top<0||top+bh>vh) window.scrollTo({top:Math.max(0,top+window.scrollY-Math.max(20,(vh-bh)/2)),behavior:"smooth"});
+  PB.bubs.push(b);
+  setTimeout(function(){ b.classList.add("out"); setTimeout(function(){ b.remove(); var i=PB.bubs.indexOf(b); if(i>=0) PB.bubs.splice(i,1); },600); },6000);
+}
+function pbSetPlaying(on){
+  PB.playing=on; el("tx-pplay").textContent=on?"一時停止":(PB.done?"最初から":"再生");
+  if(!on){ if(simRunning()){ el("btn-run").click(); PB.simPausedByMe=true; } }
+  else if(PB.simPausedByMe){ if(!simRunning()) el("btn-run").click(); PB.simPausedByMe=false; }
+  PB.last=0;
+}
+/* その問題を最初から組み直し、target 秒までの操作を一気に反映する */
+PB.load=function(no,target){
+  var q=null; PB.rec.questions.forEach(function(x){ if(x.no===no) q=x; }); if(!q) return;
+  var ci=caseIdx(q.title); if(ci<0){ pbCap({t:0,k:"再生",m:"この問題の症例が見つかりません"}); return; }
+  clearBubs(); PB.q=q; PB.dur=Math.max(q.sec||0,q.log.length?q.log[q.log.length-1].t:0,1);
+  PB.clock=0; PB.idx=0; PB.debt=0; PB.done=false; PB.anchor="scope"; PB.simPausedByMe=false;
+  S.load(ci);
+  el("pill-case").textContent="再生　問 "+q.no+" / "+PB.rec.questions.length+"　"+q.cat;
+  el("prog-note").className="note"; el("prog-note").textContent="操作の再生中です。画面は操作できません。";
+  el("ptabs").children[0].click();
+  if(!simRunning()) el("btn-run").click();
+  S.fast(SETTLE_MS);
+  el("tx-pq").value=String(no);
+  target=Math.max(0,Math.min(PB.dur,target||0));
+  var lastX=null;
+  while(PB.idx<q.log.length&&q.log[PB.idx].t<=target){ lastX=q.log[PB.idx]; if(target>0) applyAct(lastX,true); PB.idx++; }
+  if(target===0) PB.idx=0;
+  PB.clock=target; pbCap(target>0?lastX:q.log[0]); pbMarks(); pbTime(); window.scrollTo(0,0);
+};
+function pbFrame(ts){
+  PB.raf=requestAnimationFrame(pbFrame);
+  if(!PB.playing||!PB.q){ PB.last=0; return; }
+  if(!PB.last){ PB.last=ts; return; }
+  var dt=Math.min(120,ts-PB.last); PB.last=ts;
+  var prev=PB.clock; PB.clock=Math.min(PB.dur,PB.clock+dt/1000*PB.speed);
+  /* 速度を上げたぶんだけ、波形も先へ進める */
+  if(PB.speed>1&&simRunning()){ PB.debt+=dt*(PB.speed-1); var n=Math.floor(PB.debt/50); if(n>0){ S.fast(n*50); PB.debt-=n*50; } }
+  var lg=PB.q.log;
+  while(PB.idx<lg.length&&lg[PB.idx].t<=PB.clock){ var x=lg[PB.idx++]; pbCap(x); try{ applyAct(x,false); }catch(e){} }
+  PB.cms().forEach(function(c){ var ct=Math.min(c.t,PB.dur); if(ct>prev&&ct<=PB.clock) bubble(c); });
+  pbTime();
+  if(PB.clock>=PB.dur){ PB.done=true; pbSetPlaying(false); }
+}
+PB.open=function(rec,no,opts){
+  PB.rec=rec; PB.opts=opts||{}; if(!rec.comments) rec.comments=[];
+  closeSheet(); active=false; Q=null;
+  PB.startWas=!el("tx-start").hidden; el("tx-start").hidden=true;
+  document.body.classList.add("tx-play"); el("tx-block").hidden=false; el("tx-bar").hidden=false; el("tx-cbox").hidden=true;
+  el("tx-pwho").textContent=rec.name;
+  var sel=el("tx-pq"); sel.innerHTML="";
+  rec.questions.forEach(function(q){ var o=mk("option","","問 "+q.no+"　"+q.title+"（"+q.score+" 点）"); o.value=String(q.no); sel.appendChild(o); });
+  PB.speed=parseFloat(el("tx-pspd").value)||1;
+  PB.load(no,0); pbSetPlaying(true);
+  if(!PB.raf) PB.raf=requestAnimationFrame(pbFrame);
+};
+PB.close=function(){
+  pbSetPlaying(false); cancelAnimationFrame(PB.raf); PB.raf=0; clearBubs();
+  if(!el("prog-test").hidden&&el("tAmpStop")) el("tAmpStop").click();
+  el("tThrHold").dispatchEvent(new PointerEvent("pointerup",{bubbles:true,cancelable:true}));
+  document.body.classList.remove("tx-play"); el("tx-block").hidden=true; el("tx-bar").hidden=true;
+  if(PB.startWas) el("tx-start").hidden=false;
+  var r=PB.rec, no=PB.q?PB.q.no:0, o=PB.opts||{}; PB.q=null;
+  showResult(r,false,o.back,no);
+};
+(function(){
+  el("tx-pplay").addEventListener("click",function(){ if(PB.done){ PB.load(PB.q.no,0); pbSetPlaying(true); } else pbSetPlaying(!PB.playing); });
+  el("tx-pspd").addEventListener("change",function(e){ PB.speed=parseFloat(e.target.value)||1; });
+  el("tx-pq").addEventListener("change",function(e){ PB.load(parseInt(e.target.value,10),0); pbSetPlaying(true); });
+  el("tx-seek").addEventListener("change",function(e){ var was=PB.playing;
+    PB.load(PB.q.no,parseFloat(e.target.value)/100*PB.dur); pbSetPlaying(was); e.target.blur(); });
+  el("tx-pclose").addEventListener("click",function(){ PB.close(); });
+  el("tx-pcm").addEventListener("click",function(){ if(!PB.q) return; pbSetPlaying(false); el("tx-cbox").hidden=false; el("tx-ctext").value=""; el("tx-ctext").focus(); });
+  el("tx-ccancel").addEventListener("click",function(){ el("tx-cbox").hidden=true; });
+  el("tx-csave").addEventListener("click",function(){
+    var txt=el("tx-ctext").value.trim(); if(!txt){ el("tx-ctext").focus(); return; }
+    var c={q:PB.q.no,t:Math.round(PB.clock*10)/10,text:txt,anchor:PB.anchor,at:Date.now()};
+    PB.rec.comments.push(c); el("tx-cbox").hidden=true;
+    updateRec(PB.rec,function(err){ if(err) pbCap({t:c.t,k:"コメント",m:err}); });
+    pbMarks(); bubble(c);
+    if(!PB.done) pbSetPlaying(true);
+  });
+})();
 
 /* ===================== 開始画面 ===================== */
 function showStart(){
@@ -4700,7 +5018,7 @@ function showStart(){
 function start(){
   var name=el("tx-name").value.trim();
   if(!name){ el("tx-err").hidden=false; el("tx-err").textContent="氏名を入れてください。"; el("tx-name").focus(); return; }
-  REC={ver:1,test:"ペースメーカ理解度テスト",name:name,affil:el("tx-affil").value.trim(),startedAt:Date.now(),
+  REC={ver:2,id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),test:"ペースメーカ理解度テスト",comments:[],name:name,affil:el("tx-affil").value.trim(),startedAt:Date.now(),
        ua:navigator.userAgent,questions:[]};
   el("srmode").value="2";
   el("tx-start").hidden=true;
@@ -4726,7 +5044,7 @@ function start(){
   window.addEventListener("afterprint",function(){ document.body.classList.remove("tx-print"); });
 })();
 
-window.PMTEST={ rec:function(){ return REC; }, q:function(){ return Q; }, records:loadRecs, set:QS };
+window.PMTEST={ rec:function(){ return REC; }, q:function(){ return Q; }, records:loadRecs, set:QS, pb:PB, gh:GH };
 })();
 </script>
 
