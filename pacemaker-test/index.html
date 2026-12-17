@@ -4441,8 +4441,10 @@ function updateShared(rec,done){
       if(!cur||!cur.content) return;
       var full; try{ full=JSON.parse(unb64(cur.content)); }catch(e){ return; }
       full.comments=rec.comments; full.updatedAt=now;
+      if(rec.rescoredAt){ full.questions=rec.questions; full.score=rec.score; full.rescoredAt=rec.rescoredAt; }
       return GH.api(path,{method:"PUT",body:{message:"受験記録 "+rec.id+" を更新",content:b64(JSON.stringify(full,null,1)),sha:cur.sha}}).then(function(){
-        var a=loadRecs(), hit=false; a.forEach(function(x){ if(x.id===rec.id){ x.comments=rec.comments.slice(); x.updatedAt=now; x.syncedAt=now; hit=true; } });
+        var a=loadRecs(), hit=false; a.forEach(function(x){ if(x.id===rec.id){ x.comments=rec.comments.slice(); x.updatedAt=now; x.syncedAt=now; hit=true;
+          if(rec.rescoredAt){ x.questions=rec.questions; x.score=rec.score; x.rescoredAt=rec.rescoredAt; } } });
         if(hit) saveRecs(a); });
     });
   }).then(function(){ if(done) done(""); },function(e){ if(done) done(pubErr(e)); });
@@ -4763,6 +4765,36 @@ function evaluate(){
   return {checks:checks,pass:pass,total:total,broke:broke,score:score,mark:mark,danger:dg};
 }
 
+/* 保存済みの記録を、いまの採点基準で採点し直す。症例を開き直し、操作ログを順にたどったうえで、
+   記録に残っている最終設定と手帳の値を当てて evaluate() をかける。操作ログや所要時間は変えない。
+   戻り値は点が変わった問題の一覧 [{no,from,to}] */
+function rescoreRec(rec){
+  if(REC) return null;
+  var keepQ=Q, keepA=active, changed=[];
+  active=false;
+  rec.questions.forEach(function(q){
+    var idx=caseIdx(q.title); if(idx<0) return;
+    S.load(idx); S.fast(SETTLE_MS);
+    var c=S.cur();
+    Q={asked:q.asked||0,base:(c.goals||[]).map(function(g){ var ok=!!g.t(); return {ok:ok,msg:ok?"":g.m()}; })};
+    (q.log||[]).forEach(function(x){ try{ applyAct(x,true); }catch(e){} });
+    var k; for(k in q.final||{}){ if(PN[k]) try{ setParam(k,q.final[k],true); }catch(e){} }
+    var M=q.measured||{};
+    for(k in RN){ var f=el("r-"+k); if(f) f.value=M[k]==null?"":M[k]; }
+    if(M.pwA!=null&&M.pwA!=="") el("rw-aThr").value=M.pwA;
+    if(M.pwV!=null&&M.pwV!=="") el("rw-vThr").value=M.pwV;
+    S.fast(SETTLE_MS);
+    var r=evaluate();
+    if(r.score!==q.score||r.mark!==q.mark) changed.push({no:q.no,from:q.score,to:r.score});
+    q.checks=r.checks; q.pass=r.pass; q.total=r.total; q.broke=r.broke; q.score=r.score; q.mark=r.mark; q.danger=r.danger;
+  });
+  Q=keepQ; active=keepA;
+  var sum=0; rec.questions.forEach(function(q){ sum+=q.score; });
+  rec.score=rec.questions.length?Math.round(sum/rec.questions.length):0;
+  rec.rescoredAt=Date.now();
+  return changed;
+}
+
 function submit(){
   if(testing()){ var st=el("tAmpStop"); if(st) st.click(); }
   poll(true);
@@ -4895,6 +4927,17 @@ function showResult(rec,fresh,back,openQ){
     ["印刷","",function(){ var ds=el("tx-body").querySelectorAll("details"); for(var i=0;i<ds.length;i++) ds[i].open=true;
        document.body.classList.add("tx-print"); window.print(); }],
     back==="shared"?["みんなの回答に戻る","",showShared]:back?["一覧に戻る","",showAdmin]:["終了","",function(){ closeSheet(); showStart(); }]]);
+  if(!fresh&&(back===true||(back==="shared"&&GH.on()))){
+    var rs=mk("div","mb tx-noprint"); rs.id="tx-rescore"; rs.appendChild(mk("b","","採点のやり直し"));
+    rs.appendChild(document.createTextNode("採点基準を変えたあとは、記録に残っている最終設定と測定値から、いまの基準で採点し直せます。操作ログとコメントは変わりません。"+
+      (rec.rescoredAt?"（前回の採点し直し："+stamp(rec.rescoredAt)+"）":"")));
+    var rn=mk("div","note"); rn.hidden=true; rn.style.marginTop="6px";
+    var rr=btnrow(rs,[["いまの基準で採点し直す","primary",function(){
+      var before=rec.score, ch=rescoreRec(rec); if(!ch) return;
+      var txt=ch.length?("総合 "+before+" 点 → "+rec.score+" 点。"+ch.map(function(x){ return "問"+x.no+"："+x.from+"→"+x.to; }).join("、")):"点数は変わりませんでした。";
+      updateRec(rec,function(err){ showResult(rec,false,back);
+        var n2=el("tx-rescore").querySelector(".note"); n2.hidden=false; n2.className="note "+(err?"warn":"ok"); n2.textContent="採点し直しました。"+txt+(err?"　ただし保存に失敗しました（"+err+"）":GH.on()?"　GitHub にも保存しました。":""); });
+    }]]); rr.style.marginTop="6px"; rs.appendChild(rn); b.appendChild(rs); }
   if((back===true||fresh)&&GH.on()) pubBox(b,rec,fresh);
   b.appendChild(mk("div","tx-noprint")).id="tx-copybox";
 }
