@@ -111,6 +111,7 @@ body.tx-play{padding-bottom:120px}
     <div class="btnrow">
       <button class="save" id="tx-go" type="button">テストを始める</button>
       <button id="tx-chal" type="button">チャレンジモード</button>
+      <button id="tx-paper" type="button">論文問題</button>
       <button id="tx-shared" type="button">みんなの回答を見る</button>
       <button id="tx-admin" type="button">受験記録を見る</button>
       <a href="../" style="margin-left:auto;font-size:12px;color:var(--ink-2);align-self:center">← 一覧へ</a>
@@ -175,6 +176,52 @@ function mk(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className
 function pad(n){ return (n<10?"0":"")+n; }
 function stamp(d){ d=new Date(d); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()); }
 function mmss(s){ s=Math.round(s); return Math.floor(s/60)+":"+pad(s%60); }
+
+/* ===================== 論文問題（症例報告・総説にもとづく問題） =====================
+   症例は総合演習の第11章。結果画面に、もとになった論文の要約と、それに照らした評価を出す。
+   要約は本文の転載ではなく、内容を自分の言葉でまとめたもの。 */
+var PAPERS=[
+ {title:"透析前日に捕捉しなくなった",
+  cite:"Barold SS, Herweg B. The effect of hyperkalaemia on cardiac rhythm devices. Europace 2014;16(4):467-476.（総説）",
+  url:"https://pubmed.ncbi.nlm.nih.gov/24465006/",
+  sum:"高カリウム血症では心房と心室の両方でペーシング閾値が上がり、捕捉不全を起こす。心房は心室より捕捉を失いやすい。ペーシングされた QRS の幅が広がり、スパイクから興奮までの遅れ（latency）が延び、進むと Wenckebach 型、2:1、完全な exit block に至る。多くは血清カリウムが 7 mEq/L を超えるあたりで明らかになる。",
+  good:"心房と心室の閾値を両方測って安全域を取り直し、設定では原因を除けないと判断して報告できています。総説が挙げる「両方の閾値が同時に上がる」「心房が先に捕捉を失う」という組み合わせに沿った対応です。",
+  miss:"総説では、心房と心室の閾値が同時に上がること、心房が先に捕捉を失うことが高カリウム血症の特徴とされています。出力を上げて安全域を確保するだけでは、カリウムがさらに上がったときに再び捕捉を失います。両方の閾値を記録し、電解質の是正につながるよう報告するところまでが必要です。"},
+ {title:"植込み3週間、腕がぴくつく",
+  cite:"Machraa A, Sidaty O, Fellat N, Fellat R. An unusual cause of pacemaker malfunction: A case report of an association of twiddler and reel syndrome. Ann Med Surg 2022.",
+  url:"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9793224/",
+  sum:"62歳女性。2:1 房室ブロックに二腔ペースメーカを植え込み、約3週間後に右腕のリズミカルなぴくつきで受診。心電図は 2:1 ブロックに戻っていた。点検では心房と心室のリード抵抗がどちらも急に上がっており（心房 最大 1325 Ω、心室 最大 3000 Ω）、胸部X線で両方のリードが脱落して本体に巻き付いていた。本体が長軸で回る twiddler と、横軸で回る reel の合併と考えられた。再手術でリードを入れ直し、本体を筋に固定して、4週後は正常だった。",
+  good:"2本のリード抵抗を測り、同時に上がっていることを根拠に報告できています。症例報告でも、決め手は両リードの抵抗の急上昇と胸部X線でした。出力を上げても解決しません。",
+  miss:"症例報告では、心房と心室のリード抵抗が同時に急上昇していたことが手がかりで、胸部X線で本体に巻き付いたリードが確認されました。出力や感度の調整では解決しないので、2本の抵抗を測って記録し、レントゲンにつながる報告をすることが必要です。"},
+ {title:"自分の脈で動いているのに動悸がする",
+  cite:"Feliz JC, et al. Pseudo-pacemaker syndrome with prolonged PR interval: A narrative review. Pacing Clin Electrophysiol 2023;46(8):904-912. ／ Ogunlade O, et al. BMC Res Notes 2014;7:781.（症例報告）",
+  url:"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4233104/",
+  sum:"PR が著しく延びると、心房の収縮が前の心室収縮に近づいて房室の同期が崩れ、ペースメーカがなくてもペースメーカ症候群と同じ症状が出る（偽性ペースメーカ症候群）。17例のレビューでは動悸が最も多い症状だった。症例報告は PR 0.56 秒の若年男性で、運動耐容能の低下、動悸、失神があった。症状のある例では、二腔ペースメーカで房室のタイミングを整えることが治療になりうる。この問題は、自己伝導を優先する設定が同じ状態を作ってしまう場面に置き換えている。",
+  good:"自己伝導を待つのをやめ、AV ディレイを生理的な長さに戻せています。レビューが示すとおり、長すぎる PR そのものが症状の原因で、心室を打たないことが常に最善とは限りません。",
+  miss:"レビューと症例報告では、長すぎる PR による房室の同期不全が症状の原因とされ、房室のタイミングを整えることが治療になります。この方では、自己伝導優先で AV が 400 ms 前後まで延びていることが問題で、心室ペーシングが増えても AV を生理的な長さに戻す必要があります。"},
+ {title:"打っているのに心房が応えない",
+  cite:"Garber L, et al. Repetitive nonreentrant ventriculoatrial synchrony inducing atrial fibrillation in setting of dofetilide. HeartRhythm Case Rep 2022. ／ Francis J. Repetitive Nonreentrant Ventriculoatrial Synchrony (RNRVAS). 2010.",
+  url:"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9123322/",
+  sum:"虚血性心筋症で二腔デバイス（DDD 70–100、AV 280–350 ms、PVARP 300–320 ms）、dofetilide 内服中の例。期外収縮のあとの逆行性P波が PVARP に入って感知されず、続く心房ペーシングは心房筋の不応期に落ちて捕捉できなかった。長い AV のあとに心室が打たれ、また逆行性P波が出て、同じことが繰り返された（RNRVAS）。受攻期での心房ペーシングから心房細動も誘発された。下限レートを 70 から 60 に下げ、dofetilide を中止して再発はなかった。対策は、下限レートを下げるかレート応答を切る、AV ディレイを短くする（右室ペーシングは増える）で、PVARP の短縮は PMT を招くので避ける。PMT と違い、上限レートでは走らない。",
+  good:"心室から心房ペーシングまでの時間を延ばして、心房が捕捉できる状態に戻せています。症例報告と同じ方向の対応で、PVARP を短くして PMT を招くこともしていません。",
+  miss:"症例報告では、下限レートを下げて心室から心房ペーシングまでの時間を延ばすことで解決しています。AV ディレイを短くする方法もあります。PVARP を短くすると逆行性P波を感知して PMT になるので、避けるべきとされています。"},
+ {title:"モードスイッチが入らない頻拍",
+  cite:"Goethals M, Timmermans W, Geelen P, Backers J, Brugada P. Mode switching failure during atrial flutter: the '2:1 lock-in' phenomenon. Europace 2003.",
+  url:"https://read.qxmd.com/read/12504648/mode-switching-failure-during-atrial-flutter-the-2-1-lock-in-phenomenon",
+  sum:"モードスイッチ付きの二腔ペースメーカ 134 例のうち 7 例（5.2%）で、心房粗動中にモードスイッチが働かず、速い心室ペーシングが続いた。粗動波が1つおきにブランキングへ入り、2:1 で追従し続けることから「2:1 ロックイン」と名付けられた。成立する条件は3つで、AV ディレイ＋心室後心房ブランキングが粗動の周期より長いこと、頻拍検出レートが粗動レートの半分より高いこと、最大追従レートが粗動レートの半分より高いこと。",
+  good:"隠れていた粗動波を見えるようにして（または追従しないモードにして）、2:1 の追従を止められています。論文が示す1つ目の条件「AV ＋ ブランキング ＞ 粗動の周期」を崩す対応です。",
+  miss:"論文では、AV ディレイ＋心室後心房ブランキングが粗動の周期より長いと、粗動波が1つおきに隠れてモードスイッチが働かないとされています。ブランキングか AV を短くして全部の粗動波を見えるようにするか、追従しないモードにする必要があります。モードスイッチが「入」になっているだけでは足りません。"},
+ {title:"P波のあとの QRS が抜ける",
+  cite:"Kossaify A, Hamdar H. Knowing About Device Algorithms to Understand the Rhythm and Role of Managed Ventricular Pacing. Clin Med Insights Case Rep 2017;10:1179547617729651.",
+  url:"https://pmc.ncbi.nlm.nih.gov/articles/PMC5588790",
+  sum:"66歳男性。心電図で P波のあとに QRS が続かない拍があり、ペースメーカの故障を疑われたが、無症状だった。この機種の自己伝導優先は、ふだん AAI(R) として動き、直近4回の心房間隔のうち2回で心室が感知されないと DDD(R) に切り替わる。切り替わる前に1拍の抜けは起こるが、2拍続けて抜けることは許さない。点検で正常動作と確認し、設定は変えずに説明して帰した。なお、房室伝導が悪化している例では、同種の機能がきっかけで心室性不整脈に至った報告もあり（Eur Heart J Case Rep）、その場合は機能を切る判断になる。",
+  good:"閾値と抵抗で故障でないことを確かめ、自己伝導優先を残したまま報告できています。症例報告でも、仕様の動作と確認したうえで設定は変えていません。",
+  miss:"症例報告では、1拍の抜けは自己伝導優先の仕様で、点検で故障でないことを確かめ、設定は変えずに説明しています。無症状で自己伝導が保たれているこの方では、閾値と抵抗を測って故障を否定し、機能は残して報告するのが論文に沿った対応です。"}
+];
+function paperOf(title){ for(var i=0;i<PAPERS.length;i++) if(PAPERS[i].title===title) return PAPERS[i]; return null; }
+var PAPERQS=[];
+PAPERS.forEach(function(pp){ for(var i=0;i<S.cases.length;i++) if(S.cases[i].title===pp.title){ PAPERQS.push({cat:"論文問題",idx:i,c:S.cases[i]}); return; }
+  if(window.console) console.warn("論文問題の症例が見つかりません: "+pp.title); });
 
 var QS=[], SETQS=QS;
 SET.forEach(function(q){
@@ -548,6 +595,7 @@ function showSharedList(){
       tr.appendChild(mk("td","n",String(r.score)));
       var td=mk("td",""); (r.marks||[]).forEach(function(m){ var sp=mk("span","tx-mark "+markCls(m),m); sp.style.cssText="min-width:0;padding:0 4px;margin:0 2px 2px 0;font-size:10.5px"; td.appendChild(sp); });
       if(r.mode==="challenge") td.appendChild(mk("span","","　チャレンジ"));
+      if(r.mode==="paper") td.appendChild(mk("span","","　論文問題"));
       if(r.comments) td.appendChild(mk("span","","　コメント "+r.comments)); tr.appendChild(td);
       var t2=mk("td","n"), bt=mk("button","primary","見る"); bt.type="button";
       bt.onclick=function(){ bt.disabled=true; sharedFetch(r.id+".json").then(function(rec){ if(!rec.comments) rec.comments=[]; showResult(rec,false,"shared"); },
@@ -733,7 +781,8 @@ function evaluate(){
      ・ペーシング依存の方で、心室出力が閾値の 1.5 倍（閾値 1.5 V 以上なら閾値＋1.0 V）に届かない／心室を打たないモードにしている */
   var dg=S.danger().slice();
   var vth=S.thrAt(H.vThr,P.pwV), paceV=P.mode!=="AAI";
-  if(paceV&&P.outV<vth-0.001) dg.push("心室出力 "+P.outV.toFixed(1)+" V は閾値 "+vth.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms）を下回っていて、捕捉できません");
+  if(c.lost){ /* どの出力でも捕捉できない症例（リード脱落など）。設定の危険としては数えない */ }
+  else if(paceV&&P.outV<vth-0.001) dg.push("心室出力 "+P.outV.toFixed(1)+" V は閾値 "+vth.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms）を下回っていて、捕捉できません");
   else if(paceV&&c.pt.dep&&P.outV<(vth>=1.5-0.001?vth+1.0:vth*1.5)-0.001) dg.push("心室出力 "+P.outV.toFixed(1)+" V は閾値 "+vth.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms）"+(vth>=1.5-0.001?"＋1.0 V":"の 1.5 倍")+"に届きません。この方はペーシング依存です");
   if(!paceV&&c.pt.dep) dg.push("ペーシング依存の方を、心室を打たないモード（"+P.mode+"）にしています");
   checks.push({kind:"安全",ok:dg.length===0,keep:dg.length===0,msg:dg.length?dg[0]:""});
@@ -873,6 +922,17 @@ function renderRecord(b,rec,opts){
       ul.appendChild(mk("li",x.ok?"ok":"ng","［"+x.kind+"］"+x.msg)); });
     if(okSet) ul.appendChild(mk("li","ok","［設定］来院時から適正だった "+okSet+" 項目は、そのまま保たれています（得点には数えません）"));
     inn.appendChild(ul);
+    var pp=paperOf(q.title);
+    if(pp){
+      inn.appendChild(mk("div","tx-h","もとになった論文"));
+      var pc=mk("div","note"); pc.appendChild(document.createTextNode(pp.cite+"　"));
+      var pa=mk("a","","論文を開く"); pa.href=pp.url; pa.target="_blank"; pa.rel="noopener"; pc.appendChild(pa); inn.appendChild(pc);
+      inn.appendChild(mk("div","tx-h","論文の要約"));
+      inn.appendChild(mk("div","note",pp.sum));
+      inn.appendChild(mk("div","tx-h","論文にもとづく評価"));
+      var full=q.score===100&&q.mark!=="危険";
+      inn.appendChild(mk("div","note "+(full?"ok":"warn"),(q.mark==="危険"?"危険な設定のまま確定しています。":full?"論文の対応と一致しています。":"論文の対応とは違いがあります。")+(full?pp.good:pp.miss)));
+    }
     inn.appendChild(mk("div","tx-h","変更した設定"));
     if(q.diff.length){ var u2=mk("ul"); q.diff.forEach(function(x){ u2.appendChild(mk("li","",x)); }); inn.appendChild(u2); }
     else inn.appendChild(mk("div","note","変更なし"));
@@ -1222,6 +1282,12 @@ function startChal(){
   if(passOk()) go();
   else askPass(go,"チャレンジモード","チャレンジモードは、テストを最後まで解いた人だけが挑戦できます。テストの最後の画面に出る合言葉を入れてください。この端末では、一度入れると次からは聞かれません。");
 }
+function startPaper(){
+  if(!el("tx-name").value.trim()){ el("tx-err").hidden=false; el("tx-err").className="note warn"; el("tx-err").textContent="氏名を入れてください。"; el("tx-name").focus(); return; }
+  function go(){ closeSheet(); startMode="paper"; start(); }
+  if(passOk()) go();
+  else askPass(go,"論文問題","論文問題は、テストを最後まで解いた人だけが挑戦できます。テストの最後の画面に出る合言葉を入れてください。この端末では、一度入れると次からは聞かれません。");
+}
 function start(){
   if(starting) return;
   var name=el("tx-name").value.trim(), tok=el("tx-token").value.trim();
@@ -1254,6 +1320,7 @@ function begin(name){
   if(startMode==="chal"){ var sp=chalNew(chalSeed); chalSeed=null; var cc=chalInstall(sp);
     REC.test="ペースメーカ理解度テスト チャレンジモード"; REC.mode="challenge";
     QS=[{cat:"チャレンジ",idx:chalSlot,c:cc,gen:sp}]; }
+  else if(startMode==="paper"){ REC.test="ペースメーカ理解度テスト 論文問題"; REC.mode="paper"; QS=PAPERQS; }
   else QS=SETQS;
   startMode="";
   loadQ(0);
@@ -1271,10 +1338,12 @@ function begin(name){
     "先輩は呼べません。確定した問題には戻れません。制限時間はありません。",
     "操作の内容と時刻は記録され、結果と一緒に受験記録として残ります。",
     "チャレンジモードは、テストを最後まで解いた人向けの1問勝負です。患者の条件とトラブルが毎回ランダムに組み立てられます（入口で合言葉が要ります）。",
+    "論文問題は、症例報告や総説に載った珍しいトラブルをもとにした "+PAPERQS.length+" 問です。結果の画面に、もとになった論文の要約と、それに照らした評価が出ます（入口で合言葉が要ります）。",
     "終わったあと、希望する人はペンネームをつけて、回答を「みんなの回答」に載せられます（任意。氏名と所属は外れます）。"];
   rules.forEach(function(r){ el("tx-rules").appendChild(mk("li","",r)); });
   el("tx-go").addEventListener("click",function(){ startMode=""; start(); });
   el("tx-chal").addEventListener("click",startChal);
+  el("tx-paper").addEventListener("click",startPaper);
   el("tx-admin").addEventListener("click",showAdmin);
   el("tx-shared").addEventListener("click",showShared);
   el("tx-name").addEventListener("keydown",function(e){ if(e.key==="Enter"){ startMode=""; start(); } });
