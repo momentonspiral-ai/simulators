@@ -537,7 +537,12 @@ var SENS_V=[0.5,1.0,1.5,2.0,2.5,3.0,4.0,5.0,6.0];
 var ARP=150, VSP_AV=110, A_REF=200, V_REF=260, AVN_SHADOW=400, PW0=0.4;
 
 /* ===================== 症例 ===================== */
-function C(o){ return o; }
+/* 測れない値は必要な測定から外す：自己の QRS が出ない方（完全房室ブロックで補充調律なし）の R波高値、
+   細動中の心房閾値。症例の書き方に関係なく、ここで一律に落とす。 */
+function C(o){
+  if(o.need&&o.hid){ var h=o.hid, noR=h.block!=="none"&&!(h.esc>0);
+    o.need=o.need.filter(function(k){ return !(k==="rAmp"&&noR) && !(k==="aThr"&&h.af); }); }
+  return o; }
 var CASES=[
 C({id:"C01",ch:2,title:"定期フォロー",
  pt:{name:"71歳 男性",dx:"完全房室ブロック",dep:false,act:"室内中心の生活",impl:"植込み1年2か月"},
@@ -862,7 +867,7 @@ C({ch:9,title:"設定は DDD なのに追従しない",
       outA:2.0,outV:2.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.0,vsp:true,pmt:true,ams:true,ivcp:false,rr:false},
  hid:{sinus:84,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.4,rAmp:8.6,
       aThr:0.7,vThr:0.8,zA:525,zV:595,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0,eri:true},
- need:["vThr"],
+ need:[],
  report:true, ask:"ERI に入っていたのか。設定では戻らないね。交換の日程を急いで組むよ",
  goals:[G_outV(),G_sensV()],
  say:{ptOK:"はい、よろしくお願いします",
