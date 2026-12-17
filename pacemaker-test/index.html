@@ -4466,7 +4466,7 @@ var GH={
     var todo=loadRecs().filter(function(r){ return r.syncedAt!==r.updatedAt||!r.syncedAt; }), ok=0, ng=0, i=0;
     function next(){ if(i>=todo.length) return Promise.resolve({ok:ok,ng:ng});
       var r=todo[i++];
-      return GH.upload(r).then(function(){ ok++; if(!r.pubAt&&r.questions&&r.questions.length) return autoPublish(r).then(null,function(){}); },function(){ ng++; }).then(next); }
+      return GH.upload(r).then(function(){ ok++; },function(){ ng++; }).then(next); }
     return next();
   },
   pull:function(){
@@ -4510,7 +4510,7 @@ function unpublishRec(rec){
   }).then(function(){ return GH.api(path,{miss:true},c); }).then(function(cur){
     if(cur) return GH.api(path,{method:"DELETE",body:{message:"みんなの回答 "+rec.id+" の公開をやめる",sha:cur.sha}},c); });
 }
-/* テストが終わった記録は、氏名と所属を外して自動で「みんなの回答」に出す。表示名は記録IDから作る */
+/* みんなの回答に載せるかは本人が結果画面で選ぶ（任意）。すでに公開中の記録だけ、更新時に同じ表示名で出し直す */
 function autoLabel(rec){ return rec.pubLabel||("回答者 "+rec.id.slice(-4).toUpperCase()); }
 function autoPublish(rec){
   if(rec.pubOff) return Promise.resolve();          /* 先生が公開をやめた記録は出し直さない */
@@ -4801,9 +4801,7 @@ function finish(){
   REC.score=REC.questions.length?Math.round(sum/REC.questions.length):0;
   REC.updatedAt=Date.now();
   var all=loadRecs(); all.push(REC); REC.stored=saveRecs(all);
-  if(GH.on()){ var fin=REC; GH.upload(fin).then(function(){ ghNote("GitHub に記録を保存しました。みんなの回答に公開しています…","ok");
-      return autoPublish(fin).then(function(){ ghNote("GitHub に記録を保存し、氏名を外して「みんなの回答」に公開しました（表示名「"+fin.pubLabel+"」）。","ok"); },
-        function(e){ ghNote("GitHub に記録を保存しました。"+pubErr(e),"warn"); });
+  if(GH.on()){ var fin=REC; GH.upload(fin).then(function(){ ghNote("GitHub に記録を保存しました。","ok");
     },function(e){ ghNote("GitHub への保存に失敗しました（"+e.message+"）。この端末には残っています。","warn"); }); }
   var done=REC; REC=null; qi=-1;
   showResult(done,true);
@@ -4874,23 +4872,25 @@ function showResult(rec,fresh,back,openQ){
     ["印刷","",function(){ var ds=el("tx-body").querySelectorAll("details"); for(var i=0;i<ds.length;i++) ds[i].open=true;
        document.body.classList.add("tx-print"); window.print(); }],
     back==="shared"?["みんなの回答に戻る","",showShared]:back?["一覧に戻る","",showAdmin]:["終了","",function(){ closeSheet(); showStart(); }]]);
-  if(back===true&&GH.on()) pubBox(b,rec);
+  if((back===true||fresh)&&GH.on()) pubBox(b,rec,fresh);
   b.appendChild(mk("div","tx-noprint")).id="tx-copybox";
 }
 
 /* 受験記録の詳細に出す「みんなの回答」への公開欄（鍵のある端末だけ） */
-function pubBox(b,rec){
+function pubBox(b,rec,fresh){
   var d=mk("div","mb tx-noprint"); d.appendChild(mk("b","","みんなの回答への公開"));
-  var st=mk("div","", rec.pubAt?"公開中です（表示名「"+(rec.pubLabel||"匿名")+"」）。コメントを足したあとは、公開し直すと反映されます。":"公開していません。公開すると、氏名と所属を外した写しを誰でも再生できるようになります。テスト終了時には自動で公開されます。");
+  var st=mk("div","", rec.pubAt?"公開中です（ペンネーム「"+(rec.pubLabel||"匿名")+"」）。コメントを足したあとは、公開し直すと反映されます。":fresh?"あなたの回答を「みんなの回答」に載せますか（任意です）。載せると、氏名と所属を外した写しを、合言葉を知っている人が再生して見られます。載せない場合は、このまま何もしなくてかまいません。"
+    :"公開していません。公開すると、氏名と所属を外した写しを誰でも再生できるようになります。");
+  d.id="tx-pubbox";
   d.appendChild(st);
-  var f=mk("div","tx-f"); f.style.marginTop="6px"; f.appendChild(mk("label","","表示名（本名は入れないでください）"));
-  var inp=mk("input"); inp.type="text"; inp.maxLength=20; inp.value=rec.pubLabel||"匿名"; f.appendChild(inp); d.appendChild(f);
+  var f=mk("div","tx-f"); f.style.marginTop="6px"; f.appendChild(mk("label","","ペンネーム（本名は入れないでください）"));
+  var inp=mk("input"); inp.type="text"; inp.id="tx-pen"; inp.maxLength=20; inp.value=rec.pubLabel||""; inp.placeholder="空欄なら「匿名」"; f.appendChild(inp); d.appendChild(f);
   var note=mk("div","note"); note.hidden=true; note.style.marginTop="6px";
   function say(t,cls){ note.hidden=false; note.className="note "+(cls||""); note.textContent=t; }
-  var row=btnrow(d,[[rec.pubAt?"公開し直す":"みんなの回答に公開","primary",function(){
+  var row=btnrow(d,[[rec.pubAt?"公開し直す":fresh?"このペンネームで載せる":"みんなの回答に公開","primary",function(){
       var label=inp.value.trim()||"匿名"; say("公開しています…");
       publishRec(rec,label).then(function(){ rec.pubAt=Date.now(); rec.pubLabel=label; delete rec.pubOff; GH.upload(rec); var a=loadRecs(); a.forEach(function(x,i){ if(x.id===rec.id) a[i]=rec; }); saveRecs(a);
-        say("公開しました。みんなの回答に出るまで数分かかります。","ok"); },function(e){ say(pubErr(e),"warn"); }); }],
+        st.textContent="公開中です（ペンネーム「"+label+"」）。"; say("公開しました。みんなの回答に出るまで数分かかります。","ok"); },function(e){ say(pubErr(e),"warn"); }); }],
     rec.pubAt?["公開をやめる","",function(){ say("取り下げています…");
       unpublishRec(rec).then(function(){ delete rec.pubAt; rec.pubOff=true; updateRec(rec); say("公開をやめました。数分で一覧から消えます。","ok"); },function(e){ say(pubErr(e),"warn"); }); }]:null]);
   row.style.marginTop="6px"; d.appendChild(note); b.appendChild(d);
@@ -5205,7 +5205,7 @@ function begin(name){
     "採点するのは、測定値の記録、直すべき設定を直せたか、必要な場面で医師へ確認・報告したかです。適正だった設定を崩すと減点、心室を捕捉できない出力など、危険な設定のまま確定するとその問題は 0 点です。",
     "先輩は呼べません。確定した問題には戻れません。制限時間はありません。",
     "操作の内容と時刻は記録され、結果と一緒に受験記録として残ります。",
-    "記録は、氏名と所属を外したうえで「みんなの回答」に公開され、ほかの人が操作の再生を見られるようになります。"];
+    "終わったあと、希望する人はペンネームをつけて、回答を「みんなの回答」に載せられます（任意。氏名と所属は外れます）。"];
   rules.forEach(function(r){ el("tx-rules").appendChild(mk("li","",r)); });
   el("tx-go").addEventListener("click",start);
   el("tx-admin").addEventListener("click",showAdmin);
