@@ -4372,10 +4372,10 @@ body.tx-play{padding-bottom:120px}
   </div>
   <div class="r">
     <button type="button" class="primary" id="tx-pplay">一時停止</button>
+    <button type="button" class="tx-cm" id="tx-pcm">💬 コメントする</button>
     <select id="tx-pspd" aria-label="再生速度"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
     <span id="tx-seekbox"><input type="range" id="tx-seek" min="0" max="100" step="0.1" value="0" aria-label="再生位置"><span id="tx-marks"></span></span>
     <span class="tm" id="tx-ptime">0:00 / 0:00</span>
-    <button type="button" class="tx-cm" id="tx-pcm">コメント</button>
   </div>
   <div id="tx-cbox" hidden>
     <textarea id="tx-ctext" placeholder="この場面へのコメント（ツッコミ）" maxlength="300"></textarea>
@@ -4425,7 +4425,24 @@ function loadRecs(){ var a; try{ var s=localStorage.getItem(STORE); a=s?JSON.par
 function markSynced(rec){ var a=loadRecs(); a.forEach(function(r){ if(r.id===rec.id) r.syncedAt=r.updatedAt||1; }); rec.syncedAt=rec.updatedAt||1; saveRecs(a); }
 function saveRecs(a){ memStore=a; try{ localStorage.setItem(STORE,JSON.stringify(a)); return true; }catch(e){ return false; } }
 /* 1件を差し替えて保存する（コメントを足したときなど）。GitHub が設定されていればそちらにも送る */
+/* みんなの回答から開いた写し（氏名なし）にコメントを足したとき。写しそのものを非公開側へ送ると氏名が消えるので、
+   公開側の写しを出し直し、非公開側とこの端末の元の記録にはコメントだけを書き戻す */
+function updateShared(rec,done){
+  if(!GH.on()){ if(done) done("鍵がないので保存できません"); return; }
+  var now=Date.now(), path="contents/records/"+rec.id+".json"; rec.updatedAt=now;
+  publishRec(rec,rec.name).then(function(){
+    return GH.api(path,{miss:true}).then(function(cur){
+      if(!cur||!cur.content) return;
+      var full; try{ full=JSON.parse(unb64(cur.content)); }catch(e){ return; }
+      full.comments=rec.comments; full.updatedAt=now;
+      return GH.api(path,{method:"PUT",body:{message:"受験記録 "+rec.id+" を更新",content:b64(JSON.stringify(full,null,1)),sha:cur.sha}}).then(function(){
+        var a=loadRecs(), hit=false; a.forEach(function(x){ if(x.id===rec.id){ x.comments=rec.comments.slice(); x.updatedAt=now; x.syncedAt=now; hit=true; } });
+        if(hit) saveRecs(a); });
+    });
+  }).then(function(){ if(done) done(""); },function(e){ if(done) done(pubErr(e)); });
+}
 function updateRec(rec,done){
+  if(rec.shared){ updateShared(rec,done); return; }
   rec.updatedAt=Date.now();
   var a=loadRecs(), hit=false;
   for(var i=0;i<a.length;i++) if(a[i].id===rec.id){ a[i]=rec; hit=true; }
@@ -4844,7 +4861,7 @@ function renderRecord(b,rec,opts){
     pb.onclick=function(){ PB.open(rec,q.no,opts||{}); }; pr.appendChild(pb); inn.appendChild(pr);
     if(cms.length){ var cl=mk("ul","tx-cl"); cms.forEach(function(c){ var li=mk("li");
         li.appendChild(mk("span","t",mmss(c.t))); li.appendChild(mk("span","x",c.text));
-        var del=mk("button","tx-noprint","削除"); del.type="button"; del.hidden=(opts||{}).back==="shared";
+        var del=mk("button","tx-noprint","削除"); del.type="button"; del.hidden=(opts||{}).back==="shared"&&!GH.on();
         del.onclick=function(){ var i=rec.comments.indexOf(c); if(i>=0) rec.comments.splice(i,1); updateRec(rec); li.remove(); };
         li.appendChild(del); cl.appendChild(li); }); inn.appendChild(cl); }
     inn.appendChild(mk("div","tx-h","操作ログ"));
@@ -5118,7 +5135,7 @@ PB.open=function(rec,no,opts){
   PB.startWas=!el("tx-start").hidden; el("tx-start").hidden=true;
   document.body.classList.add("tx-play"); el("tx-block").hidden=false; el("tx-bar").hidden=false; el("tx-cbox").hidden=true;
   el("tx-pwho").textContent=rec.name;
-  el("tx-pcm").hidden=PB.opts.back==="shared";     /* 公開された回答は見るだけ */
+  el("tx-pcm").hidden=PB.opts.back==="shared"&&!GH.on();     /* 公開された回答は、鍵のない端末では見るだけ */
   var sel=el("tx-pq"); sel.innerHTML="";
   rec.questions.forEach(function(q){ var o=mk("option","","問 "+q.no+"　"+q.title+"（"+q.score+" 点）"); o.value=String(q.no); sel.appendChild(o); });
   PB.speed=parseFloat(el("tx-pspd").value)||1;
