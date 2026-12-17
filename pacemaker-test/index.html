@@ -4288,7 +4288,7 @@ window.PMSIM={ cases:CASES, cur:function(){return CASE;}, par:function(){return 
 body.tx-on #chap-box, body.tx-on #btn-sr, body.tx-on #sr-box, body.tx-on #btn-next,
 body.tx-on .tx-hide{display:none!important}
 /* 回答中は、答えの手がかりになる表示（依存の札・状態・判定欄）を隠す。再生中はすべて見せる */
-body.tx-on:not(.tx-play) #pill-dep, body.tx-on:not(.tx-play) #pill-state, body.tx-on:not(.tx-play) .badges{display:none!important}
+body.tx-on:not(.tx-play) #btn-band, body.tx-on:not(.tx-play) #pill-dep, body.tx-on:not(.tx-play) #pill-state, body.tx-on:not(.tx-play) .badges{display:none!important}
 #tx-start{position:fixed;inset:0;z-index:80;background:var(--bg);overflow-y:auto;padding:28px 16px;
   display:flex;align-items:flex-start;justify-content:center}
 #tx-start .sheet{max-width:640px}
@@ -4940,7 +4940,7 @@ window.addEventListener("pointerup",function(e){
     if(s&&s!=="—"&&s!==lastCal){ lastCal=s; log("計測","キャリパー："+s); } },60);
 });
 
-/* 不応期の網掛け：回答中は消しておく（本人がボタンで出したときだけ出す）。再生中は常に出す */
+/* 不応期の網掛け：回答中はボタンごと隠して消しておく。再生中は常に出す */
 var bandWant=false, bandBusy=false;
 function setBand(on){ var b=el("btn-band"); if((b.className==="on")!==on){ bandBusy=true; b.click(); bandBusy=false; } }
 setInterval(function(){ if(active&&Q) setBand(bandWant); },200);
