@@ -10,7 +10,7 @@ body.tx-on .tx-hide{display:none!important}
 #tx-start{position:fixed;inset:0;z-index:80;background:var(--bg);overflow-y:auto;padding:28px 16px;
   display:flex;align-items:flex-start;justify-content:center}
 #tx-start .sheet{max-width:640px}
-.tx-ov{z-index:70}
+.tx-ov{z-index:90}   /* 開始画面（80）より手前に出す */
 .tx-f{display:flex;flex-direction:column;gap:4px}
 .tx-f label{font-size:12px;color:var(--ink-2)}
 .tx-f input{font-size:15px!important;padding:8px 9px!important}
@@ -266,11 +266,18 @@ function evaluate(){
     else checks.push({kind:"設定",ok:ok,msg:ok?"解消できています（来院時の指摘："+b0.msg+"）":g.m()});
   });
   if(c.report) checks.push({kind:"報告",ok:Q.asked>0,msg:"設定で解決できない所見を医師に報告する（「医師に確認する」）"});
-  var dg=S.danger();
-  if(c.danger) checks.push({kind:"安全",ok:dg.length===0,msg:dg.length?dg[0]:"危険な設定のまま保存しない"});
+  /* 安全：症例ごとの危険条件に加えて、どの問題にも共通の条件を見る
+     ・心室を打つモードで、心室出力が閾値を下回っている（捕捉できない）
+     ・ペーシング依存の方で、心室出力の余裕が閾値の 1.5 倍に届かない／心室を打たないモードにしている */
+  var dg=S.danger().slice();
+  var vth=S.thrAt(H.vThr,P.pwV), paceV=P.mode!=="AAI";
+  if(paceV&&P.outV<vth-0.001) dg.push("心室出力 "+P.outV.toFixed(1)+" V は閾値 "+vth.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms）を下回っていて、捕捉できません");
+  else if(paceV&&c.pt.dep&&P.outV<vth*1.5-0.001) dg.push("心室出力 "+P.outV.toFixed(1)+" V は閾値 "+vth.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms）の 1.5 倍に届きません。この方はペーシング依存です");
+  if(!paceV&&c.pt.dep) dg.push("ペーシング依存の方を、心室を打たないモード（"+P.mode+"）にしています");
+  checks.push({kind:"安全",ok:dg.length===0,keep:dg.length===0,msg:dg.length?dg[0]:""});
   /* 得点＝（達成した課題 − 崩した項目）÷ 課題数。危険な設定で確定したら 0 点 */
   var pass=0, total=0, broke=0;
-  checks.forEach(function(x){ if(x.keep) return; if(x.broke){ broke++; return; } total++; if(x.ok) pass++; });
+  checks.forEach(function(x){ if(x.keep||x.kind==="安全") return; if(x.broke){ broke++; return; } total++; if(x.ok) pass++; });
   var score=total?Math.round(Math.max(0,pass-broke)/total*100):(broke?0:100);
   if(dg.length) score=0;
   var mark=dg.length?"危険":score===100?"○":score>=60?"△":"×";
@@ -365,7 +372,7 @@ function renderRecord(b,rec){
     var inn=mk("div","in");
     inn.appendChild(mk("div","tx-h","採点項目"));
     var ul=mk("ul","tx-chk"), okSet=0;
-    q.checks.forEach(function(x){ if(x.keep){ okSet++; return; }
+    q.checks.forEach(function(x){ if(x.keep){ if(x.kind==="設定") okSet++; return; }
       ul.appendChild(mk("li",x.ok?"ok":"ng","［"+x.kind+"］"+x.msg)); });
     if(okSet) ul.appendChild(mk("li","ok","［設定］来院時から適正だった "+okSet+" 項目は、そのまま保たれています（得点には数えません）"));
     inn.appendChild(ul);
@@ -472,7 +479,7 @@ function start(){
   el("tx-count").textContent="全 "+QS.length+" 問";
   var rules=["実際にプログラマを操作して答える形式です。患者ごとに、必要な測定をして手帳に記録し、設定を整えてから「回答を確定」を押します。",
     "出題は "+CATS.filter(function(c){ return n[c]; }).map(function(c){ return c+" "+n[c]+" 問"; }).join("、")+" です。",
-    "採点するのは、測定値の記録、直すべき設定を直せたか、必要な場面で医師へ確認・報告したかです。適正だった設定を崩すと減点、危険な設定のまま確定するとその問題は 0 点です。",
+    "採点するのは、測定値の記録、直すべき設定を直せたか、必要な場面で医師へ確認・報告したかです。適正だった設定を崩すと減点、心室を捕捉できない出力など、危険な設定のまま確定するとその問題は 0 点です。",
     "先輩は呼べません。確定した問題には戻れません。制限時間はありません。",
     "操作の内容と時刻は記録され、結果と一緒に受験記録として残ります。"];
   rules.forEach(function(r){ el("tx-rules").appendChild(mk("li","",r)); });
