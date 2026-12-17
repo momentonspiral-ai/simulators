@@ -4350,6 +4350,7 @@ body.tx-play{padding-bottom:120px}
     <div class="note warn" id="tx-err" hidden></div>
     <div class="btnrow">
       <button class="save" id="tx-go" type="button">テストを始める</button>
+      <button id="tx-shared" type="button">みんなの回答を見る</button>
       <button id="tx-admin" type="button">受験記録を見る</button>
       <a href="../" style="margin-left:auto;font-size:12px;color:var(--ink-2);align-self:center">← 一覧へ</a>
     </div>
@@ -4430,7 +4431,8 @@ function updateRec(rec,done){
   for(var i=0;i<a.length;i++) if(a[i].id===rec.id){ a[i]=rec; hit=true; }
   if(!hit) a.push(rec);
   saveRecs(a);
-  if(GH.on()) GH.upload(rec).then(function(){ if(done) done(""); },function(e){ if(done) done("GitHub への保存に失敗（"+e.message+"）"); });
+  if(GH.on()) GH.upload(rec).then(function(){ if(rec.pubAt) return autoPublish(rec).then(null,function(){}); })
+    .then(function(){ if(done) done(""); },function(e){ if(done) done("GitHub への保存に失敗（"+e.message+"）"); });
   else if(done) done("");
 }
 
@@ -4463,7 +4465,8 @@ var GH={
   resend:function(){
     var todo=loadRecs().filter(function(r){ return r.syncedAt!==r.updatedAt||!r.syncedAt; }), ok=0, ng=0, i=0;
     function next(){ if(i>=todo.length) return Promise.resolve({ok:ok,ng:ng});
-      return GH.upload(todo[i++]).then(function(){ ok++; },function(){ ng++; }).then(next); }
+      var r=todo[i++];
+      return GH.upload(r).then(function(){ ok++; if(!r.pubAt&&r.questions&&r.questions.length) return autoPublish(r).then(null,function(){}); },function(){ ng++; }).then(next); }
     return next();
   },
   pull:function(){
@@ -4473,6 +4476,72 @@ var GH={
       return Promise.all(list.map(function(f){ return GH.api("contents/records/"+f.name,{raw:true}); })); });
   }
 };
+/* ===================== みんなの回答（公開用の写し） =====================
+   非公開の記録は鍵がないと読めないので、見せると決めた記録だけ、氏名と所属を外した写しを
+   公開サイトのリポジトリ（pacemaker-test/answers/）に置く。見る側は鍵なしでそのファイルを読む。 */
+var GHPUB="momentonspiral-ai/simulators", PUBDIR="pacemaker-test/answers";
+function b64(str){ return btoa(unescape(encodeURIComponent(str))); }
+function unb64(str){ return decodeURIComponent(escape(atob(String(str).replace(/\s/g,"")))); }
+function pubCfg(){ return {repo:GHPUB,token:(GH.cfg()||{}).token}; }
+function pubIndex(){ return GH.api("contents/"+PUBDIR+"/index.json",{miss:true},pubCfg()).then(function(f){
+  var list=[]; if(f&&f.content){ try{ list=JSON.parse(unb64(f.content)); }catch(e){ list=[]; } }
+  return {list:list,sha:f?f.sha:undefined}; }); }
+function pubErr(e){ return (e.message==="権限がありません"||e.message==="リポジトリが見つかりません")
+  ?"この鍵では公開側（"+GHPUB+"）に書き込めません。トークンの対象リポジトリに simulators を加え、Contents を Read and write にしてください。":"公開できませんでした（"+e.message+"）。"; }
+function publishRec(rec,label){
+  var c=pubCfg(), path="contents/"+PUBDIR+"/"+rec.id+".json";
+  var copy={ver:rec.ver,id:rec.id,shared:true,name:label,affil:"",startedAt:rec.startedAt,finishedAt:rec.finishedAt,score:rec.score,
+    questions:rec.questions,comments:rec.comments||[],updatedAt:Date.now()};
+  return GH.api(path,{miss:true},c).then(function(cur){
+    return GH.api(path,{method:"PUT",body:{message:"みんなの回答 "+rec.id+(cur?" を更新":" を公開"),content:b64(JSON.stringify(copy)),sha:cur?cur.sha:undefined}},c);
+  }).then(pubIndex).then(function(ix){
+    var tot=0; rec.questions.forEach(function(q){ tot+=q.sec; });
+    var row={id:rec.id,label:label,startedAt:rec.startedAt,score:rec.score,sec:tot,marks:rec.questions.map(function(q){ return q.mark; }),comments:(rec.comments||[]).length};
+    var list=ix.list.filter(function(x){ return x.id!==rec.id; }); list.push(row);
+    list.sort(function(a,b){ return b.startedAt-a.startedAt; });
+    return GH.api("contents/"+PUBDIR+"/index.json",{method:"PUT",body:{message:"みんなの回答の一覧を更新",content:b64(JSON.stringify(list,null,1)),sha:ix.sha}},c);
+  });
+}
+function unpublishRec(rec){
+  var c=pubCfg(), path="contents/"+PUBDIR+"/"+rec.id+".json";
+  return pubIndex().then(function(ix){
+    var list=ix.list.filter(function(x){ return x.id!==rec.id; });
+    return GH.api("contents/"+PUBDIR+"/index.json",{method:"PUT",body:{message:"みんなの回答の一覧を更新",content:b64(JSON.stringify(list,null,1)),sha:ix.sha}},c);
+  }).then(function(){ return GH.api(path,{miss:true},c); }).then(function(cur){
+    if(cur) return GH.api(path,{method:"DELETE",body:{message:"みんなの回答 "+rec.id+" の公開をやめる",sha:cur.sha}},c); });
+}
+/* テストが終わった記録は、氏名と所属を外して自動で「みんなの回答」に出す。表示名は記録IDから作る */
+function autoLabel(rec){ return rec.pubLabel||("回答者 "+rec.id.slice(-4).toUpperCase()); }
+function autoPublish(rec){
+  if(rec.pubOff) return Promise.resolve();          /* 先生が公開をやめた記録は出し直さない */
+  var label=autoLabel(rec);
+  return publishRec(rec,label).then(function(){ rec.pubAt=Date.now(); rec.pubLabel=label;
+    var a=loadRecs(); a.forEach(function(r){ if(r.id===rec.id){ r.pubAt=rec.pubAt; r.pubLabel=label; } }); saveRecs(a); });
+}
+function sharedFetch(name){ return fetch("answers/"+name+"?t="+Date.now(),{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }); }
+function showShared(){
+  var b=sheet("みんなの回答","読み込み中");
+  b.appendChild(mk("div","note","公開された回答の操作を、そのまま再生して見ることができます。名前は表示用のもので、本名ではありません。"));
+  var box=mk("div",""); b.appendChild(box);
+  btnrow(b,[["閉じる","",closeSheet]]);
+  sharedFetch("index.json").then(function(list){
+    el("tx-tag").textContent=list.length+" 件";
+    if(!list.length){ box.appendChild(mk("div","note","まだ公開された回答はありません。")); return; }
+    var tb=mk("table","tx-tbl");
+    tb.innerHTML="<thead><tr><th>回答者</th><th>受験日</th><th class='n'>総合点</th><th>各問</th><th></th></tr></thead>";
+    var body=mk("tbody");
+    list.forEach(function(r){ var tr=mk("tr");
+      tr.appendChild(mk("td","",r.label)); tr.appendChild(mk("td","",stamp(r.startedAt).slice(0,10)));
+      tr.appendChild(mk("td","n",String(r.score)));
+      var td=mk("td",""); (r.marks||[]).forEach(function(m){ var sp=mk("span","tx-mark "+markCls(m),m); sp.style.cssText="min-width:0;padding:0 4px;margin:0 2px 2px 0;font-size:10.5px"; td.appendChild(sp); });
+      if(r.comments) td.appendChild(mk("span","","　コメント "+r.comments)); tr.appendChild(td);
+      var t2=mk("td","n"), bt=mk("button","primary","見る"); bt.type="button";
+      bt.onclick=function(){ bt.disabled=true; sharedFetch(r.id+".json").then(function(rec){ if(!rec.comments) rec.comments=[]; showResult(rec,false,"shared"); },
+        function(){ bt.disabled=false; bt.textContent="読めません"; }); };
+      t2.appendChild(bt); tr.appendChild(t2); body.appendChild(tr); });
+    tb.appendChild(body); box.appendChild(tb);
+  },function(e){ el("tx-tag").textContent="—"; box.appendChild(mk("div","note warn","一覧を読み込めませんでした（"+e.message+"）。")); });
+}
 function ghNote(txt,cls){ var n=el("tx-ghnote"); if(!n) return; n.hidden=false; n.className="note "+(cls||""); n.textContent=txt; }
 
 /* ===================== 操作ログ ===================== */
@@ -4710,7 +4779,10 @@ function finish(){
   REC.score=REC.questions.length?Math.round(sum/REC.questions.length):0;
   REC.updatedAt=Date.now();
   var all=loadRecs(); all.push(REC); REC.stored=saveRecs(all);
-  if(GH.on()) GH.upload(REC).then(function(){ ghNote("GitHub に記録を保存しました。","ok"); },function(e){ ghNote("GitHub への保存に失敗しました（"+e.message+"）。この端末には残っています。","warn"); });
+  if(GH.on()){ var fin=REC; GH.upload(fin).then(function(){ ghNote("GitHub に記録を保存しました。みんなの回答に公開しています…","ok");
+      return autoPublish(fin).then(function(){ ghNote("GitHub に記録を保存し、氏名を外して「みんなの回答」に公開しました（表示名「"+fin.pubLabel+"」）。","ok"); },
+        function(e){ ghNote("GitHub に記録を保存しました。"+pubErr(e),"warn"); });
+    },function(e){ ghNote("GitHub への保存に失敗しました（"+e.message+"）。この端末には残っています。","warn"); }); }
   var done=REC; REC=null; qi=-1;
   showResult(done,true);
 }
@@ -4752,7 +4824,7 @@ function renderRecord(b,rec,opts){
     pb.onclick=function(){ PB.open(rec,q.no,opts||{}); }; pr.appendChild(pb); inn.appendChild(pr);
     if(cms.length){ var cl=mk("ul","tx-cl"); cms.forEach(function(c){ var li=mk("li");
         li.appendChild(mk("span","t",mmss(c.t))); li.appendChild(mk("span","x",c.text));
-        var del=mk("button","tx-noprint","削除"); del.type="button";
+        var del=mk("button","tx-noprint","削除"); del.type="button"; del.hidden=(opts||{}).back==="shared";
         del.onclick=function(){ var i=rec.comments.indexOf(c); if(i>=0) rec.comments.splice(i,1); updateRec(rec); li.remove(); };
         li.appendChild(del); cl.appendChild(li); }); inn.appendChild(cl); }
     inn.appendChild(mk("div","tx-h","操作ログ"));
@@ -4775,8 +4847,27 @@ function showResult(rec,fresh,back,openQ){
     ["操作ログを保存（CSV）","",function(){ download(fname(rec,"csv"),logCsv([rec]),"text/csv"); }],
     ["印刷","",function(){ var ds=el("tx-body").querySelectorAll("details"); for(var i=0;i<ds.length;i++) ds[i].open=true;
        document.body.classList.add("tx-print"); window.print(); }],
-    back?["一覧に戻る","",showAdmin]:["終了","",function(){ closeSheet(); showStart(); }]]);
+    back==="shared"?["みんなの回答に戻る","",showShared]:back?["一覧に戻る","",showAdmin]:["終了","",function(){ closeSheet(); showStart(); }]]);
+  if(back===true&&GH.on()) pubBox(b,rec);
   b.appendChild(mk("div","tx-noprint")).id="tx-copybox";
+}
+
+/* 受験記録の詳細に出す「みんなの回答」への公開欄（鍵のある端末だけ） */
+function pubBox(b,rec){
+  var d=mk("div","mb tx-noprint"); d.appendChild(mk("b","","みんなの回答への公開"));
+  var st=mk("div","", rec.pubAt?"公開中です（表示名「"+(rec.pubLabel||"匿名")+"」）。コメントを足したあとは、公開し直すと反映されます。":"公開していません。公開すると、氏名と所属を外した写しを誰でも再生できるようになります。テスト終了時には自動で公開されます。");
+  d.appendChild(st);
+  var f=mk("div","tx-f"); f.style.marginTop="6px"; f.appendChild(mk("label","","表示名（本名は入れないでください）"));
+  var inp=mk("input"); inp.type="text"; inp.maxLength=20; inp.value=rec.pubLabel||"匿名"; f.appendChild(inp); d.appendChild(f);
+  var note=mk("div","note"); note.hidden=true; note.style.marginTop="6px";
+  function say(t,cls){ note.hidden=false; note.className="note "+(cls||""); note.textContent=t; }
+  var row=btnrow(d,[[rec.pubAt?"公開し直す":"みんなの回答に公開","primary",function(){
+      var label=inp.value.trim()||"匿名"; say("公開しています…");
+      publishRec(rec,label).then(function(){ rec.pubAt=Date.now(); rec.pubLabel=label; delete rec.pubOff; GH.upload(rec); var a=loadRecs(); a.forEach(function(x,i){ if(x.id===rec.id) a[i]=rec; }); saveRecs(a);
+        say("公開しました。みんなの回答に出るまで数分かかります。","ok"); },function(e){ say(pubErr(e),"warn"); }); }],
+    rec.pubAt?["公開をやめる","",function(){ say("取り下げています…");
+      unpublishRec(rec).then(function(){ delete rec.pubAt; rec.pubOff=true; updateRec(rec); say("公開をやめました。数分で一覧から消えます。","ok"); },function(e){ say(pubErr(e),"warn"); }); }]:null]);
+  row.style.marginTop="6px"; d.appendChild(note); b.appendChild(d);
 }
 
 /* ===================== 書き出し ===================== */
@@ -5001,6 +5092,7 @@ PB.open=function(rec,no,opts){
   PB.startWas=!el("tx-start").hidden; el("tx-start").hidden=true;
   document.body.classList.add("tx-play"); el("tx-block").hidden=false; el("tx-bar").hidden=false; el("tx-cbox").hidden=true;
   el("tx-pwho").textContent=rec.name;
+  el("tx-pcm").hidden=PB.opts.back==="shared";     /* 公開された回答は見るだけ */
   var sel=el("tx-pq"); sel.innerHTML="";
   rec.questions.forEach(function(q){ var o=mk("option","","問 "+q.no+"　"+q.title+"（"+q.score+" 点）"); o.value=String(q.no); sel.appendChild(o); });
   PB.speed=parseFloat(el("tx-pspd").value)||1;
@@ -5086,10 +5178,12 @@ function begin(name){
     "出題は "+CATS.filter(function(c){ return n[c]; }).map(function(c){ return c+" "+n[c]+" 問"; }).join("、")+" です。",
     "採点するのは、測定値の記録、直すべき設定を直せたか、必要な場面で医師へ確認・報告したかです。適正だった設定を崩すと減点、心室を捕捉できない出力など、危険な設定のまま確定するとその問題は 0 点です。",
     "先輩は呼べません。確定した問題には戻れません。制限時間はありません。",
-    "操作の内容と時刻は記録され、結果と一緒に受験記録として残ります。"];
+    "操作の内容と時刻は記録され、結果と一緒に受験記録として残ります。",
+    "記録は、氏名と所属を外したうえで「みんなの回答」に公開され、ほかの人が操作の再生を見られるようになります。"];
   rules.forEach(function(r){ el("tx-rules").appendChild(mk("li","",r)); });
   el("tx-go").addEventListener("click",start);
   el("tx-admin").addEventListener("click",showAdmin);
+  el("tx-shared").addEventListener("click",showShared);
   el("tx-name").addEventListener("keydown",function(e){ if(e.key==="Enter") start(); });
   showStart();
   window.addEventListener("beforeunload",function(e){ if(REC){ e.preventDefault(); e.returnValue=""; } });
