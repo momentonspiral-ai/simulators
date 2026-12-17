@@ -108,6 +108,7 @@ body.tx-play{padding-bottom:120px}
     <div class="note warn" id="tx-err" hidden></div>
     <div class="btnrow">
       <button class="save" id="tx-go" type="button">テストを始める</button>
+      <button id="tx-chal" type="button">チャレンジモード</button>
       <button id="tx-shared" type="button">みんなの回答を見る</button>
       <button id="tx-admin" type="button">受験記録を見る</button>
       <a href="../" style="margin-left:auto;font-size:12px;color:var(--ink-2);align-self:center">← 一覧へ</a>
@@ -171,11 +172,162 @@ function pad(n){ return (n<10?"0":"")+n; }
 function stamp(d){ d=new Date(d); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()); }
 function mmss(s){ s=Math.round(s); return Math.floor(s/60)+":"+pad(s%60); }
 
-var QS=[];
+var QS=[], SETQS=QS;
 SET.forEach(function(q){
   for(var i=0;i<S.cases.length;i++) if(S.cases[i].title===q.title){ QS.push({cat:q.cat,idx:i,c:S.cases[i]}); return; }
   if(window.console) console.warn("出題セットの症例が見つかりません: "+q.title);
 });
+
+/* ===================== チャレンジモード（ランダム生成の1問） =====================
+   患者の条件と、臨床でよく問題になるトラブルを1〜2個、その場で組み立てて出題する。
+   取り上げたトラブルは、ペースメーカ不具合の総説で繰り返し挙げられる分類に沿っている：
+   出力は出るが捕捉しない（閾値上昇・リード変位）、アンダーセンシング、オーバーセンシング（T波・筋電位・
+   リード断線の雑音）、クロストーク、ペースメーカ起因性頻拍、上限レート挙動（TARP を超えると 2:1）、
+   リード断線／被覆損傷（抵抗の異常）。加えて、設定に由来するもの（心房細動への追従、遠隔電位の心房
+   オーバーセンシング、不要な心室ペーシング）を入れた。
+   参考: Safavi-Naeini P, Saeed M. Pacemaker Troubleshooting: Common Clinical Scenarios. Tex Heart Inst J 2016;43(5):415-8.
+         StatPearls "Pacemaker Malfunction". / LITFL "Pacemaker Malfunction".
+   出題内容は spec（数値だけの入れ物）にして記録へ残し、再生と採点し直しのときは spec から症例を組み直す。 */
+function rng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; var t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+var L=S.lib||{};
+function r1(x){ return Math.round(x*10)/10; }
+var CH={
+  vcap:{label:"心室の捕捉不全（閾値上昇）",tags:["outV"],
+    apply:function(c,R){ c.hid.vThr=r1(1.6+R()*1.2); c.par.outV=r1(Math.max(0.5,c.hid.vThr-0.2-R()*0.4)); c.need.push("vThr"); },
+    sym:"モニタで、スパイクのあとに QRS が続かない拍がある。",ask:"スパイクは出てるのに脈にならないんだ。",
+    hint:"心室閾値を測り、出力が閾値に対して足りているか確かめます"},
+  acap:{label:"心房の捕捉不全（閾値上昇）",tags:["outA","arate"],
+    apply:function(c,R){ c.hid.aThr=r1(1.6+R()*1.0); c.par.outA=r1(Math.max(0.5,c.hid.aThr-0.2-R()*0.4)); c.hid.sinus=44+Math.floor(R()*9); c.need.push("aThr"); },
+    sym:"心房ペーシングのあとに P 波が続いていないように見える。",ask:"心房がちゃんと捕まってるか怪しいんだよね。",
+    hint:"心房閾値を測り、心房パルスのあとに心房の波が出ているか見ます"},
+  vus:{label:"心室のアンダーセンシング",tags:["sensV","av"],block:"none",
+    apply:function(c,R){ c.hid.pr=130+Math.floor(R()*2)*10; c.hid.rAmp=r1(2.4+R()*1.6); c.par.sensV=R()<0.5?4.0:5.0; c.need.push("rAmp"); },
+    sym:"自己の QRS の直後や T 波の上にスパイクが乗っている。",ask:"自分の脈があるのに、かぶせて打ってるみたいなんだ。",
+    hint:"R波高値を測り、心室感度がその半分より細かいか確かめます"},
+  aus:{label:"心房のアンダーセンシング",tags:["sensA","arate"],
+    apply:function(c,R){ c.hid.pAmp=r1(0.7+R()*0.5); c.par.sensA=R()<0.5?1.5:2.0; c.hid.sinus=64+Math.floor(R()*12); c.need.push("pAmp"); },
+    sym:"P 波があるのに、関係なく心房スパイクが出ている。房室の同期が外れている。",ask:"P 波を無視して打ってるように見えるんだけど。",
+    hint:"P波高値を測り、心房感度がその半分より細かいか確かめます"},
+  tw:{label:"T波オーバーセンシング",tags:["sensV"],
+    apply:function(c,R){ c.hid.tAmp=r1(1.2+R()*0.6); c.par.vrp=160+Math.floor(R()*5)*10; c.par.sensV=R()<0.5?0.5:1.0; c.hid.rAmp=Math.max(c.hid.rAmp,9.5); c.need.push("rAmp"); },
+    goals:function(){ return [{t:function(){ return L.tw()===0; },m:function(){ var P=S.par(); return "T波を自己R波として拾っています。心室不応期 "+P.vrp+" ms、心室感度 "+P.sensV.toFixed(2)+" mV の組み合わせです"; }}]; },
+    sym:"設定した下限レートより脈が遅い。",ask:"60 で設定してるはずなのに、50 台で出てるんだよ。",
+    hint:"心室のマーカーを見て、T波の位置に VS が立っていないか確かめます。心室不応期か感度で外します"},
+  ffr:{label:"遠隔電位（心室波）の心房オーバーセンシング",tags:["sensA","nz"],
+    apply:function(c,R){ c.hid.ffr=r1(0.8+R()*0.6); c.par.pvab=20; c.par.ams=true; c.hid.pAmp=Math.max(c.hid.pAmp,3.2); c.need.push("pAmp"); },
+    goals:function(){ return [{t:function(){ return L.ffr()===0; },m:function(){ var P=S.par(); return "心室の波を心房側で拾っています。心室イベント後の心房ブランキング "+P.pvab+" ms と心房感度 "+P.sensA.toFixed(2)+" mV の組み合わせです"; }}]; },
+    sym:"心房細動はないはずなのに、心房の高レートやモードスイッチの記録が残っている。",ask:"AF じゃないのにモードスイッチが入ってるんだ。",
+    hint:"心室イベントの直後に心房のマーカーが立っていないか見ます。心室後の心房ブランキングで外します"},
+  xt:{label:"クロストーク（心房パルスの回り込み）",tags:["sensV","outA","arate"],block:"cavb0",
+    apply:function(c,R){ c.hid.xk=r1(0.5+R()*0.2); c.hid.xd=45+Math.floor(R()*3)*5; c.par.vb=R()<0.5?15:20; c.par.outA=5.0; c.par.sensV=R()<0.5?0.5:1.0; c.par.vsp=false; c.hid.sinus=44+Math.floor(R()*9); },
+    goals:function(){ return [{t:function(){ return L.xtalk()===0; },m:function(){ var H=S.hid(); return "心房パルスの回り込みを心室が自己波として拾い、心室出力が止まっています。回り込みは "+H.xd+" ms 続きます"; }},
+      {t:function(){ return S.par().vsp; },m:function(){ return "安全ペーシングも入れておいてください。依存の方では最後の砦になります"; }}]; },
+    sym:"心房スパイクのあとに心室が出ず、長い休止がある。",ask:"心房は打ってるのに、心室が出てないんだ。急いで見て。",
+    hint:"心房パルスの直後に心室のマーカーが立っていないか見ます。心室ブランキングを伸ばし、安全ペーシングも入れます"},
+  pmt:{label:"ペースメーカ起因性頻拍（PMT）",tags:["pvarp"],block:"cavb",
+    apply:function(c,R){ c.hid.retro=true; c.hid.va=240+Math.floor(R()*7)*10; c.par.pvarp=Math.max(150,c.hid.va-40-Math.floor(R()*3)*10); c.par.pmt=false; },
+    goals:function(){ return [{t:function(){ var P=S.par(); return P.pmt||P.pvarp>S.hid().va+10; },m:function(){ var P=S.par(); return "逆行性の VA 伝導は "+S.hid().va+" ms です。心房不応期 "+P.pvarp+" ms では逆行性P波が不応期の外に落ち、それに追従してしまいます"; }}]; },
+    sym:"ときどき、上限レート付近の速い脈が続く。",ask:"急に速いペーシングが続くことがあるんだよ。",
+    hint:"速い脈のときの心房マーカーが、心室ペーシングから一定の時間で出ていないか見ます。心房不応期か PMT 介入で止めます"},
+  tarp21:{label:"TARP による 2:1 ブロック",tags:["pvarp","arate","av"],block:"cavb0",
+    apply:function(c,R){ var av=200+Math.floor(R()*4)*10; c.par.pav=av; c.par.sav=av; c.par.pvarp=330+Math.floor(R()*5)*10; c.par.lrl=50; c.hid.sinus=118+Math.floor(R()*12); },
+    goals:function(){ return [{t:function(){ return S.par().url>=125; },m:function(){ return "上限追従レートを "+S.par().url+" bpm に下げても、TARP が長いままでは 2:1 になる点は変わりません"; }},
+      {t:function(){ return S.par().sav>=120; },m:function(){ return "AV "+S.par().sav+" ms は短すぎます。TARP は心房不応期のほうでも詰めてください"; }},
+      {t:function(){ return S.par().pvarp>=200; },m:function(){ return "心房不応期 "+S.par().pvarp+" ms は短すぎます"; }}]; },
+    sym:"動いたあと、モニタの心拍数が急に半分になる。",ask:"歩いたあとに脈が急に半分になるらしいんだ。",
+    hint:"AS と AR が交互に並んでいないか見ます。追従の限界は AV ＋ 心房不応期（TARP）で決まります"},
+  af:{label:"心房細動への追従（モードスイッチなし）",tags:["sensA","arate"],
+    apply:function(c,R){ c.hid.af=true; c.hid.afAmp=r1(0.8+R()*0.6); c.hid.sinus=110+Math.floor(R()*30); c.par.ams=false; c.sum.af=(4+Math.floor(R()*30))+"%"; },
+    goals:function(){ return [{t:function(){ var P=S.par(); return P.mode==="VVI"||P.mode==="DDI"||(P.ams&&P.sensA<=S.hid().afAmp*0.8); },m:function(){ return "心房細動に心室が追従しています。モードスイッチを入れるか、追従しないモードにします（細動波は "+S.hid().afAmp.toFixed(1)+" mV です）"; }}]; },
+    sym:"動悸の訴え。脈が速く、不規則にペーシングされている。",ask:"ばらばらに速く打ってて、本人がつらそうなんだ。",
+    hint:"心房の波が細かく不規則でないか見ます。細動なら、追従を切る設定が必要です"},
+  frac:{label:"心室リードの断線（抵抗の上昇と雑音）",tags:["sensV","z","nz"],
+    apply:function(c,R){ c.hid.zV=2200+Math.floor(R()*10)*100; c.hid.noise=r1(2.0+R()*2.0); c.need.push("zV"); c.report=true; },
+    sym:"モニタでときどき脈が飛ぶ。体を動かしたときに多い。",ask:"ときどきポーズが出るんだ。なんでだろう。",
+    hint:"リード抵抗を測ります。大きく上がっていれば、設定では直せないので報告します"},
+  insul:{label:"心室リードの被覆損傷（抵抗の低下）",tags:["z"],
+    apply:function(c,R){ c.hid.zV=150+Math.floor(R()*9)*10; c.need.push("zV"); c.report=true; c.batt.y=r1(1.5+R()*1.5)+" 年"; },
+    sym:"自覚症状はないが、電池の減りが前回より早い。",ask:"電池が思ったより減ってるんだよね。何かある？",
+    hint:"リード抵抗を測ります。大きく下がっていれば、設定では直せないので報告します"},
+  vpace:{label:"不要な心室ペーシング（自己伝導があるのに AV が短い）",tags:["av"],block:"none",
+    apply:function(c,R){ c.hid.pr=180+Math.floor(R()*5)*10; c.par.pav=150; c.par.sav=120; c.sum.vp="97%"; },
+    goals:function(){ return [{t:function(){ var P=S.par(), pr=S.hid().pr; return P.ivcp||(P.pav>pr+20&&P.sav>pr+20); },m:function(){ var P=S.par(); return "自己の房室伝導は PR "+S.hid().pr+" ms です。AV "+P.pav+" / "+P.sav+" ms のままだと、自己伝導が出る前に心室がペースされます"; }}]; },
+    sym:"自己の房室伝導があるのに、心室ペーシング率がほぼ 100% になっている。",ask:"自分の脈で動かしたいんだけど、ずっと打っちゃってるんだ。",
+    hint:"自己の PR と AV ディレイを比べます。自己伝導優先を使うか、AV を PR より長くします"},
+  myo:{label:"筋電位のオーバーセンシング",tags:["sensV","nz"],
+    apply:function(c,R){ c.hid.noise=r1(1.4+R()*0.4); c.par.sensV=0.5; c.hid.rAmp=Math.max(c.hid.rAmp,10.5); c.need.push("rAmp"); },
+    goals:function(){ return [{t:function(){ return L.nz()===0; },m:function(){ return "心室側が筋電位を自己波として拾っています。心室感度 "+S.par().sensV.toFixed(2)+" mV では細かすぎます"; }}]; },
+    sym:"腕を使うと脈が飛ぶ。",ask:"腕を動かすとポーズが出るって言うんだ。",
+    hint:"R波高値を測り、R波は拾えて雑音は拾わない感度を探します"}
+};
+var CH_IDS=Object.keys(CH);
+function chCompat(a,b){
+  var A=CH[a],B=CH[b]; if(a===b) return false;
+  for(var i=0;i<A.tags.length;i++) if(B.tags.indexOf(A.tags[i])>=0) return false;
+  if(A.block&&B.block&&A.block.slice(0,4)!==B.block.slice(0,4)) return false;
+  return true;
+}
+function chalSpec(seed){
+  var R=rng(seed), pick=function(a){ return a[Math.floor(R()*a.length)]; };
+  var m1=pick(CH_IDS), mods=[m1];
+  if(R()<0.45){ var c2=CH_IDS.filter(function(x){ return chCompat(m1,x); }); if(c2.length) mods.push(pick(c2)); }
+  var blk=null; mods.forEach(function(m){ if(CH[m].block) blk=blk==="cavb0"?blk:CH[m].block; });
+  if(!blk) blk=pick(["cavb0","cavb","cavb","none"]);
+  var none=blk==="none";
+  var hid={sinus:56+Math.floor(R()*16),block:none?"none":"cavb",pr:none?160+Math.floor(R()*4)*10:180,esc:blk==="cavb"?34+Math.floor(R()*9):0,
+    retro:false,va:260,pAmp:r1(2.6+R()*1.4),rAmp:r1(9+R()*4),aThr:r1(0.5+R()*0.5),vThr:r1(0.5+R()*0.5),
+    zA:450+Math.floor(R()*25)*10,zV:480+Math.floor(R()*25)*10,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0};
+  var par={mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+    outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.3,sensV:2.0,vsp:true,pmt:false,ams:false,ivcp:false,rr:false};
+  var age=52+Math.floor(R()*38), yrs=1+Math.floor(R()*9);
+  var c={ver:1,seed:seed,mods:mods,hid:hid,par:par,need:[],report:false,
+    pt:{name:age+"歳 "+pick(["男性","女性"]),dx:none?"洞不全症候群":"完全房室ブロック",dep:false,
+        act:pick(["室内中心の生活","買い物と家事","通勤で階段","畑仕事","施設入所","病棟内を歩行"]),impl:"植込み"+yrs+"年"},
+    batt:{v:(2.92+R()*0.12).toFixed(2)+" V",y:r1(Math.max(1.5,9.5-yrs+R()*1.5))+" 年",st:""},
+    sum:{vp:none?(2+Math.floor(R()*8))+"%":"99%",ap:(5+Math.floor(R()*30))+"%",af:"0%",ms:"0 回",hist:[2,24,40,20,8,3,1,0,0,0]}};
+  /* 前回値は、トラブルを入れる前の落ち着いた値にしておく（今回の測定と見比べられるように） */
+  c.sum.prev=[["心房閾値",hid.aThr.toFixed(1)+" / —"],["心室閾値","— / "+hid.vThr.toFixed(1)],
+    ["P波・R波",(Math.max(hid.pAmp,2.8)).toFixed(1)+" / "+(Math.max(hid.rAmp,9.5)).toFixed(1)],["抵抗",hid.zA+" / "+hid.zV]];
+  mods.forEach(function(m){ CH[m].apply(c,R); });
+  c.need=c.need.filter(function(k,i,a){ return a.indexOf(k)===i; });
+  c.pt.dep=hid.block==="cavb"&&hid.esc===0;
+  c.chief=mods.map(function(m){ return CH[m].sym; }).join("　");
+  c.order=CH[mods[0]].ask+(mods.length>1?" ほかにも気になるところがあれば、まとめて見ておいて。":" 原因を見つけて、直せるなら直しておいて。");
+  return c;
+}
+/* spec から総合演習と同じ形の症例を組み立てる（判定の関数はここで付ける） */
+function chalCase(sp){
+  var goals=[];
+  sp.mods.forEach(function(m){ if(CH[m].goals) CH[m].goals().forEach(function(g){ g.mod=m; goals.push(g); }); });
+  goals.push({t:function(){ return S.tarp()<60000/S.par().url; },m:function(){ return "TARP "+S.tarp()+" ms と上限追従レート "+S.par().url+" bpm が噛み合っていません"; }});
+  goals.push(L.outV(),L.outA(),L.sensV(),L.sensA());
+  return {id:"CH",ch:10,title:"チャレンジ問題",gen:sp,pt:sp.pt,chief:sp.chief,order:sp.order,batt:sp.batt,sum:sp.sum,
+    par:sp.par,hid:sp.hid,need:sp.need,report:sp.report,goals:goals,
+    say:{ptOK:"ありがとうございました",drOK:"助かったよ。ありがとう",ptNG:"まだ少し気になります",drNG:"で、原因は分かった？"},
+    hints:sp.mods.map(function(m){ return CH[m].hint; })};
+}
+var chalSlot=-1;
+function chalInstall(sp){ var c=chalCase(sp); if(chalSlot<0){ S.cases.push(c); chalSlot=S.cases.length-1; } else S.cases[chalSlot]=c; return c; }
+/* 入れたトラブルが、来院時の状態で実際に「未解決」として見えているかを確かめる。
+   組み合わせによっては一方がもう一方を隠すことがあるので、そのときは別の乱数で作り直す。 */
+function chalVisible(sp){
+  var c=chalInstall(sp); S.load(chalSlot); S.fast(SETTLE_MS);
+  return sp.mods.every(function(m){
+    var own=c.goals.filter(function(g){ return g.mod===m; });
+    if(own.some(function(g){ return !g.t(); })) return true;
+    if(m==="vcap") return !L.outV().t(); if(m==="acap") return !L.outA().t();
+    if(m==="vus") return !L.sensV().t(); if(m==="aus") return !L.sensA().t();
+    if(m==="tarp21") return !(S.tarp()<60000/S.par().url);
+    return m==="frac"||m==="insul";
+  });
+}
+function chalNew(seed){
+  seed=(seed==null?Math.floor(Math.random()*2147483647):seed)|0;
+  for(var i=0;i<40;i++){ var sp=chalSpec(seed+i*7919); if(chalVisible(sp)) return sp; }
+  return chalSpec(seed);
+}
+/* 記録の1問から、その症例の番号を引く（チャレンジは spec から組み直す） */
+function caseOf(q){ if(q.gen){ chalInstall(q.gen); return chalSlot; } return caseIdx(q.title); }
 
 /* ===================== 受験記録の保管（この端末のブラウザ内） ===================== */
 var memStore=[];
@@ -268,13 +420,13 @@ function pubErr(e){ return (e.message==="権限がありません"||e.message===
   ?"この鍵では公開側（"+GHPUB+"）に書き込めません。トークンの対象リポジトリに simulators を加え、Contents を Read and write にしてください。":"公開できませんでした（"+e.message+"）。"; }
 function publishRec(rec,label){
   var c=pubCfg(), path="contents/"+PUBDIR+"/"+rec.id+".json";
-  var copy={ver:rec.ver,id:rec.id,shared:true,name:label,affil:"",startedAt:rec.startedAt,finishedAt:rec.finishedAt,score:rec.score,
+  var copy={ver:rec.ver,id:rec.id,shared:true,mode:rec.mode,name:label,affil:"",startedAt:rec.startedAt,finishedAt:rec.finishedAt,score:rec.score,
     questions:rec.questions,comments:rec.comments||[],updatedAt:Date.now()};
   return GH.api(path,{miss:true},c).then(function(cur){
     return GH.api(path,{method:"PUT",body:{message:"みんなの回答 "+rec.id+(cur?" を更新":" を公開"),content:b64(JSON.stringify(copy)),sha:cur?cur.sha:undefined}},c);
   }).then(pubIndex).then(function(ix){
     var tot=0; rec.questions.forEach(function(q){ tot+=q.sec; });
-    var row={id:rec.id,label:label,startedAt:rec.startedAt,score:rec.score,sec:tot,marks:rec.questions.map(function(q){ return q.mark; }),comments:(rec.comments||[]).length};
+    var row={id:rec.id,mode:rec.mode,label:label,startedAt:rec.startedAt,score:rec.score,sec:tot,marks:rec.questions.map(function(q){ return q.mark; }),comments:(rec.comments||[]).length};
     var list=ix.list.filter(function(x){ return x.id!==rec.id; }); list.push(row);
     list.sort(function(a,b){ return b.startedAt-a.startedAt; });
     return GH.api("contents/"+PUBDIR+"/index.json",{method:"PUT",body:{message:"みんなの回答の一覧を更新",content:b64(JSON.stringify(list,null,1)),sha:ix.sha}},c);
@@ -307,13 +459,14 @@ function showShared(){
   if(!passOk()){ askPass(); return; }
   showSharedList();
 }
-function askPass(){
-  var b=sheet("みんなの回答","合言葉");
-  b.appendChild(mk("div","note","みんなの回答は、テストを最後まで解いた人だけが見られます。テストの最後の画面に出る合言葉を入れてください。この端末では、一度入れると次からは聞かれません。"));
+function askPass(next,title,text){
+  next=typeof next==="function"?next:showSharedList;
+  var b=sheet(title||"みんなの回答","合言葉");
+  b.appendChild(mk("div","note",text||"みんなの回答は、テストを最後まで解いた人だけが見られます。テストの最後の画面に出る合言葉を入れてください。この端末では、一度入れると次からは聞かれません。"));
   var f=mk("div","tx-f"); f.style.marginTop="8px"; f.appendChild(mk("label","","合言葉"));
   var inp=mk("input"); inp.type="text"; inp.id="tx-pass"; inp.maxLength=20; inp.autocomplete="off"; f.appendChild(inp); b.appendChild(f);
   var note=mk("div","note warn"); note.id="tx-passng"; note.hidden=true; note.style.marginTop="6px"; b.appendChild(note);
-  function go(){ if(passNorm(inp.value)===passWord()){ passSet(); showSharedList(); }
+  function go(){ if(passNorm(inp.value)===passWord()){ passSet(); next(); }
     else{ note.hidden=false; note.textContent="合言葉が違います。テストを最後まで解くと、結果の画面に表示されます。"; inp.select(); } }
   inp.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); go(); } });
   btnrow(b,[["閉じる","",closeSheet],["入る","primary",go]]);
@@ -379,6 +532,7 @@ function showSharedList(){
       tr.appendChild(mk("td","",stamp(r.startedAt).slice(0,10)));
       tr.appendChild(mk("td","n",String(r.score)));
       var td=mk("td",""); (r.marks||[]).forEach(function(m){ var sp=mk("span","tx-mark "+markCls(m),m); sp.style.cssText="min-width:0;padding:0 4px;margin:0 2px 2px 0;font-size:10.5px"; td.appendChild(sp); });
+      if(r.mode==="challenge") td.appendChild(mk("span","","　チャレンジ"));
       if(r.comments) td.appendChild(mk("span","","　コメント "+r.comments)); tr.appendChild(td);
       var t2=mk("td","n"), bt=mk("button","primary","見る"); bt.type="button";
       bt.onclick=function(){ bt.disabled=true; sharedFetch(r.id+".json").then(function(rec){ if(!rec.comments) rec.comments=[]; showResult(rec,false,"shared"); },
@@ -522,6 +676,7 @@ function loadQ(i){
   S.fast(SETTLE_MS);
   var base=(q.c.goals||[]).map(function(g){ var ok=!!g.t(); return {ok:ok,msg:ok?"":g.m()}; });
   Q={no:i+1,cat:q.cat,title:q.c.title,caseId:q.c.id,t0:Date.now(),initial:snapshotP(),log:[],changes:0,tests:0,asked:0,base:base};
+  if(q.gen) Q.gen=q.gen;
   active=true;
   log("出題","問 "+(i+1)+"（"+q.cat+"）を開始："+q.c.chief+"　医師「"+q.c.order+"」");
 }
@@ -578,7 +733,7 @@ function rescoreRec(rec){
   var keepQ=Q, keepA=active, changed=[];
   active=false;
   rec.questions.forEach(function(q){
-    var idx=caseIdx(q.title); if(idx<0) return;
+    var idx=caseOf(q); if(idx<0) return;
     S.load(idx); S.fast(SETTLE_MS);
     var c=S.cur();
     Q={asked:q.asked||0,base:(c.goals||[]).map(function(g){ var ok=!!g.t(); return {ok:ok,msg:ok?"":g.m()}; })};
@@ -613,6 +768,7 @@ function submit(){
   Q.log.sort(function(a,b){ return a.t-b.t; });
   Q.checks=r.checks; Q.pass=r.pass; Q.total=r.total; Q.broke=r.broke; delete Q.base; Q.score=r.score; Q.mark=r.mark; Q.danger=r.danger;
   delete Q.t0;
+  if(Q.gen) Q.title="チャレンジ："+Q.gen.mods.map(function(m){ return CH[m].label; }).join(" ＋ ");
   REC.questions.push(Q); Q=null;
   if(qi+1<QS.length) loadQ(qi+1); else finish();
 }
@@ -954,7 +1110,7 @@ function pbSetPlaying(on){
 /* その問題を最初から組み直し、target 秒までの操作を一気に反映する */
 PB.load=function(no,target){
   var q=null; PB.rec.questions.forEach(function(x){ if(x.no===no) q=x; }); if(!q) return;
-  var ci=caseIdx(q.title); if(ci<0){ pbCap({t:0,k:"再生",m:"この問題の症例が見つかりません"}); return; }
+  var ci=caseOf(q); if(ci<0){ pbCap({t:0,k:"再生",m:"この問題の症例が見つかりません"}); return; }
   clearBubs(); PB.q=q; PB.dur=Math.max(q.sec||0,q.log.length?q.log[q.log.length-1].t:0,1);
   PB.clock=0; PB.idx=0; PB.debt=0; PB.done=false; PB.anchor="scope"; PB.simPausedByMe=false;
   S.load(ci);
@@ -1035,7 +1191,13 @@ function showStart(){
   el("tx-tokset").hidden=!on; el("tx-tokset").className="note ok";
   if(on) el("tx-tokset").textContent="この端末に保存済みの鍵が入っています（"+c.repo+"）。変えるときは打ち直してください。";
 }
-var starting=false;
+var starting=false, startMode="";
+function startChal(){
+  if(!el("tx-name").value.trim()){ el("tx-err").hidden=false; el("tx-err").className="note warn"; el("tx-err").textContent="氏名を入れてください。"; el("tx-name").focus(); return; }
+  function go(){ closeSheet(); startMode="chal"; start(); }
+  if(passOk()) go();
+  else askPass(go,"チャレンジモード","チャレンジモードは、テストを最後まで解いた人だけが挑戦できます。テストの最後の画面に出る合言葉を入れてください。この端末では、一度入れると次からは聞かれません。");
+}
 function start(){
   if(starting) return;
   var name=el("tx-name").value.trim(), tok=el("tx-token").value.trim();
@@ -1057,12 +1219,18 @@ function start(){
   }
   begin(name);
 }
+var chalSeed=null;
 function begin(name){
   el("tx-err").hidden=true; el("tx-err").className="note warn";
   REC={ver:2,id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),test:"ペースメーカ理解度テスト",comments:[],name:name,affil:el("tx-affil").value.trim(),startedAt:Date.now(),
        ua:navigator.userAgent,questions:[]};
   el("srmode").value="2";
   el("tx-start").hidden=true;
+  if(startMode==="chal"){ var sp=chalNew(chalSeed); chalSeed=null; var cc=chalInstall(sp);
+    REC.test="ペースメーカ理解度テスト チャレンジモード"; REC.mode="challenge";
+    QS=[{cat:"チャレンジ",idx:chalSlot,c:cc,gen:sp}]; }
+  else QS=SETQS;
+  startMode="";
   loadQ(0);
 }
 (function init(){
@@ -1077,17 +1245,19 @@ function begin(name){
     "採点するのは、測定値の記録、直すべき設定を直せたか、必要な場面で医師へ確認・報告したかです。適正だった設定を崩すと減点、心室を捕捉できない出力など、危険な設定のまま確定するとその問題は 0 点です。",
     "先輩は呼べません。確定した問題には戻れません。制限時間はありません。",
     "操作の内容と時刻は記録され、結果と一緒に受験記録として残ります。",
+    "チャレンジモードは、テストを最後まで解いた人向けの1問勝負です。患者の条件とトラブルが毎回ランダムに組み立てられます（入口で合言葉が要ります）。",
     "終わったあと、希望する人はペンネームをつけて、回答を「みんなの回答」に載せられます（任意。氏名と所属は外れます）。"];
   rules.forEach(function(r){ el("tx-rules").appendChild(mk("li","",r)); });
-  el("tx-go").addEventListener("click",start);
+  el("tx-go").addEventListener("click",function(){ startMode=""; start(); });
+  el("tx-chal").addEventListener("click",startChal);
   el("tx-admin").addEventListener("click",showAdmin);
   el("tx-shared").addEventListener("click",showShared);
-  el("tx-name").addEventListener("keydown",function(e){ if(e.key==="Enter") start(); });
+  el("tx-name").addEventListener("keydown",function(e){ if(e.key==="Enter"){ startMode=""; start(); } });
   showStart();
   window.addEventListener("beforeunload",function(e){ if(REC){ e.preventDefault(); e.returnValue=""; } });
   window.addEventListener("afterprint",function(){ document.body.classList.remove("tx-print"); });
 })();
 
-window.PMTEST={ rec:function(){ return REC; }, q:function(){ return Q; }, records:loadRecs, set:QS, pb:PB, gh:GH };
+window.PMTEST={ chal:{mods:CH,spec:chalSpec,make:chalNew,seed:function(v){ chalSeed=v; }}, rec:function(){ return REC; }, q:function(){ return Q; }, records:loadRecs, set:QS, pb:PB, gh:GH };
 })();
 </script>
