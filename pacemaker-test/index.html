@@ -5020,6 +5020,7 @@ body.tx-play{padding-bottom:120px}
       <input type="password" id="tx-token" autocomplete="off" spellcheck="false" maxlength="200"></div>
     <div class="note ok" id="tx-tokset" hidden></div>
     <ul class="tx-rules" id="tx-rules"></ul>
+    <div class="note" id="tx-resume" hidden></div>
     <div class="note warn" id="tx-err" hidden></div>
     <div class="btnrow">
       <button class="save" id="tx-go" type="button">テストを始める</button>
@@ -5761,6 +5762,7 @@ function loadQ(i){
   var base=(q.c.goals||[]).map(function(g){ var ok=!!g.t(); return {ok:ok,msg:ok?"":g.m()}; });
   Q={no:i+1,cat:q.cat,title:q.c.title,caseId:q.c.id,t0:Date.now(),initial:snapshotP(),log:[],changes:0,tests:0,asked:0,base:base};
   if(q.gen) Q.gen=q.gen;
+  el("tx-pause").hidden=!(REC&&!REC.mode);
   active=true;
   log("出題","問 "+(i+1)+"（"+q.cat+"）を開始："+q.c.chief+"　医師「"+q.c.order+"」");
 }
@@ -5896,6 +5898,47 @@ function catScores(rec){
   rec.questions.forEach(function(q){ if(!o[q.cat]) o[q.cat]={n:0,sum:0}; o[q.cat].n++; o[q.cat].sum+=q.score; });
   return o;
 }
+/* ===== 一時中断（通常テストだけ） =====
+   確定済みの問題までをこの端末に預け、開始画面から続きを再開する。途中だった問題は最初からやり直す。
+   中断した問題と時刻は記録に残す（rec.pauses）。 */
+var PAUSE_KEY="pmtest.pause.v1";
+function pauseGet(){ try{ var v=JSON.parse(localStorage.getItem(PAUSE_KEY)||"null"); return (v&&v.rec&&v.rec.questions&&v.qi>=0&&v.qi<SETQS.length)?v:null; }catch(e){ return null; } }
+function pauseClear(){ try{ localStorage.removeItem(PAUSE_KEY); }catch(e){} }
+function pauseAsk(){
+  if(!REC||REC.mode||qi<0) return;
+  var b=sheet("テストを中断しますか","問 "+(qi+1)+" / "+QS.length);
+  b.appendChild(mk("div","note","確定した "+qi+" 問の回答は、この端末に預かります。開始画面の「続きから再開」で、問 "+(qi+1)+" から再開できます。"));
+  b.appendChild(mk("div","note warn","いま解いている問 "+(qi+1)+" の操作は残りません。再開すると、この問題は最初からやり直しになります。中断したことは記録に残ります。"));
+  if(pauseGet()) b.appendChild(mk("div","note warn","この端末には、前に中断した別の回答が残っています。ここで中断すると、そちらは上書きされて消えます。"));
+  btnrow(b,[["戻って続ける","",closeSheet],["中断する","save",function(){ closeSheet(); pauseDo(); }]]);
+}
+function pauseDo(){
+  if(testing()){ var st=el("tAmpStop"); if(st) st.click(); }
+  try{ el("tThrHold").dispatchEvent(new PointerEvent("pointerup",{bubbles:true,cancelable:true})); }catch(e){}
+  active=false;
+  if(!REC.pauses) REC.pauses=[];
+  REC.pauses.push({q:qi+1,at:Date.now()});
+  var ok=true; try{ localStorage.setItem(PAUSE_KEY,JSON.stringify({rec:REC,qi:qi,at:Date.now()})); }catch(e){ ok=false; }
+  if(!ok){ active=true; REC.pauses.pop(); var b=sheet("中断できませんでした","保存失敗"); b.appendChild(mk("div","note warn","この端末に保存できなかったため、中断していません。このまま続けてください。")); btnrow(b,[["戻って続ける","",closeSheet]]); return; }
+  REC=null; Q=null; qi=-1; el("tx-pause").hidden=true;
+  if(simRunning()) el("btn-run").click();
+  showStart();
+}
+function pauseResume(){
+  var v=pauseGet(); if(!v) return;
+  REC=v.rec; var last=REC.pauses&&REC.pauses[REC.pauses.length-1]; if(last) last.resumedAt=Date.now();
+  pauseClear();
+  el("tx-err").hidden=true; el("srmode").value="2"; el("tx-start").hidden=true;
+  QS=SETQS; startMode="";
+  loadQ(v.qi);
+}
+function pauseNote(){
+  var box=el("tx-resume"), v=pauseGet(); box.innerHTML=""; box.hidden=!v; if(!v) return;
+  box.appendChild(mk("div","","中断したテストがあります："+v.rec.name+"　"+stamp(v.at)+" に中断　問 "+(v.qi+1)+" / "+SETQS.length+" から"));
+  btnrow(box,[["続きから再開","save",pauseResume],["中断した回答を捨てる","",function(){
+    var b=sheet("中断した回答を捨てますか","確認"); b.appendChild(mk("div","note warn","確定済みの "+v.qi+" 問の回答も消えます。元に戻せません。"));
+    btnrow(b,[["やめる","",closeSheet],["捨てる","",function(){ pauseClear(); closeSheet(); pauseNote(); }]]); }]]);
+}
 function finish(){
   REC.finishedAt=Date.now();
   var sum=0; REC.questions.forEach(function(q){ sum+=q.score; });
@@ -5904,7 +5947,7 @@ function finish(){
   var all=loadRecs(); all.push(REC); REC.stored=saveRecs(all);
   if(GH.on()){ var fin=REC; GH.upload(fin).then(function(){ ghNote("GitHub に記録を保存しました。","ok");
     },function(e){ ghNote("GitHub への保存に失敗しました（"+e.message+"）。この端末には残っています。","warn"); }); }
-  var done=REC; REC=null; qi=-1;
+  var done=REC; REC=null; qi=-1; el("tx-pause").hidden=true;
   showResult(done,true);
 }
 function renderRecord(b,rec,opts){
@@ -5915,6 +5958,7 @@ function renderRecord(b,rec,opts){
   if(rec.shared&&evalOn&&evalNames[rec.id]){ var rn0=evalNames[rec.id]; var rl=mk("div","tx-noprint","氏名："+rn0.name+(rn0.affil?"　所属："+rn0.affil:"")); rl.id="tx-realname"; who.appendChild(rl); }
   var tot=0; rec.questions.forEach(function(q){ tot+=q.sec; });
   who.appendChild(mk("div","",stamp(rec.startedAt)+" 開始　所要 "+mmss(tot)));
+  if(rec.pauses&&rec.pauses.length) who.appendChild(mk("div","","中断 "+rec.pauses.length+" 回（"+rec.pauses.map(function(x){ return "問 "+x.q+" で "+stamp(x.at); }).join("、")+"）"));
   top.appendChild(who); b.appendChild(top);
 
   var cs=catScores(rec), tb=mk("table","tx-tbl");
@@ -6264,7 +6308,7 @@ function pbFrame(ts){
 PB.open=function(rec,no,opts){
   PB.rec=rec; PB.opts=opts||{}; if(!rec.comments) rec.comments=[];
   closeSheet(); active=false; Q=null;
-  PB.startWas=!el("tx-start").hidden; el("tx-start").hidden=true;
+  PB.startWas=!el("tx-start").hidden; el("tx-start").hidden=true; el("tx-pause").hidden=true;
   document.body.classList.add("tx-play"); el("tx-block").hidden=false; el("tx-bar").hidden=false; el("tx-cbox").hidden=true;
   el("tx-pwho").textContent=rec.name;
   el("tx-pcm").hidden=PB.opts.back==="shared"&&!GH.on();     /* 公開された回答は、鍵のない端末では見るだけ */
@@ -6307,7 +6351,7 @@ var WHOKEY="pmtest.who.v1";
 function lastWho(){ try{ return JSON.parse(localStorage.getItem(WHOKEY)||"{}")||{}; }catch(e){ return {}; } }
 function saveWho(name,affil){ try{ localStorage.setItem(WHOKEY,JSON.stringify({name:name,affil:affil})); }catch(e){} }
 function showStart(){
-  el("tx-start").hidden=false; el("tx-err").hidden=true;
+  el("tx-start").hidden=false; el("tx-err").hidden=true; pauseNote();
   var who=lastWho(); el("tx-name").value=who.name||""; el("tx-affil").value=who.affil||"";
   /* 鍵の欄はいつも出す。この端末に保存済みならその鍵を伏せ字で入れておき、打ち直せば上書きする */
   var on=GH.on(), c=GH.cfg();
@@ -6399,6 +6443,7 @@ function begin(name){
     "出題は "+CATS.filter(function(c){ return n[c]; }).map(function(c){ return c+" "+n[c]+" 問"; }).join("、")+" です。",
     "採点するのは、測定値の記録、直すべき設定を直せたか、必要な場面で医師へ確認・報告したかです。適正だった設定を崩すと減点、心室を捕捉できない出力など、危険な設定のまま確定するとその問題は 0 点です。",
     "先輩は呼べません。確定した問題には戻れません。制限時間はありません。",
+    "通常のテストは、途中で中断して、あとで続きから再開できます（同じ端末だけ。解いている途中の問題は最初からやり直しです）。",
     "操作の内容と時刻は記録され、結果と一緒に受験記録として残ります。",
     "チャレンジモードは、テストを最後まで解いた人向けの1問勝負です。患者の条件とトラブルが毎回ランダムに組み立てられます（入口で合言葉が要ります）。",
     "論文問題は、症例報告や総説に載った珍しいトラブルをもとにした "+PAPERQS.length+" 問から、1問ずつ選んで解きます。結果の画面に、もとになった論文の要約と、それに照らした評価が出ます（入口で合言葉が要ります）。",
@@ -6407,6 +6452,8 @@ function begin(name){
   el("tx-go").addEventListener("click",function(){ startMode=""; start(); });
   el("tx-chal").addEventListener("click",startChal);
   el("tx-paper").addEventListener("click",startPaper);
+  (function(){ var pb=mk("button","","テストを中断する"); pb.type="button"; pb.id="tx-pause"; pb.hidden=true; pb.addEventListener("click",pauseAsk);
+    var sv=el("btn-save"); sv.parentNode.appendChild(pb); })();
   el("tx-admin").addEventListener("click",showAdmin);
   el("tx-shared").addEventListener("click",showShared);
   el("tx-name").addEventListener("keydown",function(e){ if(e.key==="Enter"){ startMode=""; start(); } });
