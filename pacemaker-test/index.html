@@ -6152,8 +6152,14 @@ function applyAct(x,quiet){
   else if(a.t==="ask"){ el("btn-ask").click(); flash(el("btn-ask"),quiet); }
   else if(a.t==="thrRec"){ if(!el("tThrMemo").hidden){ el("tThrVal").value=a.v; el("tThrRec").click(); } }
   else if(a.t==="thrCancel"){ el("tThrMemo").hidden=true; }
-  else if(quiet) return;
-  else if(a.t==="thr"){
+  else if(a.t==="run"){ PB.simWant=a.on; if(simRunning()!==a.on) el("btn-run").click(); }
+  else if(a.t==="zoom"){ el("btn-zoom").click(); }
+  else if(a.t==="thr"||a.t==="amp"){ PB.simWant=true; if(!quiet) applyTest(a); }
+  else if(quiet){ if(a.t==="z"){ var ze=el(a.ch==="A"?"r-zA":"r-zV"); if(ze) ze.value=a.v; } }
+  else applyTest(a);
+}
+function applyTest(a){
+  if(a.t==="thr"){
     el("ptabs").children[6].click();
     setCtl("tThrCh",a.ch); setCtl("tThrMode",a.mode); setCtl("tThrRate",a.rate,"input"); setCtl("tThrAv",a.av,"input");
     setCtl("tThrOut",a.out,"input"); setCtl("tThrPw",a.pw); setCtl("tThrN",a.n);
@@ -6164,8 +6170,6 @@ function applyAct(x,quiet){
   else if(a.t==="amp"){ el("ptabs").children[7].click(); setCtl("tAmpCh",a.ch); setCtl("tAmpMode",a.mode); setCtl("tAmpRate",a.rate,"input"); if(a.av!=null) setCtl("tAmpAv",a.av,"input"); el("tAmpGo").click(); flash(el("tAmpGo")); }
   else if(a.t==="ampStop"){ el("tAmpStop").click(); }
   else if(a.t==="z"){ el("ptabs").children[8].click(); var zb=el(a.ch==="A"?"z-a":"z-v"); zb.click(); el(a.ch==="A"?"r-zA":"r-zV").value=a.v; flash(zb); }
-  else if(a.t==="run"){ if(simRunning()!==a.on) el("btn-run").click(); }
-  else if(a.t==="zoom"){ el("btn-zoom").click(); }
   else if(a.t==="band"){ /* 再生中は不応期を常に表示する */ }
 }
 function caseIdx(title){ for(var i=0;i<S.cases.length;i++) if(S.cases[i].title===title) return i; return -1; }
@@ -6201,16 +6205,20 @@ function bubble(c){
 function pbSetPlaying(on){
   PB.playing=on; el("tx-pplay").textContent=on?"一時停止":(PB.done?"最初から":"再生");
   if(!on){ if(simRunning()){ el("btn-run").click(); PB.simPausedByMe=true; } }
-  else if(PB.simPausedByMe){ if(!simRunning()) el("btn-run").click(); PB.simPausedByMe=false; }
+  else if(PB.simPausedByMe){ if(!simRunning()&&PB.simWant!==false) el("btn-run").click(); PB.simPausedByMe=false; }
   PB.last=0;
 }
 /* その問題を最初から組み直し、target 秒までの操作を一気に反映する */
 PB.load=function(no,target){
   var q=null; PB.rec.questions.forEach(function(x){ if(x.no===no) q=x; }); if(!q) return;
   var ci=caseOf(q); if(ci<0){ pbCap({t:0,k:"再生",m:"この問題の症例が見つかりません"}); return; }
+  /* 前の位置で動いていたテストと表示を片づけてから組み直す */
+  try{ el("tThrHold").dispatchEvent(new PointerEvent("pointerup",{bubbles:true,cancelable:true})); if(!el("prog-test").hidden&&el("tAmpStop")) el("tAmpStop").click(); }catch(e){}
+  for(var zz=0;zz<8&&el("btn-zoom").textContent!=="掃引 25 mm/s";zz++) el("btn-zoom").click();
+  PB.simWant=true;
   clearBubs(); PB.q=q; PB.dur=Math.max(q.sec||0,q.log.length?q.log[q.log.length-1].t:0,1);
   PB.clock=0; PB.idx=0; PB.debt=0; PB.done=false; PB.anchor="scope"; PB.simPausedByMe=false;
-  S.load(ci);
+  S.load(ci); el("tThrMemo").hidden=true;
   el("pill-case").textContent="再生　問 "+q.no+" / "+PB.rec.questions.length+"　"+q.cat;
   el("prog-note").className="note"; el("prog-note").textContent="操作の再生中です。画面は操作できません。";
   el("ptabs").children[0].click();
@@ -6221,6 +6229,22 @@ PB.load=function(no,target){
   var lastX=null;
   while(PB.idx<q.log.length&&q.log[PB.idx].t<=target){ lastX=q.log[PB.idx]; if(target>0) applyAct(lastX,true); PB.idx++; }
   if(target===0) PB.idx=0;
+  /* 頭出しした位置がテストの途中なら、そのテストを始め直して、経過したぶんだけ進める */
+  if(target>0){
+    /* テストを始めると波形は自動で動き出す。経過は、波形が動いていた時間だけを数える（途中の一時停止は除く） */
+    var open=null, ran=0, on=true, from=0;
+    for(var k=0;k<PB.idx;k++){ var xa=q.log[k], aa=xa.a;
+      if(aa&&(aa.t==="thr"||aa.t==="amp")){ open=xa; ran=0; on=true; from=xa.t; PB.simWant=true; }
+      else if(aa&&(aa.t==="thrEnd"||aa.t==="thrCancel"||aa.t==="ampStop"||aa.t==="thrRec")) open=null;
+      else if(open&&open.a.t==="amp"&&xa.k==="テスト") open=null;
+      else if(open&&aa&&aa.t==="run"){ if(on) ran+=xa.t-from; on=aa.on; from=xa.t; } }
+    if(open&&on) ran+=target-from;
+    if(open&&(open.a.t==="thr"||ran<12)){
+      try{ applyTest(open.a); S.fast(Math.max(0,Math.round(ran*1000))); }catch(e){}
+      PB.simWant=on;
+      if(!on&&simRunning()) el("btn-run").click();
+    }
+  }
   PB.clock=target; pbCap(target>0?lastX:q.log[0]); pbMarks(); pbTime(); window.scrollTo(0,0);
 };
 function pbFrame(ts){
