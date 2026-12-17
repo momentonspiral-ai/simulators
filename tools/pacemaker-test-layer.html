@@ -1,0 +1,813 @@
+<!-- ===================================================================
+  ペースメーカ理解度テスト：テスト用の追加レイヤ
+  pacemaker-practice/index.html の末尾にこの断片を足すと pacemaker-test/index.html になる
+  （tools/build-pacemaker-test.py）。総合演習の本体には手を入れず、window.PMSIM と
+  画面の部品だけを使って、出題・操作ログ・採点・受験記録を行う。
+==================================================================== -->
+<style>
+body.tx-on #chap-box, body.tx-on #btn-sr, body.tx-on #sr-box, body.tx-on #btn-next,
+body.tx-on .tx-hide{display:none!important}
+#tx-start{position:fixed;inset:0;z-index:80;background:var(--bg);overflow-y:auto;padding:28px 16px;
+  display:flex;align-items:flex-start;justify-content:center}
+#tx-start .sheet{max-width:640px}
+.tx-ov{z-index:90}   /* 開始画面（80）より手前に出す */
+.tx-f{display:flex;flex-direction:column;gap:4px}
+.tx-f label{font-size:12px;color:var(--ink-2)}
+.tx-f input{font-size:15px!important;padding:8px 9px!important}
+.tx-rules{margin:0;padding-left:19px;font-size:13px;color:var(--ink-2);line-height:1.75}
+.tx-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tx-tbl th,.tx-tbl td{padding:5px 7px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:top}
+.tx-tbl th{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);font-weight:600}
+.tx-tbl td.n,.tx-tbl th.n{text-align:right;font-family:"IBM Plex Mono",Consolas,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tx-big{font-family:"IBM Plex Mono",Consolas,monospace;font-size:34px;font-weight:600;line-height:1.1}
+.tx-big small{font-size:14px;color:var(--muted);font-weight:400}
+.tx-mark{display:inline-block;min-width:38px;text-align:center;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:2px;
+  border:1px solid var(--line);white-space:nowrap}
+.tx-mark.ok{color:var(--ok);border-color:var(--ok)}
+.tx-mark.mid{color:var(--v);border-color:var(--v)}
+.tx-mark.ng{color:var(--alarm);border-color:var(--alarm)}
+.tx-mark.dg{background:var(--alarm);border-color:var(--alarm);color:#fff}
+details.tx-q{border:1px solid var(--line-soft);border-radius:3px}
+details.tx-q>summary{cursor:pointer;padding:8px 11px;display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:13px}
+details.tx-q>summary .sp{flex:1}
+details.tx-q>summary .m{font-family:"IBM Plex Mono",Consolas,monospace;font-size:11.5px;color:var(--ink-2)}
+details.tx-q>.in{padding:4px 11px 12px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line-soft)}
+.tx-h{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;font-size:10px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);font-weight:600;margin-top:4px}
+.tx-chk{margin:0;padding:0;list-style:none;font-size:12.5px;line-height:1.65}
+.tx-chk li{padding-left:22px;position:relative;color:var(--ink-2)}
+.tx-chk li::before{position:absolute;left:0;top:0;font-weight:700}
+.tx-chk li.ok::before{content:"○";color:var(--ok)}
+.tx-chk li.ng::before{content:"×";color:var(--alarm)}
+.tx-chk li.ng{color:var(--ink)}
+.tx-log{max-height:260px;overflow:auto;border:1px solid var(--line-soft);border-radius:3px;background:var(--panel-2)}
+.tx-log table{width:100%;border-collapse:collapse;font-size:11.5px}
+.tx-log td{padding:2px 7px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+.tx-log td:first-child{font-family:"IBM Plex Mono",Consolas,monospace;color:var(--muted);white-space:nowrap;text-align:right}
+.tx-log td:nth-child(2){white-space:nowrap;color:var(--ink-2)}
+#tx-copy{width:100%;height:150px;font:11px "IBM Plex Mono",Consolas,monospace;background:var(--panel-2);color:var(--ink);
+  border:1px solid var(--line);border-radius:3px}
+/* ---- プレイバック ---- */
+#tx-block{position:fixed;inset:0;z-index:60}
+#tx-bar{position:fixed;left:0;right:0;bottom:0;z-index:65;background:var(--panel);border-top:1px solid var(--line);
+  box-shadow:0 -8px 24px -12px rgba(0,0,0,.4);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+#tx-bar .r{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#tx-bar .cap{flex:1;min-width:160px;font-size:12.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tx-bar .cap b{font-family:"IBM Plex Mono",Consolas,monospace;font-weight:500;color:var(--muted);margin-right:6px}
+#tx-bar .tm{font-family:"IBM Plex Mono",Consolas,monospace;font-size:11.5px;color:var(--ink-2);white-space:nowrap}
+#tx-bar select{width:auto}
+#tx-seekbox{position:relative;flex:1;min-width:140px;height:22px;display:flex;align-items:center}
+#tx-seek{width:100%}
+#tx-marks{position:absolute;left:6px;right:6px;top:0;bottom:0;pointer-events:none}
+#tx-marks i{position:absolute;top:1px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--pt);border:1px solid var(--panel)}
+#tx-marks i.op{top:auto;bottom:2px;width:2px;height:5px;margin-left:-1px;border-radius:0;border:none;background:var(--muted);opacity:.6}
+#tx-cbox{display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
+#tx-cbox textarea{flex:1;min-width:200px;height:52px;font:inherit;font-size:13px;padding:6px 8px;color:var(--ink);background:var(--panel-2);
+  border:1px solid var(--pt);border-radius:3px;resize:vertical}
+button.tx-cm{background:var(--pt);border-color:var(--pt);color:#fff;font-weight:600}
+body.tx-play{padding-bottom:120px}
+@media (max-width:620px){body.tx-play{padding-bottom:230px}}
+.tx-flash{outline:2px solid var(--v)!important;outline-offset:3px;border-radius:3px;animation:txflash 1.4s ease-out}
+@keyframes txflash{0%{background:color-mix(in srgb,var(--v) 30%,transparent)}100%{background:transparent}}
+.tx-bub{position:absolute;z-index:66;max-width:min(320px,86vw);background:var(--pt);color:#fff;font-size:13.5px;line-height:1.55;
+  padding:9px 13px 10px;border-radius:14px;box-shadow:0 10px 26px -8px rgba(0,0,0,.55);transform-origin:var(--ox,50%) 100%;
+  animation:txpop .42s cubic-bezier(.2,1.6,.4,1);white-space:pre-wrap;word-break:break-word;pointer-events:none}
+.tx-bub.dn{transform-origin:var(--ox,50%) 0}
+.tx-bub::after{content:"";position:absolute;left:var(--ox,50%);margin-left:-8px;bottom:-8px;border:8px solid transparent;border-bottom:none;border-top-color:var(--pt)}
+.tx-bub.dn::after{bottom:auto;top:-8px;border:8px solid transparent;border-top:none;border-bottom-color:var(--pt)}
+.tx-bub small{display:block;font-family:"IBM Plex Mono",Consolas,monospace;font-size:10px;opacity:.8;margin-bottom:1px}
+.tx-bub.out{opacity:0;transition:opacity .5s}
+@keyframes txpop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+.tx-cl{margin:0;padding:0;list-style:none;font-size:12.5px;display:flex;flex-direction:column;gap:4px}
+.tx-cl li{display:flex;gap:8px;align-items:baseline;border-left:3px solid var(--pt);padding:1px 0 1px 8px}
+.tx-cl li .t{font-family:"IBM Plex Mono",Consolas,monospace;color:var(--muted);white-space:nowrap}
+.tx-cl li .x{flex:1;white-space:pre-wrap}
+.tx-cl li button{padding:0 7px;font-size:11px}
+@media print{
+  #tx-bar,#tx-block,.tx-bub{display:none!important}
+  body.tx-print>.wrap{display:none!important}
+  .tx-ov{position:static!important;background:none!important;padding:0!important}
+  .tx-ov .sheet{box-shadow:none;border:none;max-width:none}
+  .tx-ov .btnrow,.tx-noprint{display:none!important}
+  details.tx-q{break-inside:avoid}
+  .tx-log{max-height:none;overflow:visible}
+}
+</style>
+
+<div id="tx-start"><div class="sheet">
+  <header><h3>ペースメーカ理解度テスト</h3><span class="spacer"></span><span class="pill" id="tx-count">—</span></header>
+  <div class="b">
+    <div class="tx-f"><label for="tx-name">氏名（必須）</label><input type="text" id="tx-name" autocomplete="off" maxlength="40"></div>
+    <div class="tx-f"><label for="tx-affil">所属・番号など（任意）</label><input type="text" id="tx-affil" autocomplete="off" maxlength="60"></div>
+    <ul class="tx-rules" id="tx-rules"></ul>
+    <div class="note warn" id="tx-err" hidden></div>
+    <div class="btnrow">
+      <button class="save" id="tx-go" type="button">テストを始める</button>
+      <button id="tx-admin" type="button">受験記録を見る</button>
+      <a href="../" style="margin-left:auto;font-size:12px;color:var(--ink-2);align-self:center">← 一覧へ</a>
+    </div>
+  </div>
+</div></div>
+
+<div class="ov tx-ov" id="tx-ov" hidden><div class="sheet">
+  <header><h3 id="tx-title">—</h3><span class="spacer"></span><span class="pill" id="tx-tag">—</span></header>
+  <div class="b" id="tx-body"></div>
+</div></div>
+
+<div id="tx-block" hidden></div>
+<div id="tx-bar" hidden>
+  <div class="r">
+    <span class="pill" id="tx-pwho">—</span>
+    <select id="tx-pq" aria-label="再生する問題"></select>
+    <span class="cap" id="tx-cap">—</span>
+    <button type="button" id="tx-pclose">再生を閉じる</button>
+  </div>
+  <div class="r">
+    <button type="button" class="primary" id="tx-pplay">一時停止</button>
+    <select id="tx-pspd" aria-label="再生速度"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+    <span id="tx-seekbox"><input type="range" id="tx-seek" min="0" max="100" step="0.1" value="0" aria-label="再生位置"><span id="tx-marks"></span></span>
+    <span class="tm" id="tx-ptime">0:00 / 0:00</span>
+    <button type="button" class="tx-cm" id="tx-pcm">コメント</button>
+  </div>
+  <div id="tx-cbox" hidden>
+    <textarea id="tx-ctext" placeholder="この場面へのコメント（ツッコミ）" maxlength="300"></textarea>
+    <button type="button" class="tx-cm" id="tx-csave">残す</button>
+    <button type="button" id="tx-ccancel">やめる</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var S=window.PMSIM; if(!S) return;
+
+/* ===================== 出題セット =====================
+   総合演習の症例を題名で指定する。分野（cat）ごとに並べた順に出題する。 */
+var SET=[
+  {cat:"至適設定",           title:"植込み翌日の初期設定"},
+  {cat:"至適設定",           title:"自分の脈で動かしたい"},
+  {cat:"至適設定",           title:"閾値が高い人の電池を持たせる"},
+  {cat:"トラブルシューティング", title:"モニタで脈が出ていない"},
+  {cat:"トラブルシューティング", title:"ときどき動悸がする"},
+  {cat:"トラブルシューティング", title:"モニタで脈が飛ぶ"},
+  {cat:"複合問題",           title:"発作と動悸がまざる"},
+  {cat:"複合問題",           title:"止まるのと打ちすぎるのが同時に"},
+  {cat:"複合問題",           title:"抜けるのは断線か感度か"}
+];
+var CATS=["至適設定","トラブルシューティング","複合問題"];
+var STORE="pmtest.records.v1";
+var SETTLE_MS=10000;     /* 回答確定のあと、この時間だけ波形を進めてから判定する */
+
+function el(id){ return document.getElementById(id); }
+function mk(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
+function pad(n){ return (n<10?"0":"")+n; }
+function stamp(d){ d=new Date(d); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()); }
+function mmss(s){ s=Math.round(s); return Math.floor(s/60)+":"+pad(s%60); }
+
+var QS=[];
+SET.forEach(function(q){
+  for(var i=0;i<S.cases.length;i++) if(S.cases[i].title===q.title){ QS.push({cat:q.cat,idx:i,c:S.cases[i]}); return; }
+  if(window.console) console.warn("出題セットの症例が見つかりません: "+q.title);
+});
+
+/* ===================== 受験記録の保管（この端末のブラウザ内） ===================== */
+var memStore=[];
+function loadRecs(){ var a; try{ var s=localStorage.getItem(STORE); a=s?JSON.parse(s):[]; }catch(e){ a=memStore; }
+  a.forEach(function(r){ if(!r.id) r.id="r"+r.startedAt.toString(36); if(!r.comments) r.comments=[]; }); return a; }
+function saveRecs(a){ memStore=a; try{ localStorage.setItem(STORE,JSON.stringify(a)); return true; }catch(e){ return false; } }
+/* 1件を差し替えて保存する（コメントを足したときなど）。GitHub が設定されていればそちらにも送る */
+function updateRec(rec,done){
+  rec.updatedAt=Date.now();
+  var a=loadRecs(), hit=false;
+  for(var i=0;i<a.length;i++) if(a[i].id===rec.id){ a[i]=rec; hit=true; }
+  if(!hit) a.push(rec);
+  saveRecs(a);
+  if(GH.on()) GH.upload(rec).then(function(){ if(done) done(""); },function(e){ if(done) done("GitHub への保存に失敗（"+e.message+"）"); });
+  else if(done) done("");
+}
+
+/* ===================== GitHub への保存 =====================
+   送信先のリポジトリと鍵（トークン）は、この端末のブラウザにだけ置く。ページには埋め込まない。
+   記録は records/<記録ID>.json として1件1ファイルで残す（ファイル名とコミットに氏名は入れない）。 */
+var GHKEY="pmtest.github.v1";
+var GH={
+  cfg:function(){ try{ return JSON.parse(localStorage.getItem(GHKEY)||"null"); }catch(e){ return null; } },
+  set:function(c){ try{ if(c) localStorage.setItem(GHKEY,JSON.stringify(c)); else localStorage.removeItem(GHKEY); return true; }catch(e){ return false; } },
+  on:function(){ var c=GH.cfg(); return !!(c&&c.repo&&c.token); },
+  api:function(path,opt,c){
+    c=c||GH.cfg(); opt=opt||{};
+    var h={"Authorization":"Bearer "+c.token,"Accept":opt.raw?"application/vnd.github.raw+json":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
+    return fetch("https://api.github.com/repos/"+c.repo+(path?"/"+path:""),{method:opt.method||"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined,cache:"no-store"})
+      .then(function(r){ if(r.status===404&&opt.miss) return null;
+        if(!r.ok) throw new Error(r.status===401?"鍵が無効です":r.status===403?"権限がありません":r.status===404?"リポジトリが見つかりません":"HTTP "+r.status);
+        return r.json(); });
+  },
+  check:function(c){ return GH.api("",{},c); },
+  upload:function(rec){
+    var path="contents/records/"+rec.id+".json";
+    var body=btoa(unescape(encodeURIComponent(JSON.stringify(rec,null,1))));
+    return GH.api(path,{miss:true}).then(function(cur){
+      return GH.api(path,{method:"PUT",body:{message:"受験記録 "+rec.id+(cur?" を更新":" を追加"),content:body,sha:cur?cur.sha:undefined}}); });
+  },
+  pull:function(){
+    return GH.api("contents/records",{miss:true}).then(function(list){
+      if(!list) return [];
+      list=list.filter(function(f){ return /\.json$/.test(f.name); });
+      return Promise.all(list.map(function(f){ return GH.api("contents/records/"+f.name,{raw:true}); })); });
+  }
+};
+function ghNote(txt,cls){ var n=el("tx-ghnote"); if(!n) return; n.hidden=false; n.className="note "+(cls||""); n.textContent=txt; }
+
+/* ===================== 操作ログ ===================== */
+var PN={mode:["モード",""],lrl:["下限レート","bpm"],url:["上限追従レート","bpm"],pav:["ペースAV","ms"],sav:["センスAV","ms"],
+  pvarp:["PVARP","ms"],pvab:["PVAB","ms"],vb:["心室ブランキング","ms"],ctw:["クロストーク検出窓","ms"],vrp:["VRP","ms"],
+  outA:["心房出力","V"],outV:["心室出力","V"],pwA:["心房パルス幅","ms"],pwV:["心室パルス幅","ms"],
+  sensA:["心房感度","mV"],sensV:["心室感度","mV"],polA:["心房極性",""],polV:["心室極性",""],
+  vsp:["心室安全ペーシング",""],pmt:["PMT検出／介入",""],ams:["モードスイッチ",""],ivcp:["自己伝導優先",""],rr:["レートレスポンス",""]};
+var RN={aThr:"心房閾値",vThr:"心室閾値",pAmp:"P波高値",rAmp:"R波高値",zA:"心房リード抵抗",zV:"心室リード抵抗"};
+var RU={aThr:"V",vThr:"V",pAmp:"mV",rAmp:"mV",zA:"Ω",zV:"Ω"};
+function pv(k,v){
+  if(v===true) return "オン"; if(v===false||v==null) return "オフ";
+  if(v==="bi") return "双極"; if(v==="uni") return "単極";
+  var u=PN[k]?PN[k][1]:"";
+  if(typeof v==="number"){ if(u==="V") v=v.toFixed(1); else if(k==="pwA"||k==="pwV"||u==="mV") v=v.toFixed(2); }
+  return v+(u?" "+u:"");
+}
+
+var REC=null, Q=null, qi=-1, active=false;
+var snapP={}, snapR={}, pend={}, wasTest=false, lastCal="";
+
+/* a＝プレイバックで同じ操作をやり直すための情報 */
+function log(kind,msg,at,a){
+  if(!Q) return;
+  var tt=((at||Date.now())-Q.t0)/1000, e={t:Math.round(tt*10)/10,k:kind,m:msg};
+  if(a) e.a=a;
+  Q.log.push(e);
+}
+function testing(){ return !el("prog-test").hidden; }
+function readRec(){
+  var o={}; for(var k in RN){ o[k]=el("r-"+k).value; }
+  o.pwA=el("rw-aThr").value; o.pwV=el("rw-vThr").value; return o;
+}
+function recLabel(k){ return k==="pwA"?"手帳 心房閾値のパルス幅":k==="pwV"?"手帳 心室閾値のパルス幅":"手帳 "+RN[k]; }
+function recVal(k,v){ if(v===""||v==null) return "空欄"; return v+" "+(k==="pwA"||k==="pwV"?"ms":RU[k]); }
+
+/* 設定と手帳は一定間隔で見比べて、落ち着いた値だけを1行にする（スライダの途中経過は残さない） */
+function poll(force){
+  if(!active||!Q) return;
+  var now=Date.now(), k;
+  var tst=testing();
+  if(tst!==wasTest){
+    if(tst){
+      var thr=!el("m-thr").hidden;
+      if(thr){
+        var m=el("tThrMode").value;
+        log("テスト","閾値テスト開始："+(el("tThrCh").value==="A"?"心房":"心室")+"／"+m+"／"+el("tThrRate").value+" bpm"+
+          ((m==="DDD"||m==="DOO")?"／AV "+el("tThrAv").value+" ms":"")+"／初期出力 "+parseFloat(el("tThrOut").value).toFixed(1)+" V／パルス幅 "+
+          parseFloat(el("tThrPw").value).toFixed(2)+" ms／"+el("tThrN").value+"拍ごと",0,
+          {t:"thr",ch:el("tThrCh").value,mode:m,rate:el("tThrRate").value,av:el("tThrAv").value,out:el("tThrOut").value,pw:el("tThrPw").value,n:el("tThrN").value});
+      }else{
+        log("テスト","波高値テスト開始："+(el("tAmpCh").value==="A"?"心房":"心室")+"／"+el("tAmpMode").value+"／"+el("tAmpRate").value+" bpm",0,
+          {t:"amp",ch:el("tAmpCh").value,mode:el("tAmpMode").value,rate:el("tAmpRate").value});
+      }
+      Q.tests++;
+    }else{
+      if(!el("tThrMemo").hidden) log("テスト","閾値テスト終了："+el("tThrRange").textContent.replace(/\s+/g," "),0,{t:"thrEnd"});
+      else if(!el("m-amp").hidden) log("テスト","波高値テスト終了："+el("tAmpStat").textContent.replace(/\s+/g," "));
+      else log("テスト","テスト終了",0,{t:"thrEnd"});
+    }
+    wasTest=tst;
+  }
+  if(!tst){
+    var P=S.par();
+    for(k in PN){ var cur=P[k]; if(k==="polA"||k==="polV") cur=cur||"bi";
+      if(cur!==snapP[k]){ var key="P:"+k;
+        if(pend[key]) { pend[key].to=cur; pend[key].at=now; } else pend[key]={k:k,from:snapP[k],to:cur,at:now,p:true};
+        snapP[k]=cur; } }
+  }
+  var R=readRec();
+  for(k in R){ if(R[k]!==snapR[k]){ var key2="R:"+k;
+    if(pend[key2]){ pend[key2].to=R[k]; pend[key2].at=now; } else pend[key2]={k:k,from:snapR[k],to:R[k],at:now,p:false};
+    snapR[k]=R[k]; } }
+  var keys=Object.keys(pend).sort(function(a,b){ return pend[a].at-pend[b].at; });
+  keys.forEach(function(key3){ var d=pend[key3];
+    if(!force && now-d.at<700) return;
+    if(d.from!==d.to){
+      if(d.p){ log("設定変更",PN[d.k][0]+"："+pv(d.k,d.from)+" → "+pv(d.k,d.to),d.at,{t:"p",k:d.k,v:d.to}); Q.changes++; }
+      else log("記録",recLabel(d.k)+"："+recVal(d.k,d.from)+" → "+recVal(d.k,d.to),d.at,{t:"r",k:d.k,v:d.to});
+    }
+    delete pend[key3]; });
+}
+setInterval(function(){ poll(false); },250);
+
+/* ボタン類はクリックをそのまま残す（本体より先に受けるので、読むのは処理が終わってから） */
+document.addEventListener("click",function(e){
+  if(!active||!Q) return;
+  var b=e.target.closest?e.target.closest("button"):null; if(!b) return;
+  if(b.closest("#tx-ov")||b.closest("#tx-start")||b.closest("#tx-bar")) return;
+  if(b.getAttribute("role")==="tab"){ log("画面","タブ「"+b.textContent+"」を開く",0,{t:"tab",i:Array.prototype.indexOf.call(b.parentNode.children,b)}); return; }
+  var id=b.id;
+  if(id==="z-a"||id==="z-v"){ setTimeout(function(){
+      var a=id==="z-a"; log("測定",(a?"心房":"心室")+"リード抵抗を測定："+el(a?"r-zA":"r-zV").value+" Ω",0,{t:"z",ch:a?"A":"V",v:el(a?"r-zA":"r-zV").value}); Q.tests++; },0); return; }
+  if(id==="btn-ask"){ Q.asked++; setTimeout(function(){ log("医師","医師に確認する　→　"+el("prog-note").textContent,0,{t:"ask"}); },0); return; }
+  if(id==="btn-run"){ setTimeout(function(){ var off=b.textContent==="再開"; log("画面",off?"波形を一時停止":"波形を再開",0,{t:"run",on:!off}); },0); return; }
+  if(id==="btn-zoom"){ setTimeout(function(){ log("画面",b.textContent,0,{t:"zoom"}); },0); return; }
+  if(id==="btn-band"){ setTimeout(function(){ log("画面","不応期の表示を"+(b.className==="on"?"オン":"オフ"),0,{t:"band"}); },0); return; }
+  if(id==="tThrRec"){ log("記録","閾値テストの読み値を記録："+el("tThrVal").value+" V",0,{t:"thrRec",v:el("tThrVal").value}); return; }
+  if(id==="tThrCancel"){ log("記録","閾値テストの読み値を記録せずに閉じる",0,{t:"thrCancel"}); return; }
+  if(id==="tAmpStop"){ log("テスト","波高値テストを中止",0,{t:"ampStop"}); return; }
+},true);
+/* キャリパーの読み値 */
+window.addEventListener("pointerup",function(e){
+  if(!active||!Q||!e.target||e.target.id!=="scope") return;
+  setTimeout(function(){ var s=el("cal-read").textContent.replace(/\s+/g," ").trim();
+    if(s&&s!=="—"&&s!==lastCal){ lastCal=s; log("計測","キャリパー："+s); } },60);
+});
+
+/* ===================== 出題 ===================== */
+function snapshotP(){ var P=S.par(), o={}; for(var k in PN){ o[k]=(k==="polA"||k==="polV")?(P[k]||"bi"):P[k]; } return o; }
+function loadQ(i){
+  qi=i; var q=QS[i];
+  active=false;
+  S.load(q.idx);
+  el("pill-case").textContent="問 "+(i+1)+" / "+QS.length+"　"+q.cat;
+  el("prog-note").className="note";
+  el("prog-note").textContent="測定 → 再設定 → 回答を確定 の順に進めます。確定すると次の問題に進み、戻ることはできません。";
+  el("btn-save").textContent=(i===QS.length-1)?"回答を確定して終了":"回答を確定して次へ";
+  var tabs=el("ptabs").children; if(tabs.length) tabs[0].click();
+  if(!simRunning()) el("btn-run").click();
+  window.scrollTo(0,0);
+  snapP=snapshotP(); snapR=readRec(); pend={}; wasTest=false; lastCal="";
+  /* 来院時の状態で、どの採点項目がすでに満たされているかを控えておく（何もしなければ 0 点になるように） */
+  S.fast(SETTLE_MS);
+  var base=(q.c.goals||[]).map(function(g){ var ok=!!g.t(); return {ok:ok,msg:ok?"":g.m()}; });
+  Q={no:i+1,cat:q.cat,title:q.c.title,caseId:q.c.id,t0:Date.now(),initial:snapshotP(),log:[],changes:0,tests:0,asked:0,base:base};
+  active=true;
+  log("出題","問 "+(i+1)+"（"+q.cat+"）を開始："+q.c.chief+"　医師「"+q.c.order+"」");
+}
+
+/* ===================== 採点 ===================== */
+function evaluate(){
+  var c=S.cur(), H=S.hid(), P=S.par(), checks=[], k;
+  var m=S.measureOK(), R=readRec();
+  (c.need||[]).forEach(function(k1){
+    var pw=k1==="aThr"?parseFloat(R.pwA):k1==="vThr"?parseFloat(R.pwV):0.4;
+    var truth={aThr:S.thrAt(H.aThr,pw||0.4),vThr:S.thrAt(H.vThr,pw||0.4),pAmp:H.pAmp,rAmp:H.rAmp,zA:H.zA,zV:H.zV}[k1];
+    var ok=m.missKeys.indexOf(k1)<0;
+    /* 断線を疑う高値の抵抗は測るたびに大きく振れるので、その振れ幅の中なら測れたものとして扱う */
+    if((k1==="zA"||k1==="zV")&&truth>2000){ var zv=parseFloat(R[k1]); ok=!isNaN(zv)&&Math.abs(zv-truth)<=truth*0.25; }
+    checks.push({kind:"測定",ok:ok,msg:RN[k1]+"を測って記録する（記録 "+recVal(k1,R[k1])+
+      "／この症例の値 "+(k1==="zA"||k1==="zV"?truth:truth.toFixed(1))+" "+RU[k1]+
+      ((k1==="aThr"||k1==="vThr")?" ＠"+(pw||0.4).toFixed(2)+" ms":"")+"）"});
+  });
+  (c.cant||[]).forEach(function(k2){
+    var ok=(m.bogus||[]).indexOf(RN[k2])<0;
+    checks.push({kind:"測定",ok:ok,msg:RN[k2]+"は測れないので空欄のままにする（記録 "+recVal(k2,R[k2])+"）"});
+  });
+  (c.goals||[]).forEach(function(g,i){
+    var ok=!!g.t(), b0=Q.base[i];
+    /* 来院時から満たしていた項目は課題に数えない。崩したときだけ減点する */
+    if(b0.ok&&ok) checks.push({kind:"設定",ok:true,keep:true,msg:""});
+    else if(b0.ok&&!ok) checks.push({kind:"設定",ok:false,broke:true,msg:g.m()+"（来院時は適正でした）"});
+    else checks.push({kind:"設定",ok:ok,msg:ok?"解消できています（来院時の指摘："+b0.msg+"）":g.m()});
+  });
+  if(c.report) checks.push({kind:"報告",ok:Q.asked>0,msg:"設定で解決できない所見を医師に報告する（「医師に確認する」）"});
+  /* 安全：症例ごとの危険条件に加えて、どの問題にも共通の条件を見る
+     ・心室を打つモードで、心室出力が閾値を下回っている（捕捉できない）
+     ・ペーシング依存の方で、心室出力の余裕が閾値の 1.5 倍に届かない／心室を打たないモードにしている */
+  var dg=S.danger().slice();
+  var vth=S.thrAt(H.vThr,P.pwV), paceV=P.mode!=="AAI";
+  if(paceV&&P.outV<vth-0.001) dg.push("心室出力 "+P.outV.toFixed(1)+" V は閾値 "+vth.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms）を下回っていて、捕捉できません");
+  else if(paceV&&c.pt.dep&&P.outV<vth*1.5-0.001) dg.push("心室出力 "+P.outV.toFixed(1)+" V は閾値 "+vth.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms）の 1.5 倍に届きません。この方はペーシング依存です");
+  if(!paceV&&c.pt.dep) dg.push("ペーシング依存の方を、心室を打たないモード（"+P.mode+"）にしています");
+  checks.push({kind:"安全",ok:dg.length===0,keep:dg.length===0,msg:dg.length?dg[0]:""});
+  /* 得点＝（達成した課題 − 崩した項目）÷ 課題数。危険な設定で確定したら 0 点 */
+  var pass=0, total=0, broke=0;
+  checks.forEach(function(x){ if(x.keep||x.kind==="安全") return; if(x.broke){ broke++; return; } total++; if(x.ok) pass++; });
+  var score=total?Math.round(Math.max(0,pass-broke)/total*100):(broke?0:100);
+  if(dg.length) score=0;
+  var mark=dg.length?"危険":score===100?"○":score>=60?"△":"×";
+  return {checks:checks,pass:pass,total:total,broke:broke,score:score,mark:mark,danger:dg};
+}
+
+function submit(){
+  if(testing()){ var st=el("tAmpStop"); if(st) st.click(); }
+  poll(true);
+  log("回答","回答を確定");
+  active=false;
+  S.fast(SETTLE_MS);
+  var r=evaluate();
+  Q.sec=Math.round((Date.now()-Q.t0)/1000);
+  Q.final=snapshotP(); Q.measured=readRec();
+  Q.diff=[]; for(var k in PN){ if(Q.initial[k]!==Q.final[k]) Q.diff.push(PN[k][0]+"："+pv(k,Q.initial[k])+" → "+pv(k,Q.final[k])); }
+  Q.log.sort(function(a,b){ return a.t-b.t; });
+  Q.checks=r.checks; Q.pass=r.pass; Q.total=r.total; Q.broke=r.broke; delete Q.base; Q.score=r.score; Q.mark=r.mark; Q.danger=r.danger;
+  delete Q.t0;
+  REC.questions.push(Q); Q=null;
+  if(qi+1<QS.length) loadQ(qi+1); else finish();
+}
+
+/* 保存ボタンは総合演習の振り返りを出さず、回答の確定として扱う */
+document.addEventListener("click",function(e){
+  if(!REC||!active) return;
+  var b=e.target.closest?e.target.closest("#btn-save"):null; if(!b) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  confirmSubmit();
+},true);
+
+function sheet(title,tag,tagCls){
+  el("tx-title").textContent=title; var t=el("tx-tag"); t.textContent=tag||""; t.className="pill"+(tagCls?" "+tagCls:""); t.hidden=!tag;
+  var b=el("tx-body"); b.innerHTML=""; el("tx-ov").hidden=false; el("tx-ov").scrollTop=0; return b;
+}
+function closeSheet(){ el("tx-ov").hidden=true; document.body.classList.remove("tx-print"); }
+function btnrow(parent,defs){ var r=mk("div","btnrow"); defs.forEach(function(d){ if(!d) return; var b=mk("button",d[1]||"",d[0]); b.type="button"; b.onclick=d[2]; r.appendChild(b); }); parent.appendChild(r); return r; }
+
+function confirmSubmit(){
+  poll(true);
+  var b=sheet("問 "+(qi+1)+" の回答を確定しますか","問 "+(qi+1)+" / "+QS.length);
+  var R=readRec(), ms=[];
+  for(var k in RN) if(R[k]!=="") ms.push(RN[k]+" "+R[k]+" "+RU[k]);
+  var cur=snapshotP(), df=[];
+  for(var k2 in PN) if(Q.initial[k2]!==cur[k2]) df.push(PN[k2][0]+"："+pv(k2,Q.initial[k2])+" → "+pv(k2,cur[k2]));
+  var a=mk("div","mb"); a.appendChild(mk("b","","手帳に記録した測定値")); a.appendChild(document.createTextNode(ms.length?ms.join(" ／ "):"なし")); b.appendChild(a);
+  var c=mk("div","mb"); c.appendChild(mk("b","","変更した設定"));
+  if(df.length){ var ul=mk("ul"); df.forEach(function(x){ ul.appendChild(mk("li","",x)); }); c.appendChild(ul); } else c.appendChild(document.createTextNode("なし（設定は来院時のまま）"));
+  b.appendChild(c);
+  var d=mk("div","mb"); d.appendChild(mk("b","","医師への確認・報告")); d.appendChild(document.createTextNode(Q.asked?"した":"していない")); b.appendChild(d);
+  b.appendChild(mk("div","note","確定すると、いまの設定がこの患者に保存されたものとして採点されます。あとから戻ることはできません。"));
+  btnrow(b,[["戻って続ける","",closeSheet],[(qi===QS.length-1)?"確定して終了":"確定して次へ","save",function(){ closeSheet(); submit(); }]]);
+}
+
+/* ===================== 結果 ===================== */
+function markCls(m){ return m==="○"?"ok":m==="△"?"mid":m==="危険"?"dg":"ng"; }
+function catScores(rec){
+  var o={}; CATS.forEach(function(c){ o[c]={n:0,sum:0}; });
+  rec.questions.forEach(function(q){ if(!o[q.cat]) o[q.cat]={n:0,sum:0}; o[q.cat].n++; o[q.cat].sum+=q.score; });
+  return o;
+}
+function finish(){
+  REC.finishedAt=Date.now();
+  var sum=0; REC.questions.forEach(function(q){ sum+=q.score; });
+  REC.score=REC.questions.length?Math.round(sum/REC.questions.length):0;
+  REC.updatedAt=Date.now();
+  var all=loadRecs(); all.push(REC); REC.stored=saveRecs(all);
+  if(GH.on()) GH.upload(REC).then(function(){ ghNote("GitHub に記録を保存しました。","ok"); },function(e){ ghNote("GitHub への保存に失敗しました（"+e.message+"）。この端末には残っています。","warn"); });
+  var done=REC; REC=null; qi=-1;
+  showResult(done,true);
+}
+function renderRecord(b,rec,opts){
+  var top=mk("div",""); top.style.cssText="display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap";
+  var big=mk("div","tx-big",String(rec.score)); big.appendChild(mk("small",""," / 100 点")); top.appendChild(big);
+  var who=mk("div",""); who.style.cssText="font-size:13px;color:var(--ink-2);line-height:1.6";
+  who.appendChild(mk("div","",rec.name+(rec.affil?"（"+rec.affil+"）":"")));
+  var tot=0; rec.questions.forEach(function(q){ tot+=q.sec; });
+  who.appendChild(mk("div","",stamp(rec.startedAt)+" 開始　所要 "+mmss(tot)));
+  top.appendChild(who); b.appendChild(top);
+
+  var cs=catScores(rec), tb=mk("table","tx-tbl");
+  tb.innerHTML="<thead><tr><th>分野</th><th class='n'>問題数</th><th class='n'>平均点</th></tr></thead>";
+  var body=mk("tbody"); Object.keys(cs).forEach(function(c){ if(!cs[c].n) return; var tr=mk("tr");
+    tr.appendChild(mk("td","",c)); tr.appendChild(mk("td","n",String(cs[c].n))); tr.appendChild(mk("td","n",String(Math.round(cs[c].sum/cs[c].n)))); body.appendChild(tr); });
+  tb.appendChild(body); b.appendChild(tb);
+
+  rec.questions.forEach(function(q){
+    var d=mk("details","tx-q"), s=mk("summary");
+    s.appendChild(mk("span","tx-mark "+markCls(q.mark),q.mark));
+    s.appendChild(mk("span","","問 "+q.no+"　"+q.title));
+    s.appendChild(mk("span","sp"));
+    s.appendChild(mk("span","m",q.cat+"　"+q.score+" 点　課題 "+q.pass+"/"+q.total+(q.broke?"　崩した設定 "+q.broke:"")+"　"+mmss(q.sec)+"　操作 "+q.log.length+" 件"));
+    d.appendChild(s);
+    var inn=mk("div","in");
+    inn.appendChild(mk("div","tx-h","採点項目"));
+    var ul=mk("ul","tx-chk"), okSet=0;
+    q.checks.forEach(function(x){ if(x.keep){ if(x.kind==="設定") okSet++; return; }
+      ul.appendChild(mk("li",x.ok?"ok":"ng","［"+x.kind+"］"+x.msg)); });
+    if(okSet) ul.appendChild(mk("li","ok","［設定］来院時から適正だった "+okSet+" 項目は、そのまま保たれています（得点には数えません）"));
+    inn.appendChild(ul);
+    inn.appendChild(mk("div","tx-h","変更した設定"));
+    if(q.diff.length){ var u2=mk("ul"); q.diff.forEach(function(x){ u2.appendChild(mk("li","",x)); }); inn.appendChild(u2); }
+    else inn.appendChild(mk("div","note","変更なし"));
+    var cms=(rec.comments||[]).filter(function(c){ return c.q===q.no; }).sort(function(a,b){ return a.t-b.t; });
+    inn.appendChild(mk("div","tx-h","コメント（"+cms.length+"）"));
+    var pr=mk("div","btnrow tx-noprint"), pb=mk("button","primary","▶ この問題の操作を再生"); pb.type="button";
+    pb.onclick=function(){ PB.open(rec,q.no,opts||{}); }; pr.appendChild(pb); inn.appendChild(pr);
+    if(cms.length){ var cl=mk("ul","tx-cl"); cms.forEach(function(c){ var li=mk("li");
+        li.appendChild(mk("span","t",mmss(c.t))); li.appendChild(mk("span","x",c.text));
+        var del=mk("button","tx-noprint","削除"); del.type="button";
+        del.onclick=function(){ var i=rec.comments.indexOf(c); if(i>=0) rec.comments.splice(i,1); updateRec(rec); li.remove(); };
+        li.appendChild(del); cl.appendChild(li); }); inn.appendChild(cl); }
+    inn.appendChild(mk("div","tx-h","操作ログ"));
+    var lg=mk("div","tx-log"), t2=mk("table"), tb2=mk("tbody");
+    q.log.forEach(function(x){ var tr=mk("tr"); tr.appendChild(mk("td","",mmss(x.t))); tr.appendChild(mk("td","",x.k)); tr.appendChild(mk("td","",x.m)); tb2.appendChild(tr); });
+    t2.appendChild(tb2); lg.appendChild(t2); inn.appendChild(lg);
+    d.appendChild(inn); b.appendChild(d);
+  });
+}
+function showResult(rec,fresh,back,openQ){
+  var b=sheet("テスト結果",rec.score>=80?"合格圏":"要復習",rec.score>=80?"ok":"");
+  renderRecord(b,rec,{fresh:fresh,back:back});
+  if(openQ){ var dq=b.querySelectorAll("details.tx-q")[openQ-1]; if(dq){ dq.open=true; setTimeout(function(){ dq.scrollIntoView({block:"start"}); },0); } }
+  var gn=mk("div","note"); gn.id="tx-ghnote"; gn.hidden=true; b.appendChild(gn);
+  if(fresh&&GH.on()) ghNote("GitHub に記録を送っています…");
+  if(fresh) b.appendChild(mk("div","note"+(rec.stored?"":" warn"),rec.stored
+    ?"この結果は、この端末のブラウザに受験記録として残りました。提出が必要な場合は「記録ファイルを保存」で書き出したファイルを渡してください。"
+    :"この端末には記録を残せませんでした。「記録ファイルを保存」で書き出してください。"));
+  btnrow(b,[["記録ファイルを保存（JSON）","primary",function(){ download(fname(rec,"json"),JSON.stringify(rec,null,1),"application/json"); }],
+    ["操作ログを保存（CSV）","",function(){ download(fname(rec,"csv"),logCsv([rec]),"text/csv"); }],
+    ["印刷","",function(){ var ds=el("tx-body").querySelectorAll("details"); for(var i=0;i<ds.length;i++) ds[i].open=true;
+       document.body.classList.add("tx-print"); window.print(); }],
+    back?["一覧に戻る","",showAdmin]:["終了","",function(){ closeSheet(); showStart(); }]]);
+  b.appendChild(mk("div","tx-noprint")).id="tx-copybox";
+}
+
+/* ===================== 書き出し ===================== */
+function fname(rec,ext){ return "pmtest_"+rec.name.replace(/[\\\/:*?"<>|\s]+/g,"_")+"_"+stamp(rec.startedAt).replace(/[-: ]/g,"")+"."+ext; }
+function csvCell(v){ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function csv(rows){ return "\ufeff"+rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n")+"\r\n"; }
+function sumCsv(recs){
+  var rows=[["受験開始","氏名","所属","総合点","問","分野","症例","判定","得点","達成した課題","課題数","崩した設定","所要秒","操作件数","設定変更","テスト・測定","医師確認","満たしていない項目"]];
+  recs.forEach(function(r){ r.questions.forEach(function(q){
+    rows.push([stamp(r.startedAt),r.name,r.affil,r.score,q.no,q.cat,q.title,q.mark,q.score,q.pass,q.total,q.broke,q.sec,q.log.length,q.changes,q.tests,q.asked,
+      q.checks.filter(function(x){ return !x.ok; }).map(function(x){ return "["+x.kind+"]"+x.msg; }).join(" / ")]); }); });
+  return csv(rows);
+}
+function logCsv(recs){
+  var rows=[["受験開始","氏名","所属","問","分野","症例","経過秒","種別","内容"]];
+  recs.forEach(function(r){ r.questions.forEach(function(q){ q.log.forEach(function(x){
+    rows.push([stamp(r.startedAt),r.name,r.affil,q.no,q.cat,q.title,x.t,x.k,x.m]); }); }); });
+  return csv(rows);
+}
+function download(name,text,type){
+  try{
+    var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:type+";charset=utf-8"}));
+    a.download=name; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  }catch(e){}
+  /* ダウンロードできない環境のために、同じ内容をコピーできる形でも出しておく */
+  var box=el("tx-copybox"); if(!box) return; box.innerHTML="";
+  box.appendChild(mk("div","note","ファイルが保存されない場合は、下の内容をコピーして使ってください（"+name+"）。"));
+  var ta=mk("textarea"); ta.id="tx-copy"; ta.readOnly=true; ta.value=text.replace(/^\ufeff/,""); box.appendChild(ta);
+}
+
+/* ===================== 受験記録の一覧 ===================== */
+function showAdmin(){
+  var recs=loadRecs();
+  var b=sheet("受験記録（この端末）",recs.length+" 件");
+  if(!recs.length) b.appendChild(mk("div","note","まだ記録がありません。記録は受験した端末のブラウザに残ります。"));
+  else{
+    var tb=mk("table","tx-tbl");
+    tb.innerHTML="<thead><tr><th>受験開始</th><th>氏名</th><th>所属</th><th class='n'>総合点</th><th class='n'>所要</th><th></th></tr></thead>";
+    var body=mk("tbody");
+    recs.slice().reverse().forEach(function(r){ var tr=mk("tr"), tot=0; r.questions.forEach(function(q){ tot+=q.sec; });
+      tr.appendChild(mk("td","",stamp(r.startedAt))); tr.appendChild(mk("td","",r.name)); tr.appendChild(mk("td","",r.affil||""));
+      tr.appendChild(mk("td","n",String(r.score))); tr.appendChild(mk("td","n",mmss(tot)));
+      var td=mk("td","n"), bt=mk("button","","詳細"); bt.type="button"; bt.onclick=function(){ showResult(r,false,true); }; td.appendChild(bt); tr.appendChild(td);
+      body.appendChild(tr); });
+    tb.appendChild(body); b.appendChild(tb);
+  }
+  var gn=mk("div","note"); gn.id="tx-ghnote"; gn.hidden=true; b.appendChild(gn);
+  var armed=false;
+  btnrow(b,[GH.on()?["GitHub から記録を読み込む","primary",function(){
+      ghNote("GitHub から読み込んでいます…");
+      GH.pull().then(function(list){ var a=loadRecs(), n=0;
+        list.forEach(function(r){ if(!r||!r.id||!r.questions) return; var hit=false;
+          for(var i=0;i<a.length;i++) if(a[i].id===r.id){ hit=true; if((r.updatedAt||0)>=(a[i].updatedAt||0)) a[i]=r; }
+          if(!hit){ a.push(r); n++; } });
+        a.sort(function(x,y){ return x.startedAt-y.startedAt; }); saveRecs(a); showAdmin();
+        ghNote("GitHub の記録 "+list.length+" 件を確認しました（新しく取り込んだもの "+n+" 件）。","ok");
+      },function(e){ ghNote("読み込めませんでした（"+e.message+"）。","warn"); }); }]:null,
+    recs.length?["成績一覧を保存（CSV）","primary",function(){ download("pmtest_成績一覧.csv",sumCsv(recs),"text/csv"); }]:null,
+    recs.length?["全員の操作ログを保存（CSV）","",function(){ download("pmtest_操作ログ.csv",logCsv(recs),"text/csv"); }]:null,
+    recs.length?["全記録を保存（JSON）","",function(){ download("pmtest_全記録.json",JSON.stringify(recs,null,1),"application/json"); }]:null,
+    recs.length?["この端末の記録を消去","",function(e){ var bt=e.target;
+      if(!armed){ armed=true; bt.textContent="もう一度押すと全 "+recs.length+" 件を消去します"; bt.style.color="var(--alarm)"; return; }
+      saveRecs([]); showAdmin(); }]:null,
+    ["閉じる","",closeSheet]]);
+  b.appendChild(mk("div","")).id="tx-copybox";
+  ghSettings(b);
+}
+/* GitHub の送信先設定（この端末のブラウザにだけ保存） */
+function ghSettings(b){
+  var c=GH.cfg()||{}, d=mk("details","tx-q"), sm=mk("summary","", "GitHub に記録を残す設定"+(GH.on()?"（設定済み："+c.repo+"）":"（未設定）"));
+  d.appendChild(sm); var inn=mk("div","in");
+  inn.appendChild(mk("div","note","設定した端末では、テストが終わるたびに記録が GitHub の非公開リポジトリへ送られ、コメントも同じ場所に保存されます。鍵（アクセストークン）はこの端末のブラウザにだけ保存され、ページや記録には含まれません。"));
+  var f1=mk("div","tx-f"); f1.appendChild(mk("label","","リポジトリ（所有者/名前）")); var i1=mk("input"); i1.type="text"; i1.value=c.repo||"momentonspiral-ai/simulator-records"; i1.autocomplete="off"; f1.appendChild(i1); inn.appendChild(f1);
+  var f2=mk("div","tx-f"); f2.appendChild(mk("label","","鍵（fine-grained アクセストークン。Contents の読み書きだけを許可したもの）")); var i2=mk("input"); i2.type="password"; i2.value=c.token||""; i2.autocomplete="off"; f2.appendChild(i2); inn.appendChild(f2);
+  var st=mk("div","note"); st.hidden=true; inn.appendChild(st);
+  function say(t,cls){ st.hidden=false; st.className="note "+(cls||""); st.textContent=t; }
+  btnrow(inn,[["保存して接続を確認","primary",function(){
+      var nc={repo:i1.value.trim().replace(/^https:\/\/github\.com\//,"").replace(/\/+$/,""),token:i2.value.trim()};
+      if(!/^[\w.-]+\/[\w.-]+$/.test(nc.repo)||!nc.token){ say("リポジトリは「所有者/名前」の形で、鍵と一緒に入れてください。","warn"); return; }
+      say("確認しています…");
+      GH.check(nc).then(function(r){
+        if(!r.private){ say("このリポジトリは公開です。受験者の氏名や操作ログが誰でも読めてしまうため、設定しませんでした。非公開のリポジトリを指定してください。","warn"); return; }
+        if(r.permissions&&r.permissions.push===false){ say("この鍵には書き込みの権限がありません。","warn"); return; }
+        if(!GH.set(nc)){ say("この端末には設定を保存できませんでした。","warn"); return; }
+        sm.textContent="GitHub に記録を残す設定（設定済み："+nc.repo+"）";
+        say("接続できました。非公開リポジトリ "+nc.repo+" に記録を残します。","ok");
+      },function(e){ say("接続できませんでした（"+e.message+"）。","warn"); }); }],
+    GH.on()?["この端末の設定を解除","",function(){ GH.set(null); showAdmin(); }]:null]);
+  d.appendChild(inn); b.appendChild(d);
+}
+
+/* ===================== プレイバック =====================
+   操作ログを時刻どおりに画面へやり直す。波形はその場で計算し直すので、拍の並びは受験時と完全には一致しない。
+   再生中は画面の操作を止め、下のバーだけを受け付ける。コメントは記録に保存され、次の再生から吹き出しで出る。 */
+var PANES=["pane-rate","pane-av","pane-ref","pane-out","pane-sens","pane-alg","m-thr","m-amp","m-imp"];
+var PB={rec:null,q:null,opts:null,clock:0,idx:0,playing:false,speed:1,raf:0,last:0,debt:0,anchor:"scope",simPausedByMe:false,done:false,bubs:[]};
+function simRunning(){ return el("btn-run").textContent==="一時停止"; }
+function fire(e,type){ e.dispatchEvent(new Event(type,{bubbles:true})); }
+function openPaneOf(node){
+  var pane=node.closest?node.closest(".body"):null; if(!pane||!pane.id) return;
+  var i=PANES.indexOf(pane.id); if(i>=0&&pane.hidden) el("ptabs").children[i].click();
+}
+function flash(node,quiet){
+  if(!node) return; var box=node.closest(".ctl")||node.closest(".check")||node.closest(".trow")||node;
+  PB.anchor=node.id||PB.anchor;
+  if(quiet) return;
+  box.classList.remove("tx-flash"); void box.offsetWidth; box.classList.add("tx-flash");
+  setTimeout(function(){ box.classList.remove("tx-flash"); },1500);
+  if(box.scrollIntoView) box.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function setCtl(id,v,type){ var e=el(id); if(!e) return null; e.value=String(v); fire(e,type||"change"); return e; }
+function setParam(k,v,quiet){
+  var e=el(k); if(!e) return;
+  openPaneOf(e);
+  if(e.type==="checkbox"){ if(e.checked!==!!v) e.click(); }
+  else if(e.__s){ var i=e.__s.indexOf(v); if(i<0) i=0; e.value=i; e.__u(); }
+  else if(e.__u){ e.value=v; e.__u(); }
+  else { e.value=String(v); fire(e,"change"); }
+  flash(e,quiet);
+}
+/* 記録された1操作を画面でやり直す。quiet＝頭出し用（テストなど時間のかかる操作は結果だけ反映する） */
+function applyAct(x,quiet){
+  var a=x.a; if(!a) return;
+  if(a.t==="p") setParam(a.k,a.v,quiet);
+  else if(a.t==="r"){ var id=a.k==="pwA"?"rw-aThr":a.k==="pwV"?"rw-vThr":"r-"+a.k, e=el(id); if(e){ e.value=a.v; flash(e,quiet); } }
+  else if(a.t==="tab"){ var tb=el("ptabs").children[a.i]; if(tb){ tb.click(); if(!quiet) PB.anchor="ptabs"; } }
+  else if(a.t==="ask"){ el("btn-ask").click(); flash(el("btn-ask"),quiet); }
+  else if(a.t==="thrRec"){ if(!el("tThrMemo").hidden){ el("tThrVal").value=a.v; el("tThrRec").click(); } }
+  else if(a.t==="thrCancel"){ el("tThrMemo").hidden=true; }
+  else if(quiet) return;
+  else if(a.t==="thr"){
+    el("ptabs").children[6].click();
+    setCtl("tThrCh",a.ch); setCtl("tThrMode",a.mode); setCtl("tThrRate",a.rate,"input"); setCtl("tThrAv",a.av,"input");
+    setCtl("tThrOut",a.out,"input"); setCtl("tThrPw",a.pw); setCtl("tThrN",a.n);
+    var h=el("tThrHold"); h.setPointerCapture=function(){};
+    h.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true})); delete h.setPointerCapture; flash(h);
+  }
+  else if(a.t==="thrEnd"){ el("tThrHold").dispatchEvent(new PointerEvent("pointerup",{bubbles:true,cancelable:true})); }
+  else if(a.t==="amp"){ el("ptabs").children[7].click(); setCtl("tAmpCh",a.ch); setCtl("tAmpMode",a.mode); setCtl("tAmpRate",a.rate,"input"); el("tAmpGo").click(); flash(el("tAmpGo")); }
+  else if(a.t==="ampStop"){ el("tAmpStop").click(); }
+  else if(a.t==="z"){ el("ptabs").children[8].click(); var zb=el(a.ch==="A"?"z-a":"z-v"); zb.click(); el(a.ch==="A"?"r-zA":"r-zV").value=a.v; flash(zb); }
+  else if(a.t==="run"){ if(simRunning()!==a.on) el("btn-run").click(); }
+  else if(a.t==="zoom"){ el("btn-zoom").click(); }
+  else if(a.t==="band"){ el("btn-band").click(); }
+}
+function caseIdx(title){ for(var i=0;i<S.cases.length;i++) if(S.cases[i].title===title) return i; return -1; }
+function pbCap(x){ var c=el("tx-cap"); c.innerHTML=""; if(!x){ c.textContent="—"; return; }
+  c.appendChild(mk("b","",mmss(x.t))); c.appendChild(document.createTextNode(x.k+"　"+x.m)); c.title=x.m; }
+function pbTime(){ el("tx-ptime").textContent=mmss(PB.clock)+" / "+mmss(PB.dur);
+  if(document.activeElement!==el("tx-seek")) el("tx-seek").value=PB.dur?PB.clock/PB.dur*100:0; }
+function pbMarks(){
+  var m=el("tx-marks"); m.innerHTML="";
+  PB.q.log.forEach(function(x){ if(!x.a||x.a.t==="tab") return; var i=mk("i","op"); i.style.left=(PB.dur?x.t/PB.dur*100:0)+"%"; m.appendChild(i); });
+  PB.cms().forEach(function(c){ var i=mk("i"); i.style.left=(PB.dur?Math.min(c.t,PB.dur)/PB.dur*100:0)+"%"; i.title=c.text; m.appendChild(i); });
+}
+PB.cms=function(){ return (PB.rec.comments||[]).filter(function(c){ return c.q===PB.q.no; }).sort(function(a,b){ return a.t-b.t; }); };
+function clearBubs(){ PB.bubs.forEach(function(b){ b.remove(); }); PB.bubs=[]; }
+/* 吹き出し：その場面で触っていた部品のそばに出す */
+function bubble(c){
+  var a=el(c.anchor)||el("scope"), box=a.closest(".ctl")||a.closest(".check")||a;
+  if(box.offsetParent===null) box=el("scope");
+  var b=mk("div","tx-bub"); b.appendChild(mk("small","",mmss(c.t)+"　コメント")); b.appendChild(document.createTextNode(c.text));
+  document.body.appendChild(b);
+  var r=box.getBoundingClientRect(), bw=b.offsetWidth, bh=b.offsetHeight, vw=document.documentElement.clientWidth;
+  var cx=r.left+Math.min(r.width/2,160), left=Math.max(8,Math.min(vw-bw-8,cx-bw/2));
+  var up=r.top-bh-12>=4, top=up?r.top-bh-12:r.bottom+12;
+  top+=PB.bubs.length%3*14;
+  b.style.left=(left+window.scrollX)+"px"; b.style.top=(top+window.scrollY)+"px";
+  b.style.setProperty("--ox",Math.max(14,Math.min(bw-14,cx-left))+"px");
+  if(!up) b.classList.add("dn");
+  var vh=window.innerHeight-130;
+  if(top<0||top+bh>vh) window.scrollTo({top:Math.max(0,top+window.scrollY-Math.max(20,(vh-bh)/2)),behavior:"smooth"});
+  PB.bubs.push(b);
+  setTimeout(function(){ b.classList.add("out"); setTimeout(function(){ b.remove(); var i=PB.bubs.indexOf(b); if(i>=0) PB.bubs.splice(i,1); },600); },6000);
+}
+function pbSetPlaying(on){
+  PB.playing=on; el("tx-pplay").textContent=on?"一時停止":(PB.done?"最初から":"再生");
+  if(!on){ if(simRunning()){ el("btn-run").click(); PB.simPausedByMe=true; } }
+  else if(PB.simPausedByMe){ if(!simRunning()) el("btn-run").click(); PB.simPausedByMe=false; }
+  PB.last=0;
+}
+/* その問題を最初から組み直し、target 秒までの操作を一気に反映する */
+PB.load=function(no,target){
+  var q=null; PB.rec.questions.forEach(function(x){ if(x.no===no) q=x; }); if(!q) return;
+  var ci=caseIdx(q.title); if(ci<0){ pbCap({t:0,k:"再生",m:"この問題の症例が見つかりません"}); return; }
+  clearBubs(); PB.q=q; PB.dur=Math.max(q.sec||0,q.log.length?q.log[q.log.length-1].t:0,1);
+  PB.clock=0; PB.idx=0; PB.debt=0; PB.done=false; PB.anchor="scope"; PB.simPausedByMe=false;
+  S.load(ci);
+  el("pill-case").textContent="再生　問 "+q.no+" / "+PB.rec.questions.length+"　"+q.cat;
+  el("prog-note").className="note"; el("prog-note").textContent="操作の再生中です。画面は操作できません。";
+  el("ptabs").children[0].click();
+  if(!simRunning()) el("btn-run").click();
+  S.fast(SETTLE_MS);
+  el("tx-pq").value=String(no);
+  target=Math.max(0,Math.min(PB.dur,target||0));
+  var lastX=null;
+  while(PB.idx<q.log.length&&q.log[PB.idx].t<=target){ lastX=q.log[PB.idx]; if(target>0) applyAct(lastX,true); PB.idx++; }
+  if(target===0) PB.idx=0;
+  PB.clock=target; pbCap(target>0?lastX:q.log[0]); pbMarks(); pbTime(); window.scrollTo(0,0);
+};
+function pbFrame(ts){
+  PB.raf=requestAnimationFrame(pbFrame);
+  if(!PB.playing||!PB.q){ PB.last=0; return; }
+  if(!PB.last){ PB.last=ts; return; }
+  var dt=Math.min(120,ts-PB.last); PB.last=ts;
+  var prev=PB.clock; PB.clock=Math.min(PB.dur,PB.clock+dt/1000*PB.speed);
+  /* 速度を上げたぶんだけ、波形も先へ進める */
+  if(PB.speed>1&&simRunning()){ PB.debt+=dt*(PB.speed-1); var n=Math.floor(PB.debt/50); if(n>0){ S.fast(n*50); PB.debt-=n*50; } }
+  var lg=PB.q.log;
+  while(PB.idx<lg.length&&lg[PB.idx].t<=PB.clock){ var x=lg[PB.idx++]; pbCap(x); try{ applyAct(x,false); }catch(e){} }
+  PB.cms().forEach(function(c){ var ct=Math.min(c.t,PB.dur); if(ct>prev&&ct<=PB.clock) bubble(c); });
+  pbTime();
+  if(PB.clock>=PB.dur){ PB.done=true; pbSetPlaying(false); }
+}
+PB.open=function(rec,no,opts){
+  PB.rec=rec; PB.opts=opts||{}; if(!rec.comments) rec.comments=[];
+  closeSheet(); active=false; Q=null;
+  PB.startWas=!el("tx-start").hidden; el("tx-start").hidden=true;
+  document.body.classList.add("tx-play"); el("tx-block").hidden=false; el("tx-bar").hidden=false; el("tx-cbox").hidden=true;
+  el("tx-pwho").textContent=rec.name;
+  var sel=el("tx-pq"); sel.innerHTML="";
+  rec.questions.forEach(function(q){ var o=mk("option","","問 "+q.no+"　"+q.title+"（"+q.score+" 点）"); o.value=String(q.no); sel.appendChild(o); });
+  PB.speed=parseFloat(el("tx-pspd").value)||1;
+  PB.load(no,0); pbSetPlaying(true);
+  if(!PB.raf) PB.raf=requestAnimationFrame(pbFrame);
+};
+PB.close=function(){
+  pbSetPlaying(false); cancelAnimationFrame(PB.raf); PB.raf=0; clearBubs();
+  if(!el("prog-test").hidden&&el("tAmpStop")) el("tAmpStop").click();
+  el("tThrHold").dispatchEvent(new PointerEvent("pointerup",{bubbles:true,cancelable:true}));
+  document.body.classList.remove("tx-play"); el("tx-block").hidden=true; el("tx-bar").hidden=true;
+  if(PB.startWas) el("tx-start").hidden=false;
+  var r=PB.rec, no=PB.q?PB.q.no:0, o=PB.opts||{}; PB.q=null;
+  showResult(r,false,o.back,no);
+};
+(function(){
+  el("tx-pplay").addEventListener("click",function(){ if(PB.done){ PB.load(PB.q.no,0); pbSetPlaying(true); } else pbSetPlaying(!PB.playing); });
+  el("tx-pspd").addEventListener("change",function(e){ PB.speed=parseFloat(e.target.value)||1; });
+  el("tx-pq").addEventListener("change",function(e){ PB.load(parseInt(e.target.value,10),0); pbSetPlaying(true); });
+  el("tx-seek").addEventListener("change",function(e){ var was=PB.playing;
+    PB.load(PB.q.no,parseFloat(e.target.value)/100*PB.dur); pbSetPlaying(was); e.target.blur(); });
+  el("tx-pclose").addEventListener("click",function(){ PB.close(); });
+  el("tx-pcm").addEventListener("click",function(){ if(!PB.q) return; pbSetPlaying(false); el("tx-cbox").hidden=false; el("tx-ctext").value=""; el("tx-ctext").focus(); });
+  el("tx-ccancel").addEventListener("click",function(){ el("tx-cbox").hidden=true; });
+  el("tx-csave").addEventListener("click",function(){
+    var txt=el("tx-ctext").value.trim(); if(!txt){ el("tx-ctext").focus(); return; }
+    var c={q:PB.q.no,t:Math.round(PB.clock*10)/10,text:txt,anchor:PB.anchor,at:Date.now()};
+    PB.rec.comments.push(c); el("tx-cbox").hidden=true;
+    updateRec(PB.rec,function(err){ if(err) pbCap({t:c.t,k:"コメント",m:err}); });
+    pbMarks(); bubble(c);
+    if(!PB.done) pbSetPlaying(true);
+  });
+})();
+
+/* ===================== 開始画面 ===================== */
+function showStart(){
+  el("tx-start").hidden=false; el("tx-err").hidden=true;
+  el("tx-name").value=""; el("tx-affil").value="";
+}
+function start(){
+  var name=el("tx-name").value.trim();
+  if(!name){ el("tx-err").hidden=false; el("tx-err").textContent="氏名を入れてください。"; el("tx-name").focus(); return; }
+  REC={ver:2,id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),test:"ペースメーカ理解度テスト",comments:[],name:name,affil:el("tx-affil").value.trim(),startedAt:Date.now(),
+       ua:navigator.userAgent,questions:[]};
+  el("srmode").value="2";
+  el("tx-start").hidden=true;
+  loadQ(0);
+}
+(function init(){
+  document.title="ペースメーカ理解度テスト";
+  document.body.classList.add("tx-on");
+  /* 先輩・症例選択の行はテストでは使わない */
+  ["pick","srmode"].forEach(function(id){ var c=el(id).closest(".ctl"); if(c) c.classList.add("tx-hide"); });
+  var n={}; QS.forEach(function(q){ n[q.cat]=(n[q.cat]||0)+1; });
+  el("tx-count").textContent="全 "+QS.length+" 問";
+  var rules=["実際にプログラマを操作して答える形式です。患者ごとに、必要な測定をして手帳に記録し、設定を整えてから「回答を確定」を押します。",
+    "出題は "+CATS.filter(function(c){ return n[c]; }).map(function(c){ return c+" "+n[c]+" 問"; }).join("、")+" です。",
+    "採点するのは、測定値の記録、直すべき設定を直せたか、必要な場面で医師へ確認・報告したかです。適正だった設定を崩すと減点、心室を捕捉できない出力など、危険な設定のまま確定するとその問題は 0 点です。",
+    "先輩は呼べません。確定した問題には戻れません。制限時間はありません。",
+    "操作の内容と時刻は記録され、結果と一緒に受験記録として残ります。"];
+  rules.forEach(function(r){ el("tx-rules").appendChild(mk("li","",r)); });
+  el("tx-go").addEventListener("click",start);
+  el("tx-admin").addEventListener("click",showAdmin);
+  el("tx-name").addEventListener("keydown",function(e){ if(e.key==="Enter") start(); });
+  window.addEventListener("beforeunload",function(e){ if(REC){ e.preventDefault(); e.returnValue=""; } });
+  window.addEventListener("afterprint",function(){ document.body.classList.remove("tx-print"); });
+})();
+
+window.PMTEST={ rec:function(){ return REC; }, q:function(){ return Q; }, records:loadRecs, set:QS, pb:PB, gh:GH };
+})();
+</script>
