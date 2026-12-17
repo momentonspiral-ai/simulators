@@ -4343,7 +4343,7 @@ body.tx-play{padding-bottom:120px}
   <div class="b">
     <div class="tx-f"><label for="tx-name">氏名（必須）</label><input type="text" id="tx-name" autocomplete="off" maxlength="40"></div>
     <div class="tx-f"><label for="tx-affil">所属・番号など（任意）</label><input type="text" id="tx-affil" autocomplete="off" maxlength="60"></div>
-    <div class="tx-f" id="tx-tokbox"><label for="tx-token">記録用の鍵（GitHub トークン。入れると記録が GitHub に残ります。空欄ならこの端末だけに残ります）</label>
+    <div class="tx-f" id="tx-tokbox"><label for="tx-token">記録用の鍵（GitHub トークン。入れると記録が GitHub に残ります。空欄ならこの端末だけに残ります。鍵を変えたときは打ち直してください）</label>
       <input type="password" id="tx-token" autocomplete="off" spellcheck="false" maxlength="200"></div>
     <div class="note ok" id="tx-tokset" hidden></div>
     <ul class="tx-rules" id="tx-rules"></ul>
@@ -4421,6 +4421,7 @@ SET.forEach(function(q){
 var memStore=[];
 function loadRecs(){ var a; try{ var s=localStorage.getItem(STORE); a=s?JSON.parse(s):[]; }catch(e){ a=memStore; }
   a.forEach(function(r){ if(!r.id) r.id="r"+r.startedAt.toString(36); if(!r.comments) r.comments=[]; }); return a; }
+function markSynced(rec){ var a=loadRecs(); a.forEach(function(r){ if(r.id===rec.id) r.syncedAt=r.updatedAt||1; }); rec.syncedAt=rec.updatedAt||1; saveRecs(a); }
 function saveRecs(a){ memStore=a; try{ localStorage.setItem(STORE,JSON.stringify(a)); return true; }catch(e){ return false; } }
 /* 1件を差し替えて保存する（コメントを足したときなど）。GitHub が設定されていればそちらにも送る */
 function updateRec(rec,done){
@@ -4455,7 +4456,15 @@ var GH={
     var path="contents/records/"+rec.id+".json";
     var body=btoa(unescape(encodeURIComponent(JSON.stringify(rec,null,1))));
     return GH.api(path,{miss:true}).then(function(cur){
-      return GH.api(path,{method:"PUT",body:{message:"受験記録 "+rec.id+(cur?" を更新":" を追加"),content:body,sha:cur?cur.sha:undefined}}); });
+      return GH.api(path,{method:"PUT",body:{message:"受験記録 "+rec.id+(cur?" を更新":" を追加"),content:body,sha:cur?cur.sha:undefined}}); })
+      .then(function(r){ markSynced(rec); return r; });
+  },
+  /* この端末にあって、まだ GitHub に送れていない記録をまとめて送る。結果は {ok,ng} */
+  resend:function(){
+    var todo=loadRecs().filter(function(r){ return r.syncedAt!==r.updatedAt||!r.syncedAt; }), ok=0, ng=0, i=0;
+    function next(){ if(i>=todo.length) return Promise.resolve({ok:ok,ng:ng});
+      return GH.upload(todo[i++]).then(function(){ ok++; },function(){ ng++; }).then(next); }
+    return next();
   },
   pull:function(){
     return GH.api("contents/records",{miss:true}).then(function(list){
@@ -4817,7 +4826,10 @@ function showAdmin(){
   }
   var gn=mk("div","note"); gn.id="tx-ghnote"; gn.hidden=true; b.appendChild(gn);
   var armed=false;
-  btnrow(b,[GH.on()?["GitHub から記録を読み込む","primary",function(){
+  btnrow(b,[GH.on()?["この端末の記録を GitHub に送り直す","",function(){
+      ghNote("GitHub に送っています…");
+      GH.resend().then(function(r){ ghNote(r.ng?"送れた記録 "+r.ok+" 件、送れなかった記録 "+r.ng+" 件です。鍵を確かめてください。":(r.ok?"未送信だった記録 "+r.ok+" 件を GitHub に送りました。":"未送信の記録はありません。"),r.ng?"warn":"ok"); }); }]:null,
+    GH.on()?["GitHub から記録を読み込む","primary",function(){
       ghNote("GitHub から読み込んでいます…");
       GH.pull().then(function(list){ var a=loadRecs(), n=0;
         list.forEach(function(r){ if(!r||!r.id||!r.questions) return; var hit=false;
@@ -5026,11 +5038,12 @@ PB.close=function(){
 /* ===================== 開始画面 ===================== */
 function showStart(){
   el("tx-start").hidden=false; el("tx-err").hidden=true;
-  el("tx-name").value=""; el("tx-affil").value=""; el("tx-token").value="";
-  /* 鍵がこの端末に入っていれば、入力欄は出さない */
+  el("tx-name").value=""; el("tx-affil").value="";
+  /* 鍵の欄はいつも出す。この端末に保存済みならその鍵を伏せ字で入れておき、打ち直せば上書きする */
   var on=GH.on(), c=GH.cfg();
-  el("tx-tokbox").hidden=on; el("tx-tokset").hidden=!on;
-  if(on) el("tx-tokset").textContent="記録は GitHub（"+c.repo+"）に残ります。鍵はこの端末に設定済みです。";
+  el("tx-token").value=on?c.token:"";
+  el("tx-tokset").hidden=!on; el("tx-tokset").className="note ok";
+  if(on) el("tx-tokset").textContent="この端末に保存済みの鍵が入っています（"+c.repo+"）。変えるときは打ち直してください。";
 }
 var starting=false;
 function start(){
@@ -5038,15 +5051,16 @@ function start(){
   var name=el("tx-name").value.trim(), tok=el("tx-token").value.trim();
   function err(t){ el("tx-err").hidden=false; el("tx-err").textContent=t; }
   if(!name){ err("氏名を入れてください。"); el("tx-name").focus(); return; }
-  if(tok&&!GH.on()){
-    /* 鍵が入っていたら、非公開リポジトリに書けることを確かめてから始める */
-    var nc={repo:GHREPO,token:tok};
+  if(!tok&&GH.on()) GH.set(null);     /* 欄を空にして始めたら、保存していた鍵も外す */
+  if(tok){
+    /* 鍵が入っていたら、非公開リポジトリに書けることを毎回確かめてから始める */
+    var old=GH.cfg(), nc={repo:(old&&old.repo)||GHREPO,token:tok};
     starting=true; el("tx-err").hidden=false; el("tx-err").className="note"; el("tx-err").textContent="鍵を確認しています…";
     GH.check(nc).then(function(r){
       starting=false; el("tx-err").className="note warn";
       if(!r.private){ err("記録先のリポジトリが公開になっているため、鍵を設定しませんでした。"); return; }
       if(r.permissions&&r.permissions.push===false){ err("この鍵には書き込みの権限がありません。"); return; }
-      GH.set(nc); el("tx-token").value=""; begin(name);
+      GH.set(nc); GH.resend(); begin(name);
     },function(e){ starting=false; el("tx-err").className="note warn";
       err("鍵を確認できませんでした（"+e.message+"）。入れ直すか、空欄にするとこの端末だけに記録します。"); el("tx-token").focus(); });
     return;
