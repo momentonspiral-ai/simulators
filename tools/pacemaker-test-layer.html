@@ -156,10 +156,12 @@ var SET=[
   {cat:"至適設定",           title:"植込み翌日の初期設定"},
   {cat:"至適設定",           title:"自分の脈で動かしたい"},
   {cat:"至適設定",           title:"閾値が高い人の電池を持たせる"},
+  {cat:"至適設定",           title:"ずっと細動なのに追いかけている"},   /* 持続性心房細動。追従をやめて DDI か VVI にする */
   {cat:"トラブルシューティング", title:"モニタで脈が出ていない"},
   {cat:"トラブルシューティング", title:"ときどき動悸がする"},
   {cat:"トラブルシューティング", title:"モニタで脈が飛ぶ"},
   {cat:"トラブルシューティング", title:"モニタの脈が急に半分になる"},   /* TARP が長く、洞調律が限界を超えて 2:1 でしか追従できない */
+  {cat:"トラブルシューティング", title:"設定は DDD なのに追従しない"},   /* ERI 動作（VVI 65 固定）。設定では戻せないので報告する */
   {cat:"複合問題",           title:"発作と動悸がまざる"},
   {cat:"複合問題",           title:"止まるのと打ちすぎるのが同時に"},
   {cat:"複合問題",           title:"抜けるのは断線か感度か"}
@@ -243,12 +245,21 @@ var CH={
     goals:function(){ return [{t:function(){ var P=S.par(); return P.mode==="VVI"||P.mode==="DDI"||(P.ams&&P.sensA<=S.hid().afAmp*0.8); },m:function(){ return "心房細動に心室が追従しています。モードスイッチを入れるか、追従しないモードにします（細動波は "+S.hid().afAmp.toFixed(1)+" mV です）"; }}]; },
     sym:"動悸の訴え。脈が速く、不規則にペーシングされている。",ask:"ばらばらに速く打ってて、本人がつらそうなんだ。",
     hint:"心房の波が細かく不規則でないか見ます。細動なら、追従を切る設定が必要です"},
+  paf:{label:"持続性心房細動（追従をやめて DDI か VVI にする）",tags:["sensA","arate","pvarp","av"],
+    apply:function(c,R){ c.hid.af=true; c.hid.afAmp=r1(0.8+R()*0.6); c.hid.sinus=110+Math.floor(R()*30); c.par.ams=false; c.sum.af=(96+Math.floor(R()*5))+"%"; c.sum.ms="0 回"; },
+    goals:function(){ return [{t:function(){ var P=S.par(); return P.mode==="VVI"||P.mode==="DDI"; },m:function(){ return "AT/AF burden はほぼ 100% で、洞調律には戻っていません。追従するモードのままでは細動波を追いかけます。DDI か VVI にします"; }}]; },
+    sym:"脈が速く不規則。サマリーでは、ほぼずっと心房細動が続いている。",ask:"この人はもう洞調律には戻らないよ。それに合った設定にしておいて。",
+    hint:"サマリーの AT/AF burden を見ます。ずっと細動なら、心房に追従しないモードを選びます"},
+  eri:{label:"ERI 動作（電池消耗で VVI 65 に固定）",tags:["outV","outA","arate","sensV","sensA","pvarp","av","z","nz"],block:"cavb",
+    apply:function(c,R){ c.hid.eri=true; c.hid.sinus=72+Math.floor(R()*18); c.batt={v:(2.70+R()*0.12).toFixed(2)+" V",y:r1(0.1+R()*0.2)+" 年",st:"ERI"}; c.report=true; c.need.push("vThr"); c.ask="ERI に入っていたのか。設定では戻らないね。交換の日程を急いで組むよ"; },
+    sym:"最近、動くと息が切れる。モニタでは心拍数が 65 のまま変わらない。",ask:"DDD のはずなんだけど、追従してないみたいなんだ。",
+    hint:"サマリーの電池電圧と推定残存を見ます。ERI に入ると機種が VVI 65 に固定するので、設定では戻せません。報告します"},
   frac:{label:"心室リードの断線（抵抗の上昇と雑音）",tags:["sensV","z","nz"],
-    apply:function(c,R){ c.hid.zV=2200+Math.floor(R()*10)*100; c.hid.noise=r1(2.0+R()*2.0); c.need.push("zV"); c.report=true; },
+    apply:function(c,R){ c.hid.zV=2200+Math.floor(R()*10)*100; c.hid.noise=r1(2.0+R()*2.0); c.need.push("zV"); c.report=true; c.ask="抵抗がそんなに上がってるのか。断線を疑うね。レントゲンを撮って、リードの入れ替えを手配するよ"; },
     sym:"モニタでときどき脈が飛ぶ。体を動かしたときに多い。",ask:"ときどきポーズが出るんだ。なんでだろう。",
     hint:"リード抵抗を測ります。大きく上がっていれば、設定では直せないので報告します"},
   insul:{label:"心室リードの被覆損傷（抵抗の低下）",tags:["z"],
-    apply:function(c,R){ c.hid.zV=150+Math.floor(R()*9)*10; c.need.push("zV"); c.report=true; c.batt.y=r1(1.5+R()*1.5)+" 年"; },
+    apply:function(c,R){ c.hid.zV=150+Math.floor(R()*9)*10; c.need.push("zV"); c.report=true; c.ask="抵抗がそこまで下がってるのか。被覆の損傷を疑うね。リードの手配を始めるよ"; c.batt.y=r1(1.5+R()*1.5)+" 年"; },
     sym:"自覚症状はないが、電池の減りが前回より早い。",ask:"電池が思ったより減ってるんだよね。何かある？",
     hint:"リード抵抗を測ります。大きく下がっていれば、設定では直せないので報告します"},
   vpace:{label:"不要な心室ペーシング（自己伝導があるのに AV が短い）",tags:["av"],block:"none",
@@ -304,7 +315,7 @@ function chalCase(sp){
   goals.push({t:function(){ return S.tarp()<60000/S.par().url; },m:function(){ return "TARP "+S.tarp()+" ms と上限追従レート "+S.par().url+" bpm が噛み合っていません"; }});
   goals.push(L.outV(),L.outA(),L.sensV(),L.sensA());
   return {id:"CH",ch:10,title:"チャレンジ問題",gen:sp,pt:sp.pt,chief:sp.chief,order:sp.order,batt:sp.batt,sum:sp.sum,
-    par:sp.par,hid:sp.hid,need:sp.need,report:sp.report,goals:goals,
+    par:sp.par,hid:sp.hid,need:sp.need,report:sp.report,ask:sp.ask,goals:goals,
     say:{ptOK:"ありがとうございました",drOK:"助かったよ。ありがとう",ptNG:"まだ少し気になります",drNG:"で、原因は分かった？"},
     hints:sp.mods.map(function(m){ return CH[m].hint; })};
 }
@@ -320,7 +331,7 @@ function chalVisible(sp){
     if(m==="vcap") return !L.outV().t(); if(m==="acap") return !L.outA().t();
     if(m==="vus") return !L.sensV().t(); if(m==="aus") return !L.sensA().t();
     if(m==="tarp21") return !(S.tarp()<60000/S.par().url);
-    return m==="frac"||m==="insul";
+    return m==="frac"||m==="insul"||m==="eri";
   });
 }
 function chalNew(seed){

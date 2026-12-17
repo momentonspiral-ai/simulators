@@ -818,7 +818,7 @@ C({id:"C12",ch:9,title:"モニタで脈が飛ぶ",
       aThr:0.7,vThr:0.9,zA:505,zV:2850,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,
       af:false,noise:4.0},
  need:["zV"],
- report:true,
+ report:true, ask:"抵抗がそんなに上がってるのか。断線を疑うね。レントゲンを撮って、リードの入れ替えを手配するよ",
  goals:[G_outV(),G_sensV()],
  say:{ptOK:"（モニタ装着中）",
       drOK:"リードか。じゃあ手配しないとね。ありがとう",
@@ -839,7 +839,7 @@ C({id:"C13",ch:9,title:"そろそろ電池かな",
  hid:{sinus:60,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.6,rAmp:8.2,
       aThr:0.7,vThr:0.7,zA:535,zV:605,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["vThr","aThr"],
- report:true,
+ report:true, ask:"残りはそのくらいか。交換の相談を始めるよ。それまで電池を無駄にしない設定にしておいて",
  goals:[{t:function(){return P.outV<=2.5;},m:function(){return "心室閾値 "+H.vThr.toFixed(1)+" V に対して出力 "+P.outV.toFixed(1)+" V は過大です。安全域を保ったまま下げられます";}},
         {t:function(){return P.outA<=2.5;},m:function(){return "心房出力 "+P.outA.toFixed(1)+" V も同様に下げられます";}},
         G_outV(),G_outA(),G_sensV(),G_keepDDD()],
@@ -851,6 +851,27 @@ C({id:"C13",ch:9,title:"そろそろ電池かな",
         "閾値は 0.7 V です。出力 5.0 V は 7 倍で、電池を余計に使っています",
         "安全域を保ったまま下げられます。そのうえで電池の状態を先生に報告しましょう"]}),
 
+
+C({ch:9,title:"設定は DDD なのに追従しない",
+ pt:{name:"82歳 男性",dx:"完全房室ブロック",dep:true,act:"自宅で生活",impl:"植込み10年2か月"},
+ chief:"最近、階段で息が切れる。モニタでは心拍数が 65 のまま変わらない。",
+ order:"DDD のはずなんだけど、追従してないみたい。設定を見てくれる？",
+ batt:{v:"2.79 V",y:"0.2 年",st:"ERI"}, sum:{vp:"100%",ap:"4%",af:"0%",ms:"0 回",hist:[0,2,92,4,1,1,0,0,0,0],
+      prev:[["心房閾値","0.7 / —"],["心室閾値","— / 0.8"],["P波・R波","2.4 / —"],["抵抗","520 / 590"]]},
+ par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.0,outV:2.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.0,vsp:true,pmt:true,ams:true,ivcp:false,rr:false},
+ hid:{sinus:84,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.4,rAmp:8.6,
+      aThr:0.7,vThr:0.8,zA:525,zV:595,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0,eri:true},
+ need:["vThr"],
+ report:true, ask:"ERI に入っていたのか。設定では戻らないね。交換の日程を急いで組むよ",
+ goals:[G_outV(),G_sensV()],
+ say:{ptOK:"はい、よろしくお願いします",
+      drOK:"ERI に入ってたんだね。交換の日程を急いで組むよ",
+      ptNG:"まだ息が切れます",
+      drNG:"（後日）設定は DDD のままだったよ。なんで追従しないのか、分かった？"},
+ hints:["設定は DDD ですが、波形は心房に関係なく一定の間隔で心室を打っています。何拍で打っていますか",
+        "サマリーの電池電圧と推定残存を見てください。交換指標に達していませんか",
+        "ERI に入ると、電池を守るために機種が VVI 65 に固定します。設定では戻せないので、交換が必要なことを先生に報告しましょう"]}),
 C({ch:1,title:"ふらついて転びそうになる",pick:"ふらついて転びそうになる",
  pt:{name:"79歳 男性",dx:"洞不全症候群（房室ブロック合併）",dep:false,act:"畑仕事",impl:"植込み4年"},
  chief:"数日前からふらつく。脈が遅いと家族が気づいた。",
@@ -936,7 +957,7 @@ C({ch:1,title:"心房も遅くなってきた",pick:"心房も遅くなってき
  hid:{sinus:44,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.4,rAmp:9.2,
       aThr:1.0,vThr:0.8,zA:520,zV:630,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["vThr"],
- report:true,
+ report:true, ask:"洞不全も出てきたのか。このリードでは心房を打てないからね。心房リードの追加も含めて考えるよ",
  goals:[{t:function(){return P.mode==="VDD";},
    m:function(){return "このリードでは心房をペーシングできません。モードを変えても心房は打てないので、"+P.mode+" にしても解決しません";}},
         {t:function(){return P.lrl>=60;},m:function(){return "レート下限 "+P.lrl+" では、洞調律が落ちたときに房室同期のない心室ペーシングだけになります。少なくとも 60 は要ります";}},
@@ -1104,7 +1125,7 @@ C({ch:2,title:"細動している心房は測れない",pick:"細動している
       af:true,afAmp:0.9,noise:0},
  need:["vThr","rAmp","zA","zV","pAmp"],
  cant:["aThr"],
- report:true,
+ report:true, ask:"細動中は心房の閾値は測れないね、了解。測れたものだけ記録しておいて",
  goals:[{t:function(){return P.mode==="VVI"||P.mode==="DDI"||P.ams;},
    m:function(){return "心房は細動したままです。追従するモードのままだと、細動波を追って心室が上限レートまで引きずられます";}},
         G_outV(),G_sensV(),G_sensA(),
@@ -1413,7 +1434,7 @@ C({ch:3,title:"5 Vでも足りない",
  hid:{sinus:60,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.8,rAmp:9.0,
       aThr:0.8,vThr:4.2,zA:535,zV:600,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["vThr"],
- report:true,
+ report:true, ask:"閾値がそこまで上がってるのか。リードの状態も気になるね。安全域が取れる設定にしておいて。交換の相談も進めるよ",
  goals:[G_outV(),G_outA(),G_sensV()],
  say:{ptOK:"はい、よろしくお願いします",
       drOK:"パルス幅で逃げたのか。うまいこと考えたね。交換の相談も進めるよ",
@@ -2269,7 +2290,7 @@ C({ch:7,title:"病室のモニタだけ乱れる",
  hid:{sinus:60,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.8,rAmp:9.4,
       aThr:0.8,vThr:0.9,zA:535,zV:625,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:1.4},
  need:["rAmp","zV"],
- report:true,
+ report:true, ask:"リードは問題なさそうなんだね。外からの雑音か。病室やリハビリ室の機器を調べてもらうよ",
  goals:[{t:function(){return nzCount()===0;},
    m:function(){return "外からの電気的な雑音を自己波として拾っています。心室感度 "+P.sensV.toFixed(2)+" mV では細かすぎます";}},
         G_sensV(),G_outV(),G_outA()],
@@ -2467,7 +2488,7 @@ C({ch:8,title:"細動なのに心室が速い",
       aThr:1.4,vThr:0.8,zA:580,zV:610,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,
       af:true,afAmp:1.0,noise:0},
  need:["vThr"],
- report:true,
+ report:true, ask:"ペースメーカが追いかけてるわけじゃなくて、自分の伝導で速いのか。じゃあ薬のほうを調整するよ",
  goals:[{t:function(){return P.mode==="VVI"||P.mode==="DDI";},
    m:function(){return "追従モードに戻すと、さらに速くなります";}},
         {t:function(){return P.mode==="VVI"||P.outA<=2.6;},
@@ -2518,7 +2539,7 @@ C({ch:9,title:"抵抗が下がっている",
  hid:{sinus:64,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:3.0,rAmp:10.4,
       aThr:0.7,vThr:0.8,zA:515,zV:190,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["zV","vThr"],
- report:true,
+ report:true, ask:"抵抗がそこまで下がってるのか。被覆の損傷を疑うね。リードの手配を始めるよ",
  goals:[G_outV(),G_sensV(),G_outA()],
  say:{ptOK:"はい、よろしくお願いします",
       drOK:"絶縁のほうか。じゃあ手配を始めるよ",
@@ -2540,7 +2561,7 @@ C({ch:9,title:"心房の値が急に変わった",
  hid:{sinus:56,block:"none",pr:175,esc:0,retro:false,va:260,pAmp:1.1,rAmp:11.2,
       aThr:2.4,vThr:0.8,zA:520,zV:605,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["aThr","pAmp","zA"],
- report:true,
+ report:true, ask:"前回からそんなに変わったのか。リードが動いたのかもしれないな。レントゲンを撮ってみるよ",
  goals:[G_outA(),G_sensA(),G_outV(),G_sensV()],
  say:{ptOK:"はい、よろしくお願いします",
       drOK:"リードが少し動いたのかもしれないな。レントゲンを撮ってみるよ",
@@ -2562,7 +2583,7 @@ C({ch:9,title:"じわじわ上がる閾値",
  hid:{sinus:62,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.8,rAmp:9.4,
       aThr:0.8,vThr:2.2,zA:525,zV:615,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["vThr"],
- report:true,
+ report:true, ask:"毎回少しずつ上がってるのか。安全域だけは切らさないで。交換のときにリードのことも考えよう",
  goals:[G_outV(),G_outA(),G_sensV(),
         {t:function(){return years()>=1.5;},
          m:function(){return "推定残存が "+years().toFixed(1)+" 年です。安全域を確保したうえで、パルス幅との組み合わせで無駄を減らしてください";}}],
@@ -2586,7 +2607,7 @@ C({ch:9,title:"測るたびに値が違う",
  hid:{sinus:62,block:"cavb",pr:180,esc:40,retro:false,va:260,pAmp:3.0,rAmp:9.8,
       aThr:0.7,vThr:0.9,zA:520,zV:2600,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:2.2},
  need:["zV","rAmp"],
- report:true,
+ report:true, ask:"測るたびに抵抗が変わるのか。導体が切れかけてるね。感度でごまかさずに、リードの手配をするよ",
  goals:[G_outV(),G_sensV(),G_outA()],
  say:{ptOK:"はい、よろしくお願いします",
       drOK:"導体のほうか。感度でごまかさずに教えてくれて助かったよ",
@@ -2608,7 +2629,7 @@ C({ch:9,title:"交換の時期が来た",
  hid:{sinus:60,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.6,rAmp:9.2,
       aThr:0.8,vThr:0.9,zA:545,zV:625,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["vThr","aThr"],
- report:true,
+ report:true, ask:"RRT に入ったか。交換の日程を組むよ",
  goals:[{t:function(){return P.outV<=2.5&&P.outA<=2.5;},
    m:function(){return "閾値は心房 "+H.aThr.toFixed(1)+" V、心室 "+H.vThr.toFixed(1)+" V です。出力 "+P.outA.toFixed(1)+" / "+P.outV.toFixed(1)+" V は交換までのあいだ電池を余計に使います";}},
         G_outV(),G_outA(),G_sensV()],
@@ -2678,7 +2699,7 @@ C({ch:9,title:"交換までの数か月",
  hid:{sinus:58,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.4,rAmp:9.0,
       aThr:0.9,vThr:1.0,zA:555,zV:635,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["vThr","aThr"],
- report:true,
+ report:true, ask:"RRT から時間がたってるね。日程は早めるよ。交換までの間、こまめに見ていこう",
  goals:[{t:function(){return years()>=0.5;},
    m:function(){return "推定残存は "+years().toFixed(1)+" 年です。交換まで3か月あります。安全域は保ったまま、消費を絞ってください";}},
         G_keepDDD(),G_outV(),G_outA(),G_sensV()],
@@ -2702,7 +2723,7 @@ C({ch:10,title:"閾値も電池も気になる",
  hid:{sinus:60,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.6,rAmp:9.0,
       aThr:0.8,vThr:1.8,zA:545,zV:625,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["vThr","aThr"],
- report:true,
+ report:true, ask:"閾値が上がって電池も減ってるのか。交換の時期を前倒しで考えるよ",
  goals:[G_outV(),G_outA(),G_sensV(),G_keepDDD(),
         {t:function(){return years()>=3.0;},
          m:function(){return "推定残存は "+years().toFixed(1)+" 年です。安全域は保ったまま、出力とパルス幅の組み合わせで無駄を削れます";}},
@@ -2782,7 +2803,7 @@ C({ch:10,title:"抜けるのは断線か感度か",
  hid:{sinus:62,block:"cavb",pr:180,esc:44,retro:false,va:260,pAmp:2.8,rAmp:9.8,
       aThr:0.8,vThr:0.9,zA:530,zV:2750,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:2.4},
  need:["zV","rAmp","vThr"],
- report:true,
+ report:true, ask:"抵抗が高いなら感度の話じゃないね。断線を疑って、リードの手配をするよ",
  goals:[G_outV(),G_sensV(),G_outA()],
  say:{ptOK:"はい、よろしくお願いします",
       drOK:"抵抗が答えを出してくれたんだね。手配するよ",
@@ -2890,7 +2911,7 @@ C({ch:10,title:"記録が信じられない",
  hid:{sinus:60,block:"none",pr:180,esc:0,retro:false,va:260,pAmp:3.2,rAmp:11.0,
       aThr:0.8,vThr:0.8,zA:525,zV:615,tAmp:0.3,ffr:1.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["pAmp","rAmp"],
- report:true,
+ report:true, ask:"記録のほうが違ってたのか。じゃあ薬は増やさずに様子を見るよ",
  goals:[{t:function(){return ffrCount()===0;},
    m:function(){return "心室の波を心房側で拾い、細動と誤認しています。心房ブランキング "+P.pvab+" ms では足りません";}},
         {t:function(){return P.sensA>=0.25;},
@@ -3097,14 +3118,20 @@ var schedA=null,schedV=null,sig=[],sinusNext=300,escNext=null,condNext=null,nois
 var trigger="escape", pmtCount=0, pmtRun=0, amsOn=false, aHist=[], events=[], zlog=[], since=0;
 function touched(){ since=t; }
 
-function LRI(){ return 60000/P.lrl; }
+/* ---- ERI（選択的交換指標）動作 ----
+   電池が ERI に達すると、機種が電池を守るために動作を固定する。この機種では VVI 65 ppm になり、
+   プログラムされたモードと下限レートは（表示上は残るが）使われない。テスト中の一時設定はそのまま働く。 */
+var ERI_RATE=65;
+function eriOn(){ return !!(H&&H.eri) && !(typeof TEST!=="undefined"&&TEST.on); }
+function MODE(){ return eriOn()?"VVI":P.mode; }
+function LRI(){ return 60000/(eriOn()?ERI_RATE:P.lrl); }
 function URI(){ return 60000/P.url; }
-function tracks(){ return (P.mode==="DDD"||P.mode==="VDD") && !amsOn; }
-function pacesA(){ return P.mode!=="VVI" && P.mode!=="VDD"; }
-function pacesV(){ return P.mode!=="AAI"; }
-function senses(){ return P.mode!=="DOO"; }
-function sensesA(){ return P.mode!=="DOO"&&P.mode!=="VVI"; }
-function sensesV(){ return P.mode!=="DOO"&&P.mode!=="AAI"; }
+function tracks(){ return (MODE()==="DDD"||MODE()==="VDD") && !amsOn; }
+function pacesA(){ return MODE()!=="VVI" && MODE()!=="VDD"; }
+function pacesV(){ return MODE()!=="AAI"; }
+function senses(){ return MODE()!=="DOO"; }
+function sensesA(){ return MODE()!=="DOO"&&MODE()!=="VVI"; }
+function sensesV(){ return MODE()!=="DOO"&&MODE()!=="AAI"; }
 function tarp(){ return P.sav + P.pvarp; }
 function hasR(){ return H.esc>0 || H.block==="none"; }
 
@@ -4234,7 +4261,12 @@ el("btn-ask").addEventListener("click",function(){
     askedOK=true;
   }else{
     el("prog-note").className="note";
-    el("prog-note").textContent="先生に確認しました。「そのあたりは任せるよ」との返事です。";
+    /* 報告が要る症例では、医師がそれらしく応じる。根拠の測定がそろっていなければ聞き返す */
+    var mk0=CASE.report?measureOK():null;
+    el("prog-note").textContent=
+      !CASE.report ? "先生に確認しました。「そのあたりは任せるよ」との返事です。"
+      : (mk0.missKeys&&mk0.missKeys.length) ? "先生に報告しました。「で、測った値は？ 根拠になる数字をそろえて、もう一度教えて」と聞き返されました。"
+      : "先生に報告しました。「"+(CASE.ask||(CASE.say&&CASE.say.drOK)||"分かった。こちらで対応するよ")+"」との返事です。";
   }
 });
 el("btn-save").addEventListener("click",function(){ doSave(saveArmed); });
@@ -4436,10 +4468,12 @@ var SET=[
   {cat:"至適設定",           title:"植込み翌日の初期設定"},
   {cat:"至適設定",           title:"自分の脈で動かしたい"},
   {cat:"至適設定",           title:"閾値が高い人の電池を持たせる"},
+  {cat:"至適設定",           title:"ずっと細動なのに追いかけている"},   /* 持続性心房細動。追従をやめて DDI か VVI にする */
   {cat:"トラブルシューティング", title:"モニタで脈が出ていない"},
   {cat:"トラブルシューティング", title:"ときどき動悸がする"},
   {cat:"トラブルシューティング", title:"モニタで脈が飛ぶ"},
   {cat:"トラブルシューティング", title:"モニタの脈が急に半分になる"},   /* TARP が長く、洞調律が限界を超えて 2:1 でしか追従できない */
+  {cat:"トラブルシューティング", title:"設定は DDD なのに追従しない"},   /* ERI 動作（VVI 65 固定）。設定では戻せないので報告する */
   {cat:"複合問題",           title:"発作と動悸がまざる"},
   {cat:"複合問題",           title:"止まるのと打ちすぎるのが同時に"},
   {cat:"複合問題",           title:"抜けるのは断線か感度か"}
@@ -4523,12 +4557,21 @@ var CH={
     goals:function(){ return [{t:function(){ var P=S.par(); return P.mode==="VVI"||P.mode==="DDI"||(P.ams&&P.sensA<=S.hid().afAmp*0.8); },m:function(){ return "心房細動に心室が追従しています。モードスイッチを入れるか、追従しないモードにします（細動波は "+S.hid().afAmp.toFixed(1)+" mV です）"; }}]; },
     sym:"動悸の訴え。脈が速く、不規則にペーシングされている。",ask:"ばらばらに速く打ってて、本人がつらそうなんだ。",
     hint:"心房の波が細かく不規則でないか見ます。細動なら、追従を切る設定が必要です"},
+  paf:{label:"持続性心房細動（追従をやめて DDI か VVI にする）",tags:["sensA","arate","pvarp","av"],
+    apply:function(c,R){ c.hid.af=true; c.hid.afAmp=r1(0.8+R()*0.6); c.hid.sinus=110+Math.floor(R()*30); c.par.ams=false; c.sum.af=(96+Math.floor(R()*5))+"%"; c.sum.ms="0 回"; },
+    goals:function(){ return [{t:function(){ var P=S.par(); return P.mode==="VVI"||P.mode==="DDI"; },m:function(){ return "AT/AF burden はほぼ 100% で、洞調律には戻っていません。追従するモードのままでは細動波を追いかけます。DDI か VVI にします"; }}]; },
+    sym:"脈が速く不規則。サマリーでは、ほぼずっと心房細動が続いている。",ask:"この人はもう洞調律には戻らないよ。それに合った設定にしておいて。",
+    hint:"サマリーの AT/AF burden を見ます。ずっと細動なら、心房に追従しないモードを選びます"},
+  eri:{label:"ERI 動作（電池消耗で VVI 65 に固定）",tags:["outV","outA","arate","sensV","sensA","pvarp","av","z","nz"],block:"cavb",
+    apply:function(c,R){ c.hid.eri=true; c.hid.sinus=72+Math.floor(R()*18); c.batt={v:(2.70+R()*0.12).toFixed(2)+" V",y:r1(0.1+R()*0.2)+" 年",st:"ERI"}; c.report=true; c.need.push("vThr"); c.ask="ERI に入っていたのか。設定では戻らないね。交換の日程を急いで組むよ"; },
+    sym:"最近、動くと息が切れる。モニタでは心拍数が 65 のまま変わらない。",ask:"DDD のはずなんだけど、追従してないみたいなんだ。",
+    hint:"サマリーの電池電圧と推定残存を見ます。ERI に入ると機種が VVI 65 に固定するので、設定では戻せません。報告します"},
   frac:{label:"心室リードの断線（抵抗の上昇と雑音）",tags:["sensV","z","nz"],
-    apply:function(c,R){ c.hid.zV=2200+Math.floor(R()*10)*100; c.hid.noise=r1(2.0+R()*2.0); c.need.push("zV"); c.report=true; },
+    apply:function(c,R){ c.hid.zV=2200+Math.floor(R()*10)*100; c.hid.noise=r1(2.0+R()*2.0); c.need.push("zV"); c.report=true; c.ask="抵抗がそんなに上がってるのか。断線を疑うね。レントゲンを撮って、リードの入れ替えを手配するよ"; },
     sym:"モニタでときどき脈が飛ぶ。体を動かしたときに多い。",ask:"ときどきポーズが出るんだ。なんでだろう。",
     hint:"リード抵抗を測ります。大きく上がっていれば、設定では直せないので報告します"},
   insul:{label:"心室リードの被覆損傷（抵抗の低下）",tags:["z"],
-    apply:function(c,R){ c.hid.zV=150+Math.floor(R()*9)*10; c.need.push("zV"); c.report=true; c.batt.y=r1(1.5+R()*1.5)+" 年"; },
+    apply:function(c,R){ c.hid.zV=150+Math.floor(R()*9)*10; c.need.push("zV"); c.report=true; c.ask="抵抗がそこまで下がってるのか。被覆の損傷を疑うね。リードの手配を始めるよ"; c.batt.y=r1(1.5+R()*1.5)+" 年"; },
     sym:"自覚症状はないが、電池の減りが前回より早い。",ask:"電池が思ったより減ってるんだよね。何かある？",
     hint:"リード抵抗を測ります。大きく下がっていれば、設定では直せないので報告します"},
   vpace:{label:"不要な心室ペーシング（自己伝導があるのに AV が短い）",tags:["av"],block:"none",
@@ -4584,7 +4627,7 @@ function chalCase(sp){
   goals.push({t:function(){ return S.tarp()<60000/S.par().url; },m:function(){ return "TARP "+S.tarp()+" ms と上限追従レート "+S.par().url+" bpm が噛み合っていません"; }});
   goals.push(L.outV(),L.outA(),L.sensV(),L.sensA());
   return {id:"CH",ch:10,title:"チャレンジ問題",gen:sp,pt:sp.pt,chief:sp.chief,order:sp.order,batt:sp.batt,sum:sp.sum,
-    par:sp.par,hid:sp.hid,need:sp.need,report:sp.report,goals:goals,
+    par:sp.par,hid:sp.hid,need:sp.need,report:sp.report,ask:sp.ask,goals:goals,
     say:{ptOK:"ありがとうございました",drOK:"助かったよ。ありがとう",ptNG:"まだ少し気になります",drNG:"で、原因は分かった？"},
     hints:sp.mods.map(function(m){ return CH[m].hint; })};
 }
@@ -4600,7 +4643,7 @@ function chalVisible(sp){
     if(m==="vcap") return !L.outV().t(); if(m==="acap") return !L.outA().t();
     if(m==="vus") return !L.sensV().t(); if(m==="aus") return !L.sensA().t();
     if(m==="tarp21") return !(S.tarp()<60000/S.par().url);
-    return m==="frac"||m==="insul";
+    return m==="frac"||m==="insul"||m==="eri";
   });
 }
 function chalNew(seed){
