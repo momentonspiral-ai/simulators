@@ -5493,7 +5493,7 @@ function pubErr(e){ return (e.message==="権限がありません"||e.message===
 function publishRec(rec,label){
   var c=pubCfg(), path="contents/"+PUBDIR+"/"+rec.id+".json";
   var copy={ver:rec.ver,id:rec.id,shared:true,mode:rec.mode,name:label,affil:"",startedAt:rec.startedAt,finishedAt:rec.finishedAt,score:rec.score,
-    questions:rec.questions,comments:rec.comments||[],updatedAt:Date.now()};
+    questions:rec.questions,comments:rec.comments||[],pauses:rec.pauses||undefined,updatedAt:Date.now()};
   return GH.api(path,{miss:true},c).then(function(cur){
     return GH.api(path,{method:"PUT",body:{message:"みんなの回答 "+rec.id+(cur?" を更新":" を公開"),content:b64(JSON.stringify(copy)),sha:cur?cur.sha:undefined}},c);
   }).then(pubIndex).then(function(ix){
@@ -5924,7 +5924,8 @@ function pauseDo(){
   if(simRunning()) el("btn-run").click();
   showStart();
 }
-function pauseResume(){
+function pauseResume(){ if(pauseGet()) withKey(pauseResumeGo); }
+function pauseResumeGo(){
   var v=pauseGet(); if(!v) return;
   REC=v.rec; var last=REC.pauses&&REC.pauses[REC.pauses.length-1]; if(last) last.resumedAt=Date.now();
   pauseClear();
@@ -6395,11 +6396,11 @@ function startPaper(){
   if(passOk()) go();
   else askPass(go,"論文問題","論文問題は、テストを最後まで解いた人だけが挑戦できます。テストの最後の画面に出る合言葉を入れてください。この端末では、一度入れると次からは聞かれません。");
 }
-function start(){
+/* 開始画面の鍵の欄を反映してから go() へ進む（新しく始めるときも、中断から再開するときも同じ） */
+function withKey(go){
   if(starting) return;
-  var name=el("tx-name").value.trim(), tok=el("tx-token").value.trim();
+  var tok=el("tx-token").value.trim();
   function err(t){ el("tx-err").hidden=false; el("tx-err").textContent=t; }
-  if(!name){ err("氏名を入れてください。"); el("tx-name").focus(); return; }
   if(!tok&&GH.on()) GH.set(null);     /* 欄を空にして始めたら、保存していた鍵も外す */
   if(tok){
     /* 鍵が入っていたら、非公開リポジトリに書けることを毎回確かめてから始める */
@@ -6409,12 +6410,18 @@ function start(){
       starting=false; el("tx-err").className="note warn";
       if(!r.private){ err("記録先のリポジトリが公開になっているため、鍵を設定しませんでした。"); return; }
       if(r.permissions&&r.permissions.push===false){ err("この鍵には書き込みの権限がありません。"); return; }
-      GH.set(nc); GH.resend(); begin(name);
+      GH.set(nc); GH.resend(); go();
     },function(e){ starting=false; el("tx-err").className="note warn";
       err("鍵を確認できませんでした（"+e.message+"）。入れ直すか、空欄にするとこの端末だけに記録します。"); el("tx-token").focus(); });
     return;
   }
-  begin(name);
+  go();
+}
+function start(){
+  if(starting) return;
+  var name=el("tx-name").value.trim();
+  if(!name){ el("tx-err").hidden=false; el("tx-err").textContent="氏名を入れてください。"; el("tx-name").focus(); return; }
+  withKey(function(){ begin(name); });
 }
 var chalSeed=null;
 function begin(name){
