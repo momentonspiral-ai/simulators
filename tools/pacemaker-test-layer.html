@@ -7,6 +7,8 @@
 <style>
 body.tx-on #chap-box, body.tx-on #btn-sr, body.tx-on #sr-box, body.tx-on #btn-next,
 body.tx-on .tx-hide{display:none!important}
+/* 回答中は、答えの手がかりになる表示（依存の札・状態・判定欄）を隠す。再生中はすべて見せる */
+body.tx-on:not(.tx-play) #pill-dep, body.tx-on:not(.tx-play) #pill-state, body.tx-on:not(.tx-play) .badges{display:none!important}
 #tx-start{position:fixed;inset:0;z-index:80;background:var(--bg);overflow-y:auto;padding:28px 16px;
   display:flex;align-items:flex-start;justify-content:center}
 #tx-start .sheet{max-width:640px}
@@ -646,7 +648,7 @@ document.addEventListener("click",function(e){
   if(id==="btn-ask"){ Q.asked++; setTimeout(function(){ log("医師","医師に確認する　→　"+el("prog-note").textContent,0,{t:"ask"}); },0); return; }
   if(id==="btn-run"){ setTimeout(function(){ var off=b.textContent==="再開"; log("画面",off?"波形を一時停止":"波形を再開",0,{t:"run",on:!off}); },0); return; }
   if(id==="btn-zoom"){ setTimeout(function(){ log("画面",b.textContent,0,{t:"zoom"}); },0); return; }
-  if(id==="btn-band"){ setTimeout(function(){ log("画面","不応期の表示を"+(b.className==="on"?"オン":"オフ"),0,{t:"band"}); },0); return; }
+  if(id==="btn-band"){ if(!bandBusy) bandWant=b.className!=="on"; else return; setTimeout(function(){ log("画面","不応期の表示を"+(b.className==="on"?"オン":"オフ"),0,{t:"band"}); },0); return; }
   if(id==="tThrRec"){ log("記録","閾値テストの読み値を記録："+el("tThrVal").value+" V",0,{t:"thrRec",v:el("tThrVal").value}); return; }
   if(id==="tThrCancel"){ log("記録","閾値テストの読み値を記録せずに閉じる",0,{t:"thrCancel"}); return; }
   if(id==="tAmpStop"){ log("テスト","波高値テストを中止",0,{t:"ampStop"}); return; }
@@ -657,6 +659,11 @@ window.addEventListener("pointerup",function(e){
   setTimeout(function(){ var s=el("cal-read").textContent.replace(/\s+/g," ").trim();
     if(s&&s!=="—"&&s!==lastCal){ lastCal=s; log("計測","キャリパー："+s); } },60);
 });
+
+/* 不応期の網掛け：回答中は消しておく（本人がボタンで出したときだけ出す）。再生中は常に出す */
+var bandWant=false, bandBusy=false;
+function setBand(on){ var b=el("btn-band"); if((b.className==="on")!==on){ bandBusy=true; b.click(); bandBusy=false; } }
+setInterval(function(){ if(active&&Q) setBand(bandWant); },200);
 
 /* ===================== 出題 ===================== */
 function snapshotP(){ var P=S.par(), o={}; for(var k in PN){ o[k]=(k==="polA"||k==="polV")?(P[k]||"bi"):P[k]; } return o; }
@@ -672,6 +679,7 @@ function loadQ(i){
   if(!simRunning()) el("btn-run").click();
   window.scrollTo(0,0);
   snapP=snapshotP(); snapR=readRec(); pend={}; wasTest=false; lastCal="";
+  bandWant=false; setBand(false);
   /* 来院時の状態で、どの採点項目がすでに満たされているかを控えておく（何もしなければ 0 点になるように） */
   S.fast(SETTLE_MS);
   var base=(q.c.goals||[]).map(function(g){ var ok=!!g.t(); return {ok:ok,msg:ok?"":g.m()}; });
@@ -1069,7 +1077,7 @@ function applyAct(x,quiet){
   else if(a.t==="z"){ el("ptabs").children[8].click(); var zb=el(a.ch==="A"?"z-a":"z-v"); zb.click(); el(a.ch==="A"?"r-zA":"r-zV").value=a.v; flash(zb); }
   else if(a.t==="run"){ if(simRunning()!==a.on) el("btn-run").click(); }
   else if(a.t==="zoom"){ el("btn-zoom").click(); }
-  else if(a.t==="band"){ el("btn-band").click(); }
+  else if(a.t==="band"){ /* 再生中は不応期を常に表示する */ }
 }
 function caseIdx(title){ for(var i=0;i<S.cases.length;i++) if(S.cases[i].title===title) return i; return -1; }
 function pbCap(x){ var c=el("tx-cap"); c.innerHTML=""; if(!x){ c.textContent="—"; return; }
@@ -1118,7 +1126,7 @@ PB.load=function(no,target){
   el("prog-note").className="note"; el("prog-note").textContent="操作の再生中です。画面は操作できません。";
   el("ptabs").children[0].click();
   if(!simRunning()) el("btn-run").click();
-  S.fast(SETTLE_MS);
+  S.fast(SETTLE_MS); setBand(true);
   el("tx-pq").value=String(no);
   target=Math.max(0,Math.min(PB.dur,target||0));
   var lastX=null;
