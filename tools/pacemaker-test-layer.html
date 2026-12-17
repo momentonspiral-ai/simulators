@@ -251,7 +251,7 @@ var CH={
     sym:"脈が速く不規則。サマリーでは、ほぼずっと心房細動が続いている。",ask:"この人はもう洞調律には戻らないよ。それに合った設定にしておいて。",
     hint:"サマリーの AT/AF burden を見ます。ずっと細動なら、心房に追従しないモードを選びます"},
   eri:{label:"ERI 動作（電池消耗で VVI 65 に固定）",tags:["outV","outA","arate","sensV","sensA","pvarp","av","z","nz"],block:"cavb",
-    apply:function(c,R){ c.hid.eri=true; c.hid.sinus=72+Math.floor(R()*18); c.batt={v:(2.70+R()*0.12).toFixed(2)+" V",y:r1(0.1+R()*0.2)+" 年",st:"ERI"}; c.report=true; c.need.push("vThr"); c.ask="ERI に入っていたのか。設定では戻らないね。交換の日程を急いで組むよ"; },
+    apply:function(c,R){ c.hid.eri=true; c.hid.sinus=72+Math.floor(R()*18); c.batt={v:(2.70+R()*0.12).toFixed(2)+" V",y:r1(0.1+R()*0.2)+" 年",st:"ERI"}; c.report=true; c.ask="ERI に入っていたのか。設定では戻らないね。交換の日程を急いで組むよ"; },
     sym:"最近、動くと息が切れる。モニタでは心拍数が 65 のまま変わらない。",ask:"DDD のはずなんだけど、追従してないみたいなんだ。",
     hint:"サマリーの電池電圧と推定残存を見ます。ERI に入ると機種が VVI 65 に固定するので、設定では戻せません。報告します"},
   frac:{label:"心室リードの断線（抵抗の上昇と雑音）",tags:["sensV","z","nz"],
@@ -302,7 +302,9 @@ function chalSpec(seed){
   c.sum.prev=[["心房閾値",hid.aThr.toFixed(1)+" / —"],["心室閾値","— / "+hid.vThr.toFixed(1)],
     ["P波・R波",(Math.max(hid.pAmp,2.8)).toFixed(1)+" / "+(Math.max(hid.rAmp,9.5)).toFixed(1)],["抵抗",hid.zA+" / "+hid.zV]];
   mods.forEach(function(m){ CH[m].apply(c,R); });
-  c.need=c.need.filter(function(k,i,a){ return a.indexOf(k)===i; });
+  /* 測れない値（自己の QRS が出ない方の R波高値、細動中の心房閾値）は課さない */
+  var noR=hid.block!=="none"&&!(hid.esc>0);
+  c.need=c.need.filter(function(k,i,a){ return a.indexOf(k)===i && !(k==="rAmp"&&noR) && !(k==="aThr"&&hid.af); });
   c.pt.dep=hid.block==="cavb"&&hid.esc===0;
   c.chief=mods.map(function(m){ return CH[m].sym; }).join("　");
   c.order=CH[mods[0]].ask+(mods.length>1?" ほかにも気になるところがあれば、まとめて見ておいて。":" 原因を見つけて、直せるなら直しておいて。");
