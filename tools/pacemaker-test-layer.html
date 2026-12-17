@@ -498,11 +498,11 @@ function evaluate(){
   if(c.report) checks.push({kind:"報告",ok:Q.asked>0,msg:"設定で解決できない所見を医師に報告する（「医師に確認する」）"});
   /* 安全：症例ごとの危険条件に加えて、どの問題にも共通の条件を見る
      ・心室を打つモードで、心室出力が閾値を下回っている（捕捉できない）
-     ・ペーシング依存の方で、心室出力の余裕が閾値の 1.5 倍に届かない／心室を打たないモードにしている */
+     ・ペーシング依存の方で、心室出力が閾値の 1.5 倍（閾値 1.5 V 以上なら閾値＋1.0 V）に届かない／心室を打たないモードにしている */
   var dg=S.danger().slice();
   var vth=S.thrAt(H.vThr,P.pwV), paceV=P.mode!=="AAI";
   if(paceV&&P.outV<vth-0.001) dg.push("心室出力 "+P.outV.toFixed(1)+" V は閾値 "+vth.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms）を下回っていて、捕捉できません");
-  else if(paceV&&c.pt.dep&&P.outV<vth*1.5-0.001) dg.push("心室出力 "+P.outV.toFixed(1)+" V は閾値 "+vth.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms）の 1.5 倍に届きません。この方はペーシング依存です");
+  else if(paceV&&c.pt.dep&&P.outV<(vth>=1.5-0.001?vth+1.0:vth*1.5)-0.001) dg.push("心室出力 "+P.outV.toFixed(1)+" V は閾値 "+vth.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms）"+(vth>=1.5-0.001?"＋1.0 V":"の 1.5 倍")+"に届きません。この方はペーシング依存です");
   if(!paceV&&c.pt.dep) dg.push("ペーシング依存の方を、心室を打たないモード（"+P.mode+"）にしています");
   checks.push({kind:"安全",ok:dg.length===0,keep:dg.length===0,msg:dg.length?dg[0]:""});
   /* 得点＝（達成した課題 − 崩した項目）÷ 課題数。危険な設定で確定したら 0 点 */
