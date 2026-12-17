@@ -268,8 +268,10 @@ function poll(force){
           parseFloat(el("tThrPw").value).toFixed(2)+" ms／"+el("tThrN").value+"拍ごと",0,
           {t:"thr",ch:el("tThrCh").value,mode:m,rate:el("tThrRate").value,av:el("tThrAv").value,out:el("tThrOut").value,pw:el("tThrPw").value,n:el("tThrN").value});
       }else{
-        log("テスト","波高値テスト開始："+(el("tAmpCh").value==="A"?"心房":"心室")+"／"+el("tAmpMode").value+"／"+el("tAmpRate").value+" bpm",0,
-          {t:"amp",ch:el("tAmpCh").value,mode:el("tAmpMode").value,rate:el("tAmpRate").value});
+        var am=el("tAmpMode").value;
+        log("テスト","波高値テスト開始："+(el("tAmpCh").value==="A"?"心房":"心室")+"／"+am+"／"+el("tAmpRate").value+" bpm"+
+          (am==="DDD"?"／AV "+el("tAmpAv").value+" ms":""),0,
+          {t:"amp",ch:el("tAmpCh").value,mode:am,rate:el("tAmpRate").value,av:el("tAmpAv").value});
       }
       Q.tests++;
     }else{
@@ -658,7 +660,7 @@ function applyAct(x,quiet){
     h.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true})); delete h.setPointerCapture; flash(h);
   }
   else if(a.t==="thrEnd"){ el("tThrHold").dispatchEvent(new PointerEvent("pointerup",{bubbles:true,cancelable:true})); }
-  else if(a.t==="amp"){ el("ptabs").children[7].click(); setCtl("tAmpCh",a.ch); setCtl("tAmpMode",a.mode); setCtl("tAmpRate",a.rate,"input"); el("tAmpGo").click(); flash(el("tAmpGo")); }
+  else if(a.t==="amp"){ el("ptabs").children[7].click(); setCtl("tAmpCh",a.ch); setCtl("tAmpMode",a.mode); setCtl("tAmpRate",a.rate,"input"); if(a.av!=null) setCtl("tAmpAv",a.av,"input"); el("tAmpGo").click(); flash(el("tAmpGo")); }
   else if(a.t==="ampStop"){ el("tAmpStop").click(); }
   else if(a.t==="z"){ el("ptabs").children[8].click(); var zb=el(a.ch==="A"?"z-a":"z-v"); zb.click(); el(a.ch==="A"?"r-zA":"r-zV").value=a.v; flash(zb); }
   else if(a.t==="run"){ if(simRunning()!==a.on) el("btn-run").click(); }
