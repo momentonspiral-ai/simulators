@@ -5462,9 +5462,12 @@ PB.close=function(){
 })();
 
 /* ===================== 開始画面 ===================== */
+var WHOKEY="pmtest.who.v1";
+function lastWho(){ try{ return JSON.parse(localStorage.getItem(WHOKEY)||"{}")||{}; }catch(e){ return {}; } }
+function saveWho(name,affil){ try{ localStorage.setItem(WHOKEY,JSON.stringify({name:name,affil:affil})); }catch(e){} }
 function showStart(){
   el("tx-start").hidden=false; el("tx-err").hidden=true;
-  el("tx-name").value=""; el("tx-affil").value="";
+  var who=lastWho(); el("tx-name").value=who.name||""; el("tx-affil").value=who.affil||"";
   /* 鍵の欄はいつも出す。この端末に保存済みならその鍵を伏せ字で入れておき、打ち直せば上書きする */
   var on=GH.on(), c=GH.cfg();
   el("tx-token").value=on?c.token:"";
@@ -5501,6 +5504,7 @@ function start(){
 }
 var chalSeed=null;
 function begin(name){
+  saveWho(name,el("tx-affil").value.trim());
   el("tx-err").hidden=true; el("tx-err").className="note warn";
   REC={ver:2,id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),test:"ペースメーカ理解度テスト",comments:[],name:name,affil:el("tx-affil").value.trim(),startedAt:Date.now(),
        ua:navigator.userAgent,questions:[]};
