@@ -4272,7 +4272,9 @@ window.PMSIM={ cases:CASES, cur:function(){return CASE;}, par:function(){return 
   hid:function(){return H;}, ev:function(){return events;}, goalFails:goalFails, measureOK:measureOK,
   /* 検証用に時間を早送りする（画面は更新しない） */
   fast:function(ms){ var n=Math.ceil(ms/50); for(var i=0;i<n;i++) step(50); },
-  danger:dangerHit, years:years, tarp:tarp, thrAt:thrAt, load:loadCase };
+  danger:dangerHit, years:years, tarp:tarp, thrAt:thrAt, load:loadCase,
+  /* 判定の部品（理解度テストのチャレンジモードが、その場で症例を組み立てるのに使う） */
+  lib:{outV:G_outV,outA:G_outA,sensV:G_sensV,sensA:G_sensA,xtalk:xtalkCount,tw:tCount,nz:nzCount,ffr:ffrCount,needOut:needOut} };
 })();
 </script>
 
