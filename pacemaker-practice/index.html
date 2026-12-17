@@ -3099,13 +3099,13 @@ C({ch:11,title:"モードスイッチが入らない頻拍",
 
 C({ch:11,title:"P波のあとの QRS が抜ける",
  pt:{name:"66歳 男性",dx:"洞不全症候群",dep:false,act:"自営業",impl:"植込み3年（自己伝導優先は AAI⇔DDD 切替型の機種）"},
- chief:"自覚症状はない。病棟のモニタで、P波のあとに QRS が続かない拍があると指摘された。",
+ chief:"自覚症状はない。病棟のモニタで、P波のあとに QRS が続かない拍があると指摘された。ときどき、数拍つづけて心室ペーシングに変わる時間帯もあるという。",
  order:"ペーシング不全じゃないよね？ 故障なら入れ替えを考えないと",
  batt:{v:"3.05 V",y:"7.0 年",st:""}, sum:{vp:"2%",ap:"34%",af:"0%",ms:"0 回",hist:[3,30,40,18,6,2,1,0,0,0],
       prev:[["心房閾値","0.6 / —"],["心室閾値","— / 0.7"],["P波・R波","3.2 / 11.0"],["抵抗","500 / 610"]]},
  par:{mode:"DDD",lrl:50,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
       outA:2.0,outV:2.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.0,vsp:true,pmt:true,ams:true,ivcp:true,rr:false},
- hid:{sinus:66,block:"none",pr:220,esc:0,retro:false,va:260,pAmp:3.2,rAmp:11.0,mvp:true,drop:true,
+ hid:{sinus:66,block:"none",pr:220,esc:0,retro:false,va:260,pAmp:3.2,rAmp:11.0,mvp:true,drop:"run",
       aThr:0.6,vThr:0.7,zA:505,zV:615,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["vThr","zV"],
  report:true, ask:"閾値も抵抗も変わりないなら、故障じゃないんだね。1拍だけ抜けて次で打つのは、この機種の自己伝導優先の動作か。本人は無症状だし、このまま様子を見よう。病棟には説明しておくよ",
@@ -3117,8 +3117,227 @@ C({ch:11,title:"P波のあとの QRS が抜ける",
       ptNG:"故障なんでしょうか",
       drNG:"（後日）で、故障だったの？ 閾値と抵抗はどうだった？"},
  hints:["抜けた拍の次の拍を見てください。心房のあと、すぐに心室ペーシングが出ていませんか",
-        "この機種の自己伝導優先は、ふだん心房だけで動き、心室が来なかったときに次の拍で心室を打ちます。2拍続けて抜けることはありません",
-        "故障でないことを確かめるために、心室の閾値と抵抗を測ります。そのうえで先生に説明しましょう"]})
+        "この機種の自己伝導優先は、ふだん心房だけで動き、心室が来なかったときに次の拍で心室を打ちます。2拍続けて抜けることはありません。直近4拍のうち2拍で抜けると DDD に切り替わり、しばらくして伝導を確かめてから元に戻ります",
+        "故障でないことを確かめるために、心室の閾値と抵抗を測ります。そのうえで先生に説明しましょう"]}),
+C({ch:11,title:"安静では正常なのに、歩くと息が上がる",
+ pt:{name:"72歳 女性",dx:"心房細動・房室結節アブレーション後",dep:true,act:"散歩が日課",impl:"植込み3年"},
+ chief:"歩くと息が上がり、脈が上がってこない感じがする。安静時のチェックでは異常なしと言われてきた。半年前、期外収縮を拾わせるために心室感度を 3.0 → 1.0 mV に変えている。（画面は、歩いているときの状態です）",
+ order:"安静だと何も出ないんだよ。歩いたときだけ調子が悪いらしい",
+ batt:{v:"3.02 V",y:"6.2 年",st:""}, sum:{vp:"99%",ap:"—",af:"100%",ms:"—",hist:[2,30,40,18,6,2,1,1,0,0],
+      prev:[["心房閾値","— / —"],["心室閾値","— / 0.8"],["P波・R波","— / —"],["抵抗","— / 600"]]},
+ par:{mode:"VVI",lrl:70,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.0,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.5,sensV:1.0,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
+ hid:{sinus:300,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:0.8,rAmp:9.0,
+      aThr:1.0,vThr:0.8,zA:540,zV:605,tAmp:1.4,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:true,afAmp:0.8,noise:0},
+ need:["vThr"],
+ goals:[{fix:function(){ return "心室感度を 1.5 mV 以上（数字の大きいほう）に戻します（感度タブ）。もとは 3.0 mV でした"; },
+   t:function(){return tCount()===0;},
+   m:function(){return "心室ペーシングのあとの T波を心室の興奮として数えています。そのぶん次のペーシングが遅れ、脈が設定より遅くなります";}},
+        G_outV()],
+ say:{ptOK:"歩いても息が上がらなくなりました",
+      drOK:"T波を拾っていたのか。感度を上げたのが裏目に出ていたんだね",
+      ptNG:"やっぱり歩くと息が上がります",
+      drNG:"（後日）歩くとまだ苦しいそうだよ。歩いているときの波形は見た？"},
+ hints:["心室ペーシングの間隔を測ってください。下限レートどおりに出ていますか",
+        "ペーシングのおよそ 300 ms あとに VS が出ています。QRS がないのに感知しているのは何でしょう",
+        "T波です。心室感度 1.0 mV は鋭すぎます。この方に自己QRSはないので、感度を鈍くして T波を拾わないようにします"]}),
+
+C({ch:11,title:"スパイクのあとに QRS が出ていない",
+ pt:{name:"76歳 男性",dx:"完全房室ブロック",dep:false,act:"入院中",impl:"植込み翌日"},
+ chief:"植込み翌日。モニタで、QRS の上にスパイクが重なり、スパイクのあとに QRS が出ていない拍がある。自覚症状はない。",
+ order:"昨日入れたばかりなのに、もう捕捉してないの？ リードが動いたかな",
+ batt:{v:"3.20 V",y:"10.2 年",st:""}, sum:{vp:"62%",ap:"48%",af:"0%",ms:"0 回",hist:[2,44,40,10,3,1,0,0,0,0],
+      prev:[["心房閾値","0.6 / —"],["心室閾値","— / 0.6"],["P波・R波","2.6 / 9.5"],["抵抗","610 / 720"]]},
+ par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:3.5,outV:3.5,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.0,vsp:true,pmt:true,ams:true,ivcp:false,rr:false},
+ hid:{sinus:45,block:"cavb",pr:180,esc:67,retro:false,va:260,pAmp:2.6,rAmp:9.5,
+      aThr:0.6,vThr:0.6,zA:615,zV:725,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ need:["vThr","zV"],
+ goals:[{fix:function(){ return "下限レートを 70 /分 以上にして、接合部調律より先に打つようにします（レートタブ）"; },
+   t:function(){return vrefCount()===0;},
+   m:function(){return "心房ペーシングの直後に自己の QRS が出て、心室ペーシングがその不応期に落ちています。捕捉不全に見える拍が残っています";}},
+        {fix:function(){ return "心室安全ペーシングは入れたままにします"; },
+         t:function(){return P.vsp;},
+         m:function(){return "心室安全ペーシングを切ると、心房ペーシング直後の信号で心室が抑制されるおそれがあります。この機能は正しく働いています";}},
+        G_outV(),G_outA(),G_sensV(),G_sensA()],
+ say:{ptOK:"特に変わりないです",
+      drOK:"リードは動いてなかったんだね。安全ペーシングが自分の脈に重なっていただけか。安心したよ",
+      ptNG:"特に変わりないです",
+      drNG:"（後日）まだスパイクのあとに QRS が出てない拍があるよ。閾値は測った？"},
+ hints:["捕捉していないように見える拍で、心房ペーシングから心室ペーシングまでの間隔を測ってください。設定の AV ディレイと同じですか",
+        "110 ms です。心房ペーシングの直後に心室で何かを感知したときに出る、心室安全ペーシングです。感知したのは自己の QRS（接合部調律）です",
+        "自己 QRS の直後は心室筋が不応期なので、打っても反応しません。故障ではありません。閾値と抵抗で確かめたうえで、下限レートを接合部調律より上にします"]}),
+
+C({ch:11,title:"モニタを付けたら脈が 140 になった",
+ pt:{name:"84歳 女性",dx:"洞不全症候群",dep:false,act:"CCU 入院中",impl:"植込み4年（レートレスポンスは分時換気量センサ）"},
+ chief:"別の病気で CCU に入院。ベッドサイドモニタを付けてから、安静にしているのに心拍数が 140 /分前後になった。モニタは心電図の電極で呼吸数も測っている。",
+ order:"寝てるだけなのに 140 だよ。頻拍の薬を使ったほうがいい？",
+ batt:{v:"3.00 V",y:"5.6 年",st:""}, sum:{vp:"3%",ap:"91%",af:"0%",ms:"0 回",hist:[0,10,38,24,10,6,5,7,0,0],
+      prev:[["心房閾値","0.7 / —"],["心室閾値","— / 0.8"],["P波・R波","2.4 / 10.8"],["抵抗","520 / 640"]]},
+ par:{mode:"DDD",lrl:60,url:140,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.0,outV:2.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.0,vsp:true,pmt:true,ams:true,ivcp:false,rr:true},
+ hid:{sinus:58,block:"none",pr:160,esc:0,retro:false,va:260,pAmp:2.4,rAmp:10.8,srate:132,
+      aThr:0.7,vThr:0.8,zA:525,zV:645,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ need:[],
+ report:true, ask:"モニタの呼吸測定がセンサに入っていたのか。頻拍の薬はやめておくよ。モニタの呼吸測定を切ってもらうように病棟へ伝える。CCU にいるあいだ、レートレスポンスは切ったままにしよう",
+ goals:[{fix:function(){ return "レートレスポンスを切ります（レートタブ）"; },
+   t:function(){return !P.rr;},
+   m:function(){return "安静なのに、センサが運動中と判断して心房を速く打っています。レートレスポンスが入ったままです";}},
+        G_outV(),G_outA()],
+ say:{ptOK:"胸のどきどきが治まりました",
+      drOK:"薬を使う前に分かってよかった。モニタが原因だったんだね",
+      ptNG:"まだ胸がどきどきします",
+      drNG:"（後日）まだ 140 のままだよ。この速い脈、ペースメーカが打ってるんじゃないの？"},
+ hints:["速い脈のマーカーを見てください。心房は AS ですか、AP ですか",
+        "AP です。ペースメーカが自分で速く打っています。設定のうち、下限レートより速く心房を打たせる機能は何でしょう",
+        "レートレスポンスです。この機種のセンサは胸郭インピーダンスで呼吸を見ていて、モニタの呼吸測定の電流を呼吸と間違えます。レートレスポンスを切り、先生に報告します"]}),
+
+C({ch:11,title:"抵抗は正常なのに気を失う",
+ pt:{name:"70歳 男性",dx:"完全房室ブロック",dep:true,act:"自営業",impl:"植込み1年2か月"},
+ chief:"この1か月で3回、前ぶれなく気を失った。心室の閾値とリード抵抗は、前回のチェックで正常と言われている。",
+ order:"抵抗が正常なら断線じゃないよね。ペースメーカは関係ないと思うんだけど",
+ batt:{v:"3.12 V",y:"8.9 年",st:""}, sum:{vp:"94%",ap:"12%",af:"0%",ms:"0 回",hist:[6,30,40,16,5,2,1,0,0,0],
+      prev:[["心房閾値","0.6 / —"],["心室閾値","— / 0.7"],["P波・R波","3.0 / —"],["抵抗","520 / 650"]]},
+ par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.0,outV:2.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.0,vsp:true,pmt:true,ams:true,ivcp:false,rr:false},
+ hid:{sinus:68,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:3.0,rAmp:9.0,
+      aThr:0.6,vThr:0.7,zA:525,zV:660,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:3.2},
+ need:["zV","vThr"],
+ report:true, ask:"抵抗も閾値も正常なのに、心室でノイズを拾って止まっているのか。リードそのものじゃなくて、本体との接続を疑うべきだね。レントゲンでコネクタを見るよ。依存の人だから、今日は帰さずに入院にする",
+ goals:[G_outV(),G_outA(),G_sensA()],
+ say:{ptOK:"原因が分かってよかったです。お願いします",
+      drOK:"レントゲンで、リードのピンが本体の奥まで入っていなかったよ。差し直すことにした",
+      ptNG:"また倒れないか心配です",
+      drNG:"（後日）抵抗は正常だったんでしょ。じゃあペースメーカは関係ないよね？"},
+ hints:["心室のチャネルを見てください。QRS もペーシングもないところに、VS が出ていませんか",
+        "ノイズを心室の興奮として数え、ペーシングを止めています。自己脈のない方では、そのあいだ心室が止まります",
+        "抵抗と閾値が正常でも、ノイズは起こります。本体とリードの接続部がゆるいと、同じことが起こります。抵抗と閾値を測って記録し、先生に報告しましょう"]}),
+
+C({ch:11,title:"お腹がどんどんと動く",
+ pt:{name:"67歳 女性",dx:"完全房室ブロック",dep:false,act:"家事",impl:"植込み9か月"},
+ chief:"数日前から動悸があり、お腹が脈に合わせてどんどんと動く。植込み時の心室閾値は 2.0 V / 0.4 ms だった。",
+ order:"お腹がぴくぴくするって言うんだ。出力を下げれば治まるかな",
+ batt:{v:"3.14 V",y:"9.4 年",st:""}, sum:{vp:"88%",ap:"6%",af:"0%",ms:"0 回",hist:[8,34,38,14,4,1,1,0,0,0],
+      prev:[["心房閾値","0.6 / —"],["心室閾値","— / 2.0"],["P波・R波","3.1 / 10.2"],["抵抗","530 / 570"]]},
+ par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.0,outV:4.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.0,vsp:true,pmt:true,ams:true,ivcp:false,rr:false},
+ hid:{sinus:72,block:"cavb",pr:180,esc:42,retro:false,va:260,pAmp:3.1,rAmp:9.8,
+      aThr:0.6,vThr:9.0,zA:535,zV:580,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ need:["zV","rAmp"],
+ lost:true,
+ report:true, ask:"抵抗も R波も変わらないのに、どの出力でも心室を捕捉しないのか。しかもお腹が動く。リードの先が心臓の壁を抜けて、横隔膜を刺激しているのかもしれない。レントゲンで分からなくても CT まで撮るよ",
+ goals:[G_outA(),G_sensV(),G_sensA()],
+ say:{ptOK:"すぐ調べてもらえるんですね。お願いします",
+      drOK:"CT で、リードの先が心臓の外に出ていたよ。入れ替えることにした",
+      ptNG:"まだお腹が動きます",
+      drNG:"（後日）出力を変えてもお腹のぴくつきは変わらなかったよ。心室は捕捉してた？"},
+ hints:["心室ペーシングのあとに QRS が出ているか見てください。出力を上げると変わりますか",
+        "最大の出力でも捕捉しません。それなのに、リード抵抗と R波は前回と変わっていません。断線や被覆損傷とは違う形です",
+        "捕捉しないのに体のほかの場所が刺激される、という組み合わせは、リードの先が心筋の外に出たときに起こります。設定では直せません。抵抗と R波を測って記録し、至急で報告します"]}),
+
+C({ch:11,title:"交換してから動悸がする",
+ pt:{name:"78歳 男性",dx:"洞不全症候群・I度房室ブロック",dep:false,act:"家庭菜園",impl:"本体交換の翌日（リードは12年前のものを使用）"},
+ chief:"本体を交換した翌日から動悸がする。心電図は幅の狭い QRS の頻拍で、110 /分前後。交換前は問題なかった。",
+ order:"交換しただけなんだけどね。PMT かな。PVARP を延ばせば止まる？",
+ batt:{v:"3.20 V",y:"10.5 年",st:""}, sum:{vp:"96%",ap:"8%",af:"0%",ms:"0 回",hist:[0,2,6,10,20,62,0,0,0,0],
+      prev:[["心房閾値","0.6 / —"],["心室閾値","— / 0.8"],["P波・R波","2.8 / 11.0"],["抵抗","480 / 620"]]},
+ par:{mode:"DDD",lrl:60,url:110,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.0,vsp:true,pmt:true,ams:true,ivcp:false,rr:false},
+ hid:{sinus:50,block:"none",pr:280,esc:0,retro:false,va:260,pAmp:2.8,rAmp:11.0,swap:true,
+      aThr:0.6,vThr:0.8,zA:620,zV:480,tAmp:0,ffr:0,xk:0,xd:45,vxk:0,vxd:60,af:false,noise:0},
+ need:[],
+ report:true, ask:"心房のチャネルに R波が映っていて、心房を打つと QRS が出るのか。交換のとき、リードを逆のポートに差したんだね。設定では直せない。つなぎ直しの段取りをするよ",
+ goals:[],
+ say:{ptOK:"原因が分かってよかったです",
+      drOK:"心房と心室のリードが入れ替わっていたよ。つなぎ直して、頻拍は止まった",
+      ptNG:"まだどきどきします",
+      drNG:"（後日）PVARP を延ばしても、すぐ元に戻るよ。心房と心室、それぞれ打ったら何が起きるか見た？"},
+ hints:["心房と心室の EGM の大きさを、前回値（P波 2.8 mV、R波 11.0 mV）と比べてください",
+        "心房のチャネルに 11 mV 前後の波が、心室のチャネルに 3 mV 前後の波が映っています。前回と逆です",
+        "閾値テストを AAI で行うと、心房を打っているのに QRS が出ます。リードが逆のポートにつながっています。設定では直せないので、先生に報告します"]}),
+
+C({ch:11,title:"感度を上げたら余計に拾わなくなった",
+ pt:{name:"81歳 女性",dx:"完全房室ブロック・持続性心房細動",dep:false,act:"室内中心",impl:"植込み6年"},
+ chief:"心房細動が続いている。モードスイッチが安定して入らず、心室が速く不規則に打たれる。前回、細動波を拾わせようと心房感度を 0.5 → 0.25 mV に上げたが、かえって悪くなった。",
+ order:"細動波を拾えてないんだから、感度をもっと上げればいいんじゃないの？",
+ batt:{v:"2.98 V",y:"4.8 年",st:""}, sum:{vp:"97%",ap:"22%",af:"100%",ms:"1,240 回",hist:[2,14,22,20,16,12,9,5,0,0],
+      prev:[["心房閾値","1.2 / —"],["心室閾値","— / 0.8"],["P波・R波","0.9 / 9.6"],["抵抗","560 / 630"]]},
+ par:{mode:"DDD",lrl:60,url:120,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.5,outV:2.0,pwA:0.4,pwV:0.4,sensA:0.25,sensV:2.0,vsp:true,pmt:false,ams:true,ivcp:false,rr:false},
+ hid:{sinus:380,block:"cavb",pr:180,esc:38,retro:false,va:260,pAmp:0.9,rAmp:9.6,retrig:215,
+      aThr:1.2,vThr:0.8,zA:565,zV:635,tAmp:0.3,ffr:0.05,xk:0.1,xd:45,vxk:0.05,vxd:60,af:true,afAmp:0.9,noise:0},
+ need:["vThr","rAmp"],
+ goals:[{fix:function(){ return "モードを DDI（または VVI）にします（レートタブ）"; },
+   t:function(){return P.mode==="VVI"||P.mode==="DDI";},
+   m:function(){return "心房細動が続いているのに、追従するモードのままです。モードスイッチが安定して入らないので、拾えた細動波を追いかけて心室が速くなります";}},
+        {fix:function(){ return "心房感度を 0.5 mV 以上（数字の大きいほう）に戻します（感度タブ）"; },
+         t:function(){return P.mode==="VVI"||P.sensA>=0.5-0.001;},
+         m:function(){return "心房感度 "+P.sensA.toFixed(2)+" mV は鋭すぎます。細動波を続けざまに拾うと不応期が延び続けてノイズ扱いになり、かえって数えられなくなります";}},
+        G_outV(),G_sensV()],
+ say:{ptOK:"脈が落ち着きました",
+      drOK:"感度を上げるほど悪くなる、ということがあるんだね。追従しないモードにするのが確実か",
+      ptNG:"ときどき脈が速くなります",
+      drNG:"（後日）感度を上げても、やっぱりモードスイッチが安定しないよ。どうなってるの？"},
+ hints:["心房のチャネルを見てください。細動波は感度より大きいのに、マーカーが付いていない波が多くありませんか",
+        "感度を超えた信号が短い間隔で続くと、そのたびに不応期が延びて、ノイズとして数に入らなくなります。感度を鋭くすると、超える信号が増えて余計に数えられなくなります",
+        "モードスイッチに頼らず、追従しないモード（DDI か VVI）にします。心房感度は元の 0.5 mV に戻します"]}),
+
+C({ch:11,title:"胸ポケットにスマホを入れると動悸がする",
+ pt:{name:"58歳 男性",dx:"洞不全症候群",dep:false,act:"営業職",impl:"植込み2年"},
+ chief:"新しいスマートフォンに替えてから、ときどき動悸がする。上着の左の胸ポケットに入れていることが多い。今日も胸ポケットに入れたまま来院した。",
+ order:"動悸がするって言うんだけど、設定がおかしいのかな",
+ batt:{v:"3.10 V",y:"8.6 年",st:""}, sum:{vp:"2%",ap:"38%",af:"0%",ms:"0 回",hist:[4,36,38,12,4,3,2,1,0,0],
+      prev:[["心房閾値","0.6 / —"],["心室閾値","— / 0.7"],["P波・R波","3.0 / 11.2"],["抵抗","510 / 600"]]},
+ par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.0,outV:2.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.0,vsp:true,pmt:true,ams:true,ivcp:true,rr:false},
+ hid:{sinus:64,block:"none",pr:170,esc:0,retro:false,va:260,pAmp:3.0,rAmp:11.2,mag:{per:18000,on:7000},
+      aThr:0.6,vThr:0.7,zA:515,zV:605,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ need:[],
+ report:true, ask:"設定は変わっていないのに、ときどき 85 で固定して打つのか。マグネットを当てたときの動きだね。新しいスマホの磁石か。胸ポケットに入れないで、本体から 15 cm は離すように話しておくよ",
+ goals:[{fix:function(){ return "モードは DDD のままにします"; },
+   t:function(){return P.mode==="DDD";},
+   m:function(){return "設定が原因ではありません。モードを変えても、磁石が近づけば同じことが起こります（今は "+P.mode+"）";}},
+        {fix:function(){ return "下限レートは 60 /分のままにします"; },
+         t:function(){return P.lrl<=60;},
+         m:function(){return "下限レートを上げても、磁石が近づいたときの動きは変わりません。必要のないペーシングが増えるだけです";}},
+        G_outV(),G_outA(),G_sensV(),G_sensA()],
+ say:{ptOK:"スマホが原因だったんですね。ポケットを変えます",
+      drOK:"設定をいじらずに原因を見つけてくれて助かったよ",
+      ptNG:"まだときどき動悸がします",
+      drNG:"（後日）設定を変えても動悸は同じだそうだよ。速くなっているときの波形は見た？"},
+ hints:["しばらく波形を流して、速くなっているときのレートとマーカーを見てください",
+        "自己の P波や QRS に関係なく、85 /分で AP と VP を打ち続ける時間帯があります。感知をやめて一定のレートで打つのは、どんなときでしょう",
+        "マグネットを当てたときの動作です。設定では直りません。胸ポケットのスマートフォンが原因と考えて、本体から離すよう先生に報告します"]}),
+
+C({ch:11,title:"チェックしたら設定が変わっていた",
+ pt:{name:"74歳 男性",dx:"洞不全症候群",dep:false,act:"畑仕事",impl:"植込み5年"},
+ chief:"定期チェック。前日までの遠隔モニタリングと心電図は正常だったが、今日つないでみると設定が DDI 70、出力 5.0 V になっている。前回の設定は DDD 60–130、出力は心房 2.0 V・心室 2.0 V、自己伝導優先 入、モードスイッチ 入、PMT 対策 入。電池は 2.98 V。強い電磁波を浴びた覚えはない。",
+ order:"だれか設定を変えた？ カルテには何も書いてないんだけど",
+ batt:{v:"2.98 V",y:"5.2 年",st:""}, sum:{vp:"4%",ap:"52%",af:"0%",ms:"0 回",hist:[6,40,36,12,4,1,1,0,0,0],
+      prev:[["心房閾値","0.6 / —"],["心室閾値","— / 0.7"],["P波・R波","2.9 / 10.6"],["抵抗","500 / 610"]]},
+ par:{mode:"DDI",lrl:70,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:5.0,outV:5.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.5,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
+ hid:{sinus:54,block:"none",pr:190,esc:0,retro:false,va:260,pAmp:2.9,rAmp:10.6,
+      aThr:0.6,vThr:0.7,zA:505,zV:615,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ need:["aThr","vThr"],
+ report:true, ask:"だれも変えていないのに、初期設定に戻っていたのか。パワーオンリセットだね。閾値は変わっていないなら、元の設定に戻してくれればいい。原因を調べてもらうように、メーカーにも連絡しておくよ",
+ goals:[{fix:function(){ return "モードを DDD に戻します（レートタブ）"; },
+   t:function(){return P.mode==="DDD";},
+   m:function(){return "モードが前回の設定（DDD）に戻っていません（今は "+P.mode+"）";}},
+        {fix:function(){ return "下限レートを 60 /分に戻します（レートタブ）"; },
+         t:function(){return P.lrl<=60;},
+         m:function(){return "下限レートが "+P.lrl+" /分のままです。前回の設定は 60 /分でした";}},
+        {fix:function(){ return "自己伝導優先を入れ直します"; },
+         t:function(){return P.ivcp;},
+         m:function(){return "自己伝導優先が切れたままです。房室伝導は保たれているので、必要のない心室ペーシングが増えます";}},
+        G_noWaste(),G_outV(),G_outA(),G_sensV(),G_sensA()],
+ say:{ptOK:"元に戻してもらえて安心しました",
+      drOK:"リセットだったんだね。元に戻してくれてありがとう。メーカーにも連絡したよ",
+      ptNG:"なんだか脈がいつもと違う気がします",
+      drNG:"（後日）設定、前回と違ったままだよ。前回の記録と見比べた？"},
+ hints:["いまの設定を、前回の設定と1つずつ見比べてください",
+        "モード、下限レート、出力、自己伝導優先などが、まとめて機種の初期値になっています。だれも変えていないなら、本体がリセットされたと考えます",
+        "閾値を測って安全域を確かめたうえで、前回の設定に戻します。原因の調査が要るので、先生に報告します"]})
 ];
 
 /* 章の順に並べ替えて、章内の連番でIDを振り直す */
@@ -3272,8 +3491,16 @@ function touched(){ since=t; }
    プログラムされたモードと下限レートは（表示上は残るが）使われない。テスト中の一時設定はそのまま働く。 */
 var ERI_RATE=65;
 function eriOn(){ return !!(H&&H.eri) && !(typeof TEST!=="undefined"&&TEST.on); }
-function MODE(){ return eriOn()?"VVI":P.mode; }
-function LRI(){ return 60000/(eriOn()?ERI_RATE:P.lrl); }
+/* マグネット応答（症例で mag:{per,on} を指定）。磁石が近いあいだは、設定にかかわらず非同期（DOO）でマグネットレートになる。 */
+var MAG_RATE=85;
+function magOn(){ return !!(H&&H.mag) && !(typeof TEST!=="undefined"&&TEST.on) && ((t%H.mag.per)>=H.mag.per-H.mag.on); }
+function MODE(){ return eriOn()?"VVI":(magOn()?"DOO":P.mode); }
+/* レートレスポンス。症例で srate（センサが求めているレート）を指定したときだけ、下限レートの代わりにそのレートで打つ。 */
+function LRI(){
+  if(eriOn()) return 60000/ERI_RATE;
+  if(magOn()) return 60000/MAG_RATE;
+  var r=P.lrl; if(P.rr&&H.srate) r=Math.max(r,Math.min(H.srate,P.url));
+  return 60000/r; }
 function URI(){ return 60000/P.url; }
 function tracks(){ return (MODE()==="DDD"||MODE()==="VDD") && !amsOn; }
 function pacesA(){ return MODE()!=="VVI" && MODE()!=="VDD"; }
@@ -3330,8 +3557,8 @@ function years(){ return (CASE.cap||0) / totalUA() / 8766; }
 function uJ(V,pw,Z){ return V*V*(pw/1000)/Z*1e6; }
 function sinceV(){ return t - lastVdepol; }
 function thrAt(v04,pw){ var rheo=v04/(1+0.35/PW0); return rheo*(1+0.35/pw); }
-function avEff(){ return (P.ivcp && H.block==="none") ? Math.max(P.pav, H.pr+40) : P.pav; }
-function savEff(){ return (P.ivcp && H.block==="none") ? Math.max(P.sav, H.pr+40) : P.sav; }
+function avEff(){ if(H.mvp) return P.pav; return (P.ivcp && H.block==="none") ? Math.max(P.pav, H.pr+40) : P.pav; }
+function savEff(){ if(H.mvp) return P.sav; return (P.ivcp && H.block==="none") ? Math.max(P.sav, H.pr+40) : P.sav; }
 
 function put(time,k){ sig.push({t:time,k:k}); }
 function push(e){ events.push(e); if(events.length>1400) events.splice(0,400); }   /* さかのぼる分だけ長めに持つ */
@@ -3343,17 +3570,43 @@ function aRef(){ var k=Math.max(0,Math.min(1,(lastACL-300)/300)); return (H.aErp
 function aDepol(){ lastACL=Math.min(2000,t-lastAdepol); lastAdepol=t; }
 /* ---- AAI⇔DDD 切替型の自己伝導優先（症例で mvp を指定した機種） ----
    ふだんは心房だけを見て打ち、心室は自己伝導に任せる。心房イベントのあとに心室が来なかったら、
-   次の心房イベントの 80 ms 後に心室をバックアップで打つ。1拍だけの抜けは仕様として起こる。 */
-var mvpLastA=-1e6, dropN=4;
-function mvpOn(){ return !!H.mvp && P.ivcp && P.mode==="DDD" && !eriOn(); }
-function mvpA(){ var miss=(mvpLastA>-1e5)&&(lastVdev<mvpLastA)&&(lastVdepol<mvpLastA); mvpLastA=t; schedV=miss?t+80:null; }
-function condOK(){ if(!H.drop) return true; if(--dropN<=0){ dropN=5+Math.floor(Math.random()*4); return false; } return true; }
+   次の心房イベントの 80 ms 後に心室をバックアップで打つ。1拍だけの抜けは仕様として起こる。
+   直近4拍のうち2拍で心室が抜けたら DDD に切り替える（mvpDDD）。DDD のあいだは設定の AV ディレイで打つ。
+   切替から1分後に1拍だけ AAI に戻して伝導を確かめ、まだ抜けるなら DDD に戻って次の確認までの間隔を倍にする
+   （1→2→4…分、最長16時間）。伝導していれば AAI 側に戻る。 */
+var mvpLastA=-1e6, dropN=4, dropRun=0, mvpDDD=false, mvpHist=[], mvpCheck=false, mvpInt=60000, mvpCheckAt=0;
+function mvpCap(){ return !!H.mvp && P.ivcp && P.mode==="DDD" && !eriOn(); }   /* 切替型の自己伝導優先が働いている */
+function mvpOn(){ return mvpCap() && !mvpDDD; }                                  /* いま AAI 側で動いている */
+function mvpToDDD(){ mvpDDD=true; mvpCheck=false; mvpHist=[]; mvpCheckAt=t+mvpInt; }
+function mvpA(){
+  var miss=(mvpLastA>-1e5)&&(lastVdev<mvpLastA)&&(lastVdepol<mvpLastA); mvpLastA=t; schedV=miss?t+80:null;
+  if(mvpCheck){                                   /* 伝導チェックの1拍 */
+    if(miss){ mvpInt=Math.min(mvpInt*2,57600000); mvpToDDD(); return; }
+    mvpCheck=false; mvpInt=60000; mvpHist=[]; return;
+  }
+  mvpHist.push(miss); if(mvpHist.length>4) mvpHist.shift();
+  if(mvpHist.filter(function(x){return x;}).length>=2){ mvpInt=60000; mvpToDDD(); }
+}
+function mvpTick(){     /* DDD 側にいるあいだ、確認の時刻が来たら1拍だけ AAI に戻す */
+  if(!mvpCap()){ mvpDDD=false; mvpCheck=false; mvpHist=[]; return; }
+  if(mvpDDD&&t>=mvpCheckAt){ mvpDDD=false; mvpCheck=true; mvpLastA=t; }
+}
+/* 自己伝導の抜け。ふだんは1拍だけ。ときどき数拍つづく（一過性の房室ブロック）。 */
+function condOK(){
+  if(!H.drop) return true;
+  if(dropRun>0){ dropRun--; return false; }
+  if(--dropN<=0){ dropN=5+Math.floor(Math.random()*4); if(H.drop==="run"&&Math.random()<0.4) dropRun=3+Math.floor(Math.random()*3); return false; }
+  return true;
+}
 function sinusInt(){
   if(H.fl) return 60000/H.sinus;      /* 心房粗動：規則的 */
   if(H.af) return 60000/H.sinus*(0.55+Math.random()*0.9);
   return 60000/H.sinus*(1+(Math.random()-0.5)*0.06);
 }
-function aAmpNow(){ return (H.af||H.fl) ? H.afAmp : H.pAmp; }
+function aAmpNow(){
+  if(H.af&&H.retrig) return H.afAmp*(0.35+Math.random()*1.1);    /* 細動波の大きさは1拍ごとに違う */
+  return (H.af||H.fl) ? H.afAmp : H.pAmp; }
+var lastASig=-1e6;
 
 /* ---- 心房 ---- */
 function atrialSignal(cause,amp){
@@ -3367,7 +3620,11 @@ function atrialSignal(cause,amp){
     if(t<pvabEnd||t<arpEnd) res="blank";
     else if(t<pvarpEnd) res="ref";
     else res="sense";
+    /* 不応期の再トリガ（症例で retrig を指定）。感度を超えた信号が短い間隔で続くと、そのたびに不応期が延びて
+       ノイズ扱いになり、数に入らない。感度を鋭くするほど超える信号が増え、かえって拾えなくなる。 */
+    if(H.retrig&&cause==="P"){ if(t-lastASig<H.retrig) res="blank"; lastASig=t; }
   }
+  if(cause==="Rv") depol=true;     /* リード逆接続：心房ポートに届いた心室の興奮 */
   var amv=depol?meas(amp):0;
   push({t:t,ch:"A",cause:cause,amp:amp,depol:depol,res:res,mamp:amv,
         marker:res==="sense"?"AS":(res==="ref"?"AR":null)});
@@ -3385,13 +3642,15 @@ function atrialSignal(cause,amp){
 }
 function paceA(){
   schedA=null;
-  var refr=(t-lastAdepol<aRef());   /* 直前の心房興奮が近すぎる（心房筋の不応期） */
-  var cap=(P.outA>=thrAt(H.aThr,P.pwA))&&!refr;
+  /* リード逆接続（症例で swap を指定）では、心房ポートの刺激は心室に届く */
+  var refr=H.swap?(t-lastVdepol<V_REF):(t-lastAdepol<aRef());   /* 直前の興奮が近すぎる（心筋の不応期） */
+  var cap=(P.outA>=thrAt(H.swap?H.vThr:H.aThr,P.pwA))&&!refr;
   push({t:t,ch:"A",cause:"AP",amp:H.pAmp,depol:cap,res:"pace",cap:cap,refr:refr,marker:"AP",
         tv:(TEST.on&&TEST.kind==="thr"&&TEST.ch==="A")?P.outA:0,
         win:sensesV()?{vb:P.vb,ctw:P.ctw}:null});
   arpEnd=t+ARP; vbEnd=t+P.vb; ctwEnd=t+Math.max(P.vb,P.ctw); lastAP=t;
-  if(cap){ aDepol(); sinusNext=t+sinusInt(); if(H.block==="none"&&condOK()) condNext=t+H.pr; }
+  if(cap&&H.swap){ prevVV=t-lastVdepol; lastVdepol=t; condNext=null; }
+  else if(cap){ aDepol(); sinusNext=t+sinusInt(); if(H.block==="none"&&condOK()) condNext=t+H.pr; }
   if(H.xk>0) put(t+H.xd,"XT");
   testPace("A");
   if(mvpOn()) mvpA();
@@ -3412,6 +3671,7 @@ function afterVdepol(){
 function ventSignal(cause,amp){
   var depol=(cause==="R"||cause==="esc"||cause==="PVC");
   if(depol){ if(t-lastVdepol<V_REF) return; prevVV=t-lastVdepol; lastVdepol=t; afterVdepol(); }
+  if(cause==="Pa") depol=true;     /* リード逆接続：心室ポートに届いた心房の興奮 */
   var res="none";
   if(sensesV() && amp>=P.sensV){
     if(t<vbEnd) res="blank";
@@ -3431,12 +3691,13 @@ var vspPending=false;
 function paceV(){
   schedV=null;
   var safety=vspPending; vspPending=false;
-  var refr=(t-lastVdepol<V_REF);   /* 直前の心室興奮が近すぎる */
-  var cap=(P.outV>=thrAt(H.vThr,P.pwV))&&!refr;
+  var refr=H.swap?(t-lastAdepol<aRef()):(t-lastVdepol<V_REF);   /* 直前の興奮が近すぎる */
+  var cap=(P.outV>=thrAt(H.swap?H.aThr:H.vThr,P.pwV))&&!refr;
   push({t:t,ch:"V",cause:"VP",amp:H.rAmp,depol:cap,res:"pace",cap:cap,refr:refr,
         tv:(TEST.on&&TEST.kind==="thr"&&TEST.ch==="V")?P.outV:0,
         marker:safety?"VP*":"VP",win:{pvab:P.pvab,pvarp:P.pvarp,vrp:P.vrp}});
-  if(cap){ prevVV=t-lastVdepol; lastVdepol=t; condNext=null; afterVdepol(); }
+  if(cap&&H.swap){ aDepol(); sinusNext=t+sinusInt(); if(H.block==="none") condNext=t+H.pr; }
+  else if(cap){ prevVV=t-lastVdepol; lastVdepol=t; condNext=null; afterVdepol(); }
   deviceV(true);
   testPace("V");
 }
@@ -3445,13 +3706,14 @@ function deviceV(paced){
   if(P.pmt&&trigger==="AS"&&paced&&(t-lastVdev)<=URI()+25) pmtCount++; else if(paced) pmtCount=0;
   var pv=P.pvarp;
   if(P.pmt&&pmtCount>=8){ pv=500; pmtCount=0; pmtRun=0; }
-  lastVdev=t;
+  lastVdev=t; if(H.mvp) mvpTick();
   pvabEnd=t+P.pvab; pvarpEnd=t+Math.max(P.pvab,pv); vrpEnd=t+P.vrp;
   if(!paced){ for(var i=events.length-1;i>=0;i--){ if(events[i].ch==="V"&&events[i].t===t){ events[i].win={pvab:P.pvab,pvarp:Math.max(P.pvab,pv),vrp:P.vrp}; break; } } }
   schedV=pacesV()?t+LRI():null;
   schedA=pacesA()?t+LRI()-avEff():null;
   if(mvpOn()) schedV=null;      /* AAI として動いているあいだは、心室を下限レートでは打たない */
-  condNext=null; trigger="escape";
+  if(!H.swap) condNext=null;
+  trigger="escape";
 }
 
 function checkAMS(){
@@ -3478,6 +3740,10 @@ function step(dt){
     t=Math.max(t,best);
     if(kind==="pa") paceA();
     else if(kind==="pv") paceV();
+    else if(kind==="sinus"&&H.swap){ sinusNext=t+sinusInt();
+      if(t-lastAdepol>=aRef()){ aDepol(); if(H.block==="none") condNext=t+H.pr; ventSignal("Pa",H.pAmp); } }
+    else if(kind==="cond"&&H.swap){ condNext=null;
+      if(t-lastVdepol>=AVN_SHADOW){ prevVV=t-lastVdepol; lastVdepol=t; atrialSignal("Rv",H.rAmp); } }
     else if(kind==="sinus"){ sinusNext=t+sinusInt(); atrialSignal("P",aAmpNow()); }
     else if(kind==="esc"){ escNext=null; ventSignal("esc",H.rAmp); }
     else if(kind==="cond"){ condNext=null; if(t-lastVdepol>=AVN_SHADOW) ventSignal("R",H.rAmp); }
@@ -3497,6 +3763,7 @@ function within(ms,fn){ var n=0; for(var i=events.length-1;i>=0;i--){ if(t-event
 function xtalkCount(){ return within(8000,function(e){return e.cause==="XT"&&(e.res==="xtalk"||e.res==="sense");}); }
 function tCount(){ return within(8000,function(e){return e.cause==="T"&&e.res==="sense";}); }
 function nzCount(){ return within(8000,function(e){return e.cause==="NZ"&&e.res==="sense";}); }
+function vrefCount(){ return within(8000,function(e){return e.cause==="VP"&&e.refr&&!e.cap;}); }   /* 自己QRSの直後（不応期）に落ちた心室ペーシング */
 function refCount(){ return within(8000,function(e){return e.cause==="AP"&&e.refr&&!e.cap;}); }   /* 不応期に落ちた心房ペーシング */
 function ffrCount(){ return within(8000,function(e){return e.cause==="FFR"&&(e.res==="sense"||e.res==="ref");}); }
 
@@ -3790,6 +4057,8 @@ function badges(){
   if(sinceV()>3000){st.textContent="心室停止";st.className="pill alarm";}
   else if(pmtRun>=4){st.textContent="PMT 進行中";st.className="pill alarm";}
   else if(ov>0){st.textContent="オーバーセンシング";st.className="pill alarm";}
+  else if(magOn()){st.textContent="マグネット応答";st.className="pill";}
+  else if(H.mvp&&mvpCap()){st.textContent=mvpDDD?"DDD に切替中":"AAI 側で動作";st.className=mvpDDD?"pill":"pill ok";}
   else {st.textContent="安定";st.className="pill ok";}
   if(CASE.cap){
     var yr=years();
@@ -3815,7 +4084,7 @@ function loadCase(i){
   H={}; for(var k2 in CASE.hid) H[k2]=CASE.hid[k2];
   asked=false; askedOK=false; saveArmed=false; srCalls=0; srIdx=0; zlog=[];
   t=0; events=[]; sig=[]; aHist=[]; amsOn=false; pmtCount=0; pmtRun=0; vspPending=false;
-  lastAdepol=-1e6; lastVdepol=-1e6; lastVdev=-1e6; lastAP=-1e6; prevVV=1000; lastACL=1000; mvpLastA=-1e6; dropN=4;
+  lastAdepol=-1e6; lastVdepol=-1e6; lastVdev=-1e6; lastAP=-1e6; prevVV=1000; lastACL=1000; mvpLastA=-1e6; dropN=4; dropRun=0; mvpDDD=false; mvpHist=[]; mvpCheck=false; mvpInt=60000; mvpCheckAt=0; lastASig=-1e6;
   pvabEnd=pvarpEnd=arpEnd=vbEnd=ctwEnd=vrpEnd=-1;
   schedA=pacesA()?300:null; schedV=pacesV()?500:null; sinusNext=250;
   escNext=null; condNext=null; noiseNext=null; since=0; cal={t1:null,t2:null,drag:false};
@@ -4473,7 +4742,7 @@ window.PMSIM={ cases:CASES, cur:function(){return CASE;}, par:function(){return 
   fast:function(ms){ var n=Math.ceil(ms/50); for(var i=0;i<n;i++) step(50); },
   danger:dangerHit, years:years, tarp:tarp, thrAt:thrAt, load:loadCase,
   /* 判定の部品（理解度テストのチャレンジモードが、その場で症例を組み立てるのに使う） */
-  lib:{outV:G_outV,outA:G_outA,sensV:G_sensV,sensA:G_sensA,xtalk:xtalkCount,tw:tCount,nz:nzCount,ffr:ffrCount,needOut:needOut,refr:refCount,ams:function(){ return amsOn; }} };
+  lib:{outV:G_outV,outA:G_outA,sensV:G_sensV,sensA:G_sensA,xtalk:xtalkCount,tw:tCount,nz:nzCount,ffr:ffrCount,needOut:needOut,refr:refCount,vrefr:vrefCount,mag:magOn,ams:function(){ return amsOn; }} };
 })();
 </script>
 
