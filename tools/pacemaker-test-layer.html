@@ -65,6 +65,7 @@ details.tx-q>.in{padding:4px 11px 12px;display:flex;flex-direction:column;gap:10
 #tx-cbox{display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
 #tx-cbox textarea{flex:1;min-width:200px;height:52px;font:inherit;font-size:13px;padding:6px 8px;color:var(--ink);background:var(--panel-2);
   border:1px solid var(--pt);border-radius:3px;resize:vertical}
+button.tx-del{background:#b3261e;border-color:#b3261e;color:#fff;font-weight:600}
 button.tx-cm{background:var(--pt);border-color:var(--pt);color:#fff;font-weight:600}
 body.tx-play{padding-bottom:120px}
 @media (max-width:620px){body.tx-play{padding-bottom:230px}}
@@ -317,26 +318,78 @@ function askPass(){
   btnrow(b,[["閉じる","",closeSheet],["入る","primary",go]]);
   setTimeout(function(){ try{ inp.focus(); }catch(e){} },0);
 }
+/* ===== 管理メニュー（評価者ビュー） =====
+   管理パスワードはいまの日本時刻（時分4桁、前後2分まで）。入ると、鍵のある端末では非公開側の記録から
+   氏名と所属を引いて一覧に出し、回答をみんなの回答から消せる。氏名と所属は画面に出すだけで、公開側には書かない。 */
+var evalOn=false, evalNames={};
+function jstMin(){ var d=new Date(Date.now()+9*3600000); return d.getUTCHours()*60+d.getUTCMinutes(); }
+function adminPassOk(v){
+  v=passNorm(v).replace(/[^0-9]/g,""); if(v.length===3) v="0"+v; if(v.length!==4) return false;
+  var h=parseInt(v.slice(0,2),10), m=parseInt(v.slice(2),10); if(h>23||m>59) return false;
+  var d=Math.abs(h*60+m-jstMin()); d=Math.min(d,1440-d); return d<=2;
+}
+function askAdmin(){
+  var b=sheet("みんなの回答","管理");
+  b.appendChild(mk("div","note","評価者用の管理メニューです。管理パスワードを入れてください。"));
+  var f=mk("div","tx-f"); f.style.marginTop="8px"; f.appendChild(mk("label","","管理パスワード"));
+  var inp=mk("input"); inp.type="password"; inp.id="tx-apass"; inp.maxLength=8; inp.autocomplete="off"; inp.inputMode="numeric"; f.appendChild(inp); b.appendChild(f);
+  var note=mk("div","note warn"); note.id="tx-apassng"; note.hidden=true; note.style.marginTop="6px"; b.appendChild(note);
+  function go(){ if(adminPassOk(inp.value)){ evalOn=true; showSharedList(); }
+    else{ note.hidden=false; note.textContent="管理パスワードが違います。"; inp.select(); } }
+  inp.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); go(); } });
+  btnrow(b,[["戻る","",showSharedList],["入る","primary",go]]);
+  setTimeout(function(){ try{ inp.focus(); }catch(e){} },0);
+}
+/* みんなの回答から消す。公開側の写しと一覧から外し、非公開側とこの端末の記録には「公開をやめた」印を付ける（記録そのものは残る） */
+function removeShared(id){
+  var path="contents/records/"+id+".json", now=Date.now();
+  return unpublishRec({id:id}).then(function(){
+    var a=loadRecs(), hit=false; a.forEach(function(x){ if(x.id===id){ delete x.pubAt; x.pubOff=true; hit=true; } }); if(hit) saveRecs(a);
+    return GH.api(path,{miss:true}).then(function(cur){
+      if(!cur||!cur.content) return;
+      var full; try{ full=JSON.parse(unb64(cur.content)); }catch(e){ return; }
+      delete full.pubAt; full.pubOff=true; full.updatedAt=now;
+      return GH.api(path,{method:"PUT",body:{message:"受験記録 "+id+" を更新",content:b64(JSON.stringify(full,null,1)),sha:cur.sha}}); });
+  });
+}
 function showSharedList(){
   var b=sheet("みんなの回答","読み込み中");
-  b.appendChild(mk("div","note","公開された回答の操作を、そのまま再生して見ることができます。名前は表示用のもので、本名ではありません。"));
+  b.appendChild(mk("div","note",evalOn?"評価者ビューです。氏名と所属はこの画面に出るだけで、公開側には書き込まれません。「消す」は、みんなの回答から外します（非公開の受験記録は残ります）。"
+    :"公開された回答の操作を、そのまま再生して見ることができます。名前は表示用のもので、本名ではありません。"));
+  var en=mk("div","note warn"); en.id="tx-evalnote"; en.hidden=true; b.appendChild(en);
   var box=mk("div",""); b.appendChild(box);
-  btnrow(b,[["閉じる","",closeSheet]]);
-  sharedFetch("index.json").then(function(list){
+  btnrow(b,[["閉じる","",closeSheet],evalOn?["評価者ビューを終える","",function(){ evalOn=false; evalNames={}; showSharedList(); }]:["管理","",askAdmin]]);
+  var names=Promise.resolve();
+  if(evalOn){
+    if(!GH.on()){ en.hidden=false; en.textContent="この端末には鍵が入っていないので、氏名と所属の表示と、回答を消す操作はできません。開始画面で鍵を入れてください。"; }
+    else names=GH.pull().then(function(rs){ evalNames={}; rs.forEach(function(r){ if(r&&r.id) evalNames[r.id]={name:r.name||"",affil:r.affil||""}; }); },
+      function(e){ en.hidden=false; en.textContent="氏名と所属を読み込めませんでした（"+e.message+"）。"; });
+  }
+  names.then(function(){ return sharedFetch("index.json"); }).then(function(list){
     el("tx-tag").textContent=list.length+" 件";
     if(!list.length){ box.appendChild(mk("div","note","まだ公開された回答はありません。")); return; }
     var tb=mk("table","tx-tbl");
-    tb.innerHTML="<thead><tr><th>回答者</th><th>受験日</th><th class='n'>総合点</th><th>各問</th><th></th></tr></thead>";
+    var ev=evalOn&&GH.on();
+    tb.innerHTML="<thead><tr><th>回答者</th>"+(ev?"<th>氏名</th><th>所属</th>":"")+"<th>受験日</th><th class='n'>総合点</th><th>各問</th><th></th></tr></thead>";
     var body=mk("tbody");
     list.forEach(function(r){ var tr=mk("tr");
-      tr.appendChild(mk("td","",r.label)); tr.appendChild(mk("td","",stamp(r.startedAt).slice(0,10)));
+      tr.appendChild(mk("td","",r.label));
+      if(ev){ var nm=evalNames[r.id]; tr.appendChild(mk("td","",nm?nm.name:"（記録なし）")); tr.appendChild(mk("td","",nm?(nm.affil||"—"):"—")); }
+      tr.appendChild(mk("td","",stamp(r.startedAt).slice(0,10)));
       tr.appendChild(mk("td","n",String(r.score)));
       var td=mk("td",""); (r.marks||[]).forEach(function(m){ var sp=mk("span","tx-mark "+markCls(m),m); sp.style.cssText="min-width:0;padding:0 4px;margin:0 2px 2px 0;font-size:10.5px"; td.appendChild(sp); });
       if(r.comments) td.appendChild(mk("span","","　コメント "+r.comments)); tr.appendChild(td);
       var t2=mk("td","n"), bt=mk("button","primary","見る"); bt.type="button";
       bt.onclick=function(){ bt.disabled=true; sharedFetch(r.id+".json").then(function(rec){ if(!rec.comments) rec.comments=[]; showResult(rec,false,"shared"); },
         function(){ bt.disabled=false; bt.textContent="読めません"; }); };
-      t2.appendChild(bt); tr.appendChild(t2); body.appendChild(tr); });
+      t2.appendChild(bt);
+      if(ev){ var del=mk("button","","消す"); del.type="button"; del.style.marginLeft="6px"; var armed=false;
+        del.onclick=function(){ if(!armed){ armed=true; del.textContent="本当に消す"; del.className="tx-del"; setTimeout(function(){ if(armed&&!del.disabled){ armed=false; del.textContent="消す"; del.className=""; } },4000); return; }
+          del.disabled=true; del.textContent="消しています…";
+          removeShared(r.id).then(function(){ tr.remove(); el("tx-tag").textContent=body.children.length+" 件"; },
+            function(e){ del.disabled=false; armed=false; del.className=""; del.textContent="消す"; en.hidden=false; en.textContent=pubErr(e).replace("公開できませんでした","消せませんでした"); }); };
+        t2.appendChild(del); }
+      tr.appendChild(t2); body.appendChild(tr); });
     tb.appendChild(body); box.appendChild(tb);
   },function(e){ el("tx-tag").textContent="—"; box.appendChild(mk("div","note warn","一覧を読み込めませんでした（"+e.message+"）。")); });
 }
@@ -617,6 +670,7 @@ function renderRecord(b,rec,opts){
   var big=mk("div","tx-big",String(rec.score)); big.appendChild(mk("small",""," / 100 点")); top.appendChild(big);
   var who=mk("div",""); who.style.cssText="font-size:13px;color:var(--ink-2);line-height:1.6";
   who.appendChild(mk("div","",rec.name+(rec.affil?"（"+rec.affil+"）":"")));
+  if(rec.shared&&evalOn&&evalNames[rec.id]){ var rn0=evalNames[rec.id]; var rl=mk("div","tx-noprint","氏名："+rn0.name+(rn0.affil?"　所属："+rn0.affil:"")); rl.id="tx-realname"; who.appendChild(rl); }
   var tot=0; rec.questions.forEach(function(q){ tot+=q.sec; });
   who.appendChild(mk("div","",stamp(rec.startedAt)+" 開始　所要 "+mmss(tot)));
   top.appendChild(who); b.appendChild(top);
