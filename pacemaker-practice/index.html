@@ -3734,6 +3734,7 @@ function mvpOn(){ return mvpCap() && !mvpDDD; }                                 
 function mvpToDDD(){ mvpDDD=true; mvpCheck=false; mvpHist=[]; mvpCheckAt=t+mvpInt; }
 function mvpA(){
   var miss=(mvpLastA>-1e5)&&(lastVdev<mvpLastA)&&(lastVdepol<mvpLastA); mvpLastA=t; schedV=miss?t+80:null;
+  schedA=t+LRI();      /* AAI 側では心房どうしの間隔で下限レートを守る（心室が抜けた拍でも次の心房を打てるように） */
   if(mvpCheck){                                   /* 伝導チェックの1拍 */
     if(miss){ mvpInt=Math.min(mvpInt*2,57600000); mvpToDDD(); return; }
     mvpCheck=false; mvpInt=60000; mvpHist=[]; return;
@@ -3865,7 +3866,7 @@ function deviceV(paced){
   if(!paced){ for(var i=events.length-1;i>=0;i--){ if(events[i].ch==="V"&&events[i].t===t){ events[i].win={pvab:P.pvab,pvarp:Math.max(P.pvab,pv),vrp:P.vrp}; break; } } }
   schedV=pacesV()?t+LRI():null;
   schedA=pacesA()?t+LRI()-avEff():null;
-  if(mvpOn()) schedV=null;      /* AAI として動いているあいだは、心室を下限レートでは打たない */
+  if(mvpOn()){ schedV=null; if(mvpLastA>-1e5&&mvpLastA<t) schedA=mvpLastA+LRI(); }   /* AAI として動いているあいだは、心室を下限レートでは打たず、心房の間隔は心房から数える */
   if(!H.swap) condNext=null;
   trigger="escape";
 }
