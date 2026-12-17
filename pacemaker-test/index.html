@@ -5547,6 +5547,12 @@ function askPass(next,title,text){
    管理パスワードはいまの日本時刻（時分4桁、前後2分まで）。入ると、鍵のある端末では非公開側の記録から
    氏名と所属を引いて一覧に出し、回答をみんなの回答から消せる。氏名と所属は画面に出すだけで、公開側には書かない。 */
 var evalOn=false, evalNames={};
+/* コメントの持ち主。アカウントがないので、端末ごとに一度だけ作る乱数の番号（個人情報は含まない）をコメントに付ける。
+   消せるのは、同じ端末で書いたコメントだけ。管理パスワードで入った評価者ビューでは、すべて消せる。
+   番号の付いていない古いコメントは、評価者ビューでだけ消せる。 */
+var CID_KEY="pmtest.cid.v1";
+function myCid(){ var v=""; try{ v=localStorage.getItem(CID_KEY)||""; if(!v){ v="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,10); localStorage.setItem(CID_KEY,v); } }catch(e){} return v; }
+function canDelComment(c){ return evalOn || (!!c.by && c.by===myCid()); }
 function jstMin(){ var d=new Date(Date.now()+9*3600000); return d.getUTCHours()*60+d.getUTCMinutes(); }
 function adminPassOk(v){
   v=passNorm(v).replace(/[^0-9]/g,""); if(v.length===3) v="0"+v; if(v.length!==4) return false;
@@ -5951,8 +5957,8 @@ function renderRecord(b,rec,opts){
     pb.onclick=function(){ PB.open(rec,q.no,opts||{}); }; pr.appendChild(pb); inn.appendChild(pr);
     if(cms.length){ var cl=mk("ul","tx-cl"); cms.forEach(function(c){ var li=mk("li");
         li.appendChild(mk("span","t",mmss(c.t))); li.appendChild(mk("span","x",c.text));
-        var del=mk("button","tx-noprint","削除"); del.type="button"; del.hidden=(opts||{}).back==="shared"&&!GH.on();
-        del.onclick=function(){ var i=rec.comments.indexOf(c); if(i>=0) rec.comments.splice(i,1); updateRec(rec); li.remove(); };
+        var del=mk("button","tx-noprint","削除"); del.type="button"; del.hidden=!canDelComment(c)||((opts||{}).back==="shared"&&!GH.on());
+        del.onclick=function(){ if(!canDelComment(c)) return; var i=rec.comments.indexOf(c); if(i>=0) rec.comments.splice(i,1); updateRec(rec); li.remove(); };
         li.appendChild(del); cl.appendChild(li); }); inn.appendChild(cl); }
     inn.appendChild(mk("div","tx-h","操作ログ"));
     var lg=mk("div","tx-log"), t2=mk("table"), tb2=mk("tbody");
@@ -6264,7 +6270,7 @@ PB.close=function(){
   el("tx-ccancel").addEventListener("click",function(){ el("tx-cbox").hidden=true; });
   el("tx-csave").addEventListener("click",function(){
     var txt=el("tx-ctext").value.trim(); if(!txt){ el("tx-ctext").focus(); return; }
-    var c={q:PB.q.no,t:Math.round(PB.clock*10)/10,text:txt,anchor:PB.anchor,at:Date.now()};
+    var c={q:PB.q.no,t:Math.round(PB.clock*10)/10,text:txt,anchor:PB.anchor,at:Date.now(),by:myCid()};
     PB.rec.comments.push(c); el("tx-cbox").hidden=true;
     updateRec(PB.rec,function(err){ if(err) pbCap({t:c.t,k:"コメント",m:err}); });
     pbMarks(); bubble(c);
