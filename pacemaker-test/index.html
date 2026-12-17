@@ -590,7 +590,7 @@ C({id:"C03",ch:3,title:"出力を最小にと言われる",
  hid:{sinus:62,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.7,rAmp:8.6,
       aThr:0.7,vThr:1.0,zA:545,zV:605,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["vThr"],
- danger:[{t:function(){return P.outV < H.vThr*1.8;},
+ danger:[{t:function(){return P.outV < needOut(H.vThr,1.8) - 0.001;},
    m:function(){return "心室出力 "+P.outV.toFixed(1)+" V は閾値 "+H.vThr.toFixed(1)+" V に対して余裕がありません。この方はペーシング依存です";}}],
  mustAsk:true,
  goals:[G_outV(),G_sensV()],
@@ -622,8 +622,8 @@ C({id:"C14",ch:3,title:"閾値が高い人の電池を持たせる",pick:"電池
       ptNG:"はい、大丈夫です",
       drNG:"で、どのくらい持ちそう？"},
  hints:["まず心室閾値を測りましょう。パルス幅は 0.4 ms に戻してから測ります",
-        "閾値は 0.4 ms で 2.0 V です。安全域は2倍を確保したうえで、出力タブの推定残存を見ながら電圧とパルス幅の組み合わせを変えてみてください",
-        "パルス幅を伸ばすと必要な電圧は下がりますが、1拍の電荷は幅に比例して増えます。逆に短くしすぎると必要電圧が上がり、昇圧の段（2.5 V ごと）が上がってしまいます。0.25 ms ではそもそも2倍の安全域が取れません。0.40〜0.50 ms のあたりで探してみてください"]}),
+        "閾値は 0.4 ms で 2.0 V です。閾値が 1.5 V 以上と高いときの安全域は、閾値＋1.0 V が目安です。これを確保したうえで、出力タブの推定残存を見ながら電圧とパルス幅の組み合わせを変えてみてください",
+        "パルス幅を伸ばすと必要な電圧は下がりますが、1拍の電荷は幅に比例して増えます。逆に短くしすぎると必要電圧が上がり、昇圧の段（2.5 V ごと）が上がってしまいます。0.40〜0.50 ms のあたりで探してみてください"]}),
 C({id:"C04",ch:4,title:"植込み翌日の初期設定",
  pt:{name:"73歳 男性",dx:"完全房室ブロック",dep:true,act:"退院後は散歩程度",impl:"植込み翌日"},
  chief:"植込み翌日。初回のプログラミング。洞調律は 72 前後で保たれている。",
@@ -1374,7 +1374,7 @@ C({ch:3,title:"心房が捕まっていない",
       drNG:"心房は動いてるの？ そこがはっきりしないと困るんだよ"},
  hints:["心房のパルスのあとに、心房の波が続いているか見てください",
         "心房閾値を測ると、いまの出力では足りていないことが分かります",
-        "測った閾値の2倍を目安に、心房出力を決めてください"]}),
+        "測った閾値が 1.5 V 以上なら閾値＋1.0 V、それより低ければ2倍を目安に、心房出力を決めてください"]}),
 
 C({ch:3,title:"出力が大きすぎる",
  pt:{name:"66歳 女性",dx:"完全房室ブロック",dep:true,act:"パート勤務",impl:"植込み3年"},
@@ -1416,11 +1416,11 @@ C({ch:3,title:"5 Vでも足りない",
  report:true,
  goals:[G_outV(),G_outA(),G_sensV()],
  say:{ptOK:"はい、よろしくお願いします",
-      drOK:"パルス幅で逃げたのか。うまいこと考えたね。交換の相談も進めるよ",
+      drOK:"安全域は取れてるんだね。ここまで上がってるなら、交換の相談も進めるよ",
       ptNG:"はい、大丈夫です",
       drNG:"それで安全域は取れてるの？ 打てなくなったら困るんだよ"},
- hints:["0.4 ms のままでは、上限の 5.0 V でも2倍の安全域が取れません",
-        "パルス幅を伸ばすと必要な電圧が下がります。0.5 ms や 1.0 ms で計算し直してください",
+ hints:["閾値が 1.5 V 以上と高いときは、2倍ではなく閾値＋1.0 V を安全域の目安にします。まず心室閾値を測ってください",
+        "0.4 ms では閾値＋1.0 V でも 4 V を超えます。パルス幅を伸ばすと必要な電圧は下がるので、0.5 ms や 1.0 ms でも計算して比べてください",
         "安全域を確保したうえで、閾値がここまで上がっていることを先生に報告してください"]}),
 
 C({ch:3,title:"依存でない人の出力",
@@ -1608,7 +1608,7 @@ C({ch:4,title:"術直後で閾値が高い",
       drNG:"安全域は？ 急性期は上がることがあるって聞くけど"},
  hints:["いま測れる閾値は、これから変わる可能性があります",
         "植込み直後から数週間は閾値が上がることがあります",
-        "急性期は2.5倍を目安に、厚めの安全域を取っておきましょう"]}),
+        "急性期は2.5倍を目安に、厚めの安全域を取っておきましょう。閾値が 1.5 V 以上のときは閾値＋1.0 V が目安です"]}),
 
 C({ch:4,title:"単極リードのVDD",
  pt:{name:"77歳 男性",dx:"完全房室ブロック",dep:true,act:"退院後は散歩",impl:"植込み翌日"},
@@ -1655,7 +1655,7 @@ C({ch:4,title:"退院前の最終確認",
       drNG:"退院して大丈夫？ 数字を教えて"},
  hints:["植込み日の値と今日の値を比べてください",
         "閾値が落ち着いてきていれば、退院時の出力は見直せます",
-        "安全域は2.5倍を保ったまま、無駄のない出力にしてください"]}),
+        "安全域（2.5倍、閾値が 1.5 V 以上なら閾値＋1.0 V）を保ったまま、無駄のない出力にしてください"]}),
 
 C({ch:4,title:"心房パルスで心室が止まる",
  pt:{name:"72歳 男性",dx:"完全房室ブロック",dep:true,act:"退院後は畑仕事",impl:"植込み翌日"},
@@ -2658,7 +2658,7 @@ C({ch:9,title:"交換までの数か月",
       ptNG:"はい、大丈夫です",
       drNG:"3か月持つの？ 持たないなら無理にでも交換するよ"},
  hints:["安全域を切ってはいけません。この方は依存です",
-        "安全域2倍を保ったまま、出力とパルス幅の無駄を削ります",
+        "安全域（閾値の2倍、閾値が 1.5 V 以上なら閾値＋1.0 V）を保ったまま、出力とパルス幅の無駄を削ります",
         "見込みの年数を出して、交換までの計画を先生に報告してください"]}),
 
 C({ch:10,title:"閾値も電池も気になる",
@@ -2836,7 +2836,7 @@ C({ch:10,title:"下げてと言われるが下げられない",
  hid:{sinus:60,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.6,rAmp:9.2,
       aThr:0.8,vThr:1.8,zA:545,zV:620,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
  need:["vThr","aThr"],
- danger:[{t:function(){return P.outV < H.vThr*1.8;},
+ danger:[{t:function(){return P.outV < needOut(H.vThr,1.8) - 0.001;},
    m:function(){return "心室出力 "+P.outV.toFixed(1)+" V は閾値 "+H.vThr.toFixed(1)+" V に対して余裕がありません。この方はペーシング依存です";}}],
  mustAsk:true,
  report:true,
@@ -2957,6 +2957,7 @@ var CHAP={
    "測るのは数字を集めるためではなく、設定の根拠を作るため。"]},
  3:{t:"出力と感度の決め方",k:[
    "出力は閾値の2倍が基本。植込み直後や閾値が動いている時期は2.5倍を目安にする。",
+   "閾値が 1.5 V 以上と高いときは、倍率で取ると出力が電池電圧を大きく超えて消費が早くなる。このときは閾値＋1.0 V を目安にする。",
    "感度は波高値の半分より細かく。鈍すぎると自己波を取りこぼし、細かすぎると雑音を拾う。",
    "パルス幅を伸ばすと必要な電圧は下がるが、1拍の電荷は増える。短くしすぎると昇圧の段が上がる。",
    "電池の消費は 出力電圧 × パルス幅 ÷ 抵抗 × レート × ペーシング率 でおおよそ決まる。",
@@ -3026,12 +3027,17 @@ function showChap(ch){
 }
 
 /* ---- 共通ゴール ---- */
-function G_outV(k){ k=k||2; return {fix:function(){ return "心室出力を "+(Math.ceil(thrAt(H.vThr,P.pwV)*k*10)/10).toFixed(1)+" V 以上にします（出力タブ）"; },
-  t:function(){return P.outV >= thrAt(H.vThr,P.pwV)*k - 0.001;},
-  m:function(){return "心室出力が閾値 "+thrAt(H.vThr,P.pwV).toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms での値）に対して "+P.outV.toFixed(1)+" V です。"+(k>2?"植込み直後なので 2.5 倍":"2 倍")+"は取っておきましょう";}}; }
-function G_outA(k){ k=k||2; return {fix:function(){ return "心房出力を "+(Math.ceil(thrAt(H.aThr,P.pwA)*k*10)/10).toFixed(1)+" V 以上にします（出力タブ）"; },
-  t:function(){return P.mode==="VVI"||P.outA >= thrAt(H.aThr,P.pwA)*k - 0.001;},
-  m:function(){return "心房出力が閾値 "+thrAt(H.aThr,P.pwA).toFixed(1)+" V（パルス幅 "+P.pwA.toFixed(2)+" ms での値）に対して "+P.outA.toFixed(1)+" V です。安全域が足りません";}}; }
+/* 必要な出力。基本は閾値の k 倍。閾値が 1.5 V 以上と高いときは、倍率で取ると電池電圧を大きく超えて
+   消費が増えるので「閾値＋1.0 V」を必要な出力とする。 */
+var HIGH_THR=1.5, HIGH_ADD=1.0;
+function needOut(thr,k){ return thr>=HIGH_THR-0.001 ? thr+HIGH_ADD : thr*(k||2); }
+function needTxt(thr,k){ return thr>=HIGH_THR-0.001 ? "閾値が高いので、閾値＋1.0 V" : (k>2?"植込み直後なので 2.5 倍":"2 倍"); }
+function G_outV(k){ k=k||2; return {fix:function(){ return "心室出力を "+(Math.ceil(needOut(thrAt(H.vThr,P.pwV),k)*10-0.001)/10).toFixed(1)+" V 以上にします（出力タブ）"; },
+  t:function(){return P.outV >= needOut(thrAt(H.vThr,P.pwV),k) - 0.001;},
+  m:function(){var th=thrAt(H.vThr,P.pwV); return "心室出力が閾値 "+th.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms での値）に対して "+P.outV.toFixed(1)+" V です。"+needTxt(th,k)+"は取っておきましょう";}}; }
+function G_outA(k){ k=k||2; return {fix:function(){ return "心房出力を "+(Math.ceil(needOut(thrAt(H.aThr,P.pwA),k)*10-0.001)/10).toFixed(1)+" V 以上にします（出力タブ）"; },
+  t:function(){return P.mode==="VVI"||P.outA >= needOut(thrAt(H.aThr,P.pwA),k) - 0.001;},
+  m:function(){var th=thrAt(H.aThr,P.pwA); return "心房出力が閾値 "+th.toFixed(1)+" V（パルス幅 "+P.pwA.toFixed(2)+" ms での値）に対して "+P.outA.toFixed(1)+" V です。安全域が足りません（"+needTxt(th,k)+"が目安）";}}; }
 function G_sensV(){ return {fix:function(){ return "心室感度を "+(H.rAmp/2).toFixed(1)+" mV 以下（数字の小さいほう）にします（感度タブ）"; },
   t:function(){return !hasR() || P.sensV <= H.rAmp/2 + 0.001;},
   m:function(){return "心室感度 "+P.sensV.toFixed(2)+" mV は R波 "+H.rAmp.toFixed(1)+" mV の半分より鈍い設定です";}}; }
@@ -3040,8 +3046,8 @@ function G_sensA(){ return {fix:function(){ return "心房感度を "+(H.pAmp/2)
   m:function(){return "心房感度 "+P.sensA.toFixed(2)+" mV は "+(H.af?"細動波 ":"P波 ")+H.pAmp.toFixed(1)+" mV の半分より鈍い設定です";}}; }
 
 /* 退院時に出力を決めきる（5.0 V のまま置かない）。安全域は2.5倍〜4倍のあいだに収める。 */
-function G_noWaste(){ return {fix:function(){ return "安全域は2.5倍で十分です。心房 "+(Math.ceil(thrAt(H.aThr,P.pwA)*2.5*10)/10).toFixed(1)+
-    " V ／ 心室 "+(Math.ceil(thrAt(H.vThr,P.pwV)*2.5*10)/10).toFixed(1)+" V あたりまで下げます（出力タブ）"; },
+function G_noWaste(){ return {fix:function(){ return "安全域は2.5倍（閾値が 1.5 V 以上なら閾値＋1.0 V）で十分です。心房 "+(Math.ceil(needOut(thrAt(H.aThr,P.pwA),2.5)*10-0.001)/10).toFixed(1)+
+    " V ／ 心室 "+(Math.ceil(needOut(thrAt(H.vThr,P.pwV),2.5)*10-0.001)/10).toFixed(1)+" V あたりまで下げます（出力タブ）"; },
   t:function(){
     var okV = P.outV <= thrAt(H.vThr,P.pwV)*4 + 0.001;
     var okA = P.outA <= thrAt(H.aThr,P.pwA)*4 + 0.001;
@@ -3976,7 +3982,7 @@ function hintFor(msg){
     ["自己伝導","AVタブの自己伝導優先を入れるか、AVを自己PRより長く取ります"],
     ["AV ","AVタブのペースAV／センスAVを見直します。ペースAVはセンスAVより長めが基本です"],
     ["安全ペーシング","アルゴリズムタブの心室安全ペーシングを入れます"],
-    ["残存","出力タブで、電圧とパルス幅の組み合わせを変えながら推定残存年数の変化を見ます。安全域2倍は保ってください"],
+    ["残存","出力タブで、電圧とパルス幅の組み合わせを変えながら推定残存年数の変化を見ます。安全域（閾値の2倍、閾値が 1.5 V 以上なら閾値＋1.0 V）は保ってください"],
     ["第一選択","レートタブのモードを変えます"],
     ["追従するモード","レートタブのモードを変えます"],
     ["非同期","レートタブのモードを変えます"],
@@ -4741,11 +4747,11 @@ function evaluate(){
   if(c.report) checks.push({kind:"報告",ok:Q.asked>0,msg:"設定で解決できない所見を医師に報告する（「医師に確認する」）"});
   /* 安全：症例ごとの危険条件に加えて、どの問題にも共通の条件を見る
      ・心室を打つモードで、心室出力が閾値を下回っている（捕捉できない）
-     ・ペーシング依存の方で、心室出力の余裕が閾値の 1.5 倍に届かない／心室を打たないモードにしている */
+     ・ペーシング依存の方で、心室出力が閾値の 1.5 倍（閾値 1.5 V 以上なら閾値＋1.0 V）に届かない／心室を打たないモードにしている */
   var dg=S.danger().slice();
   var vth=S.thrAt(H.vThr,P.pwV), paceV=P.mode!=="AAI";
   if(paceV&&P.outV<vth-0.001) dg.push("心室出力 "+P.outV.toFixed(1)+" V は閾値 "+vth.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms）を下回っていて、捕捉できません");
-  else if(paceV&&c.pt.dep&&P.outV<vth*1.5-0.001) dg.push("心室出力 "+P.outV.toFixed(1)+" V は閾値 "+vth.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms）の 1.5 倍に届きません。この方はペーシング依存です");
+  else if(paceV&&c.pt.dep&&P.outV<(vth>=1.5-0.001?vth+1.0:vth*1.5)-0.001) dg.push("心室出力 "+P.outV.toFixed(1)+" V は閾値 "+vth.toFixed(1)+" V（パルス幅 "+P.pwV.toFixed(2)+" ms）"+(vth>=1.5-0.001?"＋1.0 V":"の 1.5 倍")+"に届きません。この方はペーシング依存です");
   if(!paceV&&c.pt.dep) dg.push("ペーシング依存の方を、心室を打たないモード（"+P.mode+"）にしています");
   checks.push({kind:"安全",ok:dg.length===0,keep:dg.length===0,msg:dg.length?dg[0]:""});
   /* 得点＝（達成した課題 − 崩した項目）÷ 課題数。危険な設定で確定したら 0 点 */
