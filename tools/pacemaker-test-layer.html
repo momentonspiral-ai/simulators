@@ -867,6 +867,7 @@ function loadQ(i){
   el("pill-case").textContent="問 "+(i+1)+" / "+QS.length+"　"+q.cat;
   el("prog-note").className="note";
   el("prog-note").textContent="測定 → 再設定 → 回答を確定 の順に進めます。確定すると次の問題に進み、戻ることはできません。";
+  if(q.c.epi&&!q.c.epiView) el("prog-note").textContent="この問題は、機器に記録されたイベントを読んで報告書にまとめます。報告書は「イベント・報告書」タブのいちばん下にあります。確定すると次の問題に進み、戻ることはできません。";
   el("btn-save").textContent=(i===QS.length-1)?"回答を確定して終了":"回答を確定して次へ";
   var tabs=el("ptabs").children; if(tabs.length) tabs[0].click();
   if(!simRunning()) el("btn-run").click();
