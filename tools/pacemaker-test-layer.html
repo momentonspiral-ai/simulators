@@ -822,6 +822,8 @@ document.addEventListener("click",function(e){
   if(b.closest("#tx-ov")||b.closest("#tx-start")||b.closest("#tx-bar")) return;
   if(b.getAttribute("role")==="tab"){ log("画面","タブ「"+b.textContent+"」を開く",0,{t:"tab",i:Array.prototype.indexOf.call(b.parentNode.children,b)}); return; }
   var id=b.id;
+  if(b.className.indexOf("pt-go")===0){ var mk=b.getAttribute("data-m"); log("患者",b.textContent+"　をしてもらう",0,{t:"manv",k:mk}); return; }
+  if(id==="pt-stop"){ log("患者","動きをやめてもらう",0,{t:"manvStop"}); return; }
   if(id==="epi-close"){ log("画面","イベントの波形を閉じる",0,{t:"epiClose"}); return; }
   if(b.className==="epi-open"){ var ei=+b.getAttribute("data-i"); log("画面","イベント "+(ei+1)+" の波形を開く",0,{t:"epi",i:ei}); return; }
   if(id==="z-a"||id==="z-v"){ setTimeout(function(){
@@ -1287,7 +1289,7 @@ function ghSettings(b){
 /* ===================== プレイバック =====================
    操作ログを時刻どおりに画面へやり直す。波形はその場で計算し直すので、拍の並びは受験時と完全には一致しない。
    再生中は画面の操作を止め、下のバーだけを受け付ける。コメントは記録に保存され、次の再生から吹き出しで出る。 */
-var PANES=["pane-rate","pane-av","pane-ref","pane-out","pane-sens","pane-alg","m-thr","m-amp","m-imp","pane-epi"];
+var PANES=["pane-rate","pane-av","pane-ref","pane-out","pane-sens","pane-alg","m-thr","m-amp","m-imp","pane-epi","pane-pt"];
 var PB={rec:null,q:null,opts:null,clock:0,idx:0,playing:false,speed:1,raf:0,last:0,debt:0,anchor:"scope",simPausedByMe:false,done:false,bubs:[]};
 function simRunning(){ return el("btn-run").textContent==="一時停止"; }
 function fire(e,type){ e.dispatchEvent(new Event(type,{bubbles:true})); }
@@ -1324,6 +1326,8 @@ function applyAct(x,quiet){
   else if(a.t==="epiClose"){ if(S.epiClose) S.epiClose(); }
   else if(a.t==="epiRep"){ var rt2=el("ptabs").children[PANES.indexOf("pane-epi")]; if(!quiet&&rt2&&el("pane-epi").hidden) rt2.click(); S.epiRepSet(a.k,a.v); var rf=el("epi-rep").querySelector('[data-k="'+a.k+'"]'); if(rf) flash(rf,quiet); }
   else if(a.t==="epiAns"){ S.epiSet(a.i,a.v); var es=el("epi-list").querySelector('select[data-i="'+a.i+'"]'); if(es) flash(es,quiet); }
+  else if(a.t==="manv"){ PB.simWant=true; if(!quiet){ var mt=el("ptabs").children[PANES.indexOf("pane-pt")]; if(mt&&el("pane-pt").hidden) mt.click(); S.manv(a.k); var mb=el("pt-btns").querySelector('[data-m="'+a.k+'"]'); if(mb) flash(mb); } }
+  else if(a.t==="manvStop"){ if(S.manvStop) S.manvStop(); }
   else if(a.t==="thrRec"){ if(!el("tThrMemo").hidden){ el("tThrVal").value=a.v; el("tThrRec").click(); } }
   else if(a.t==="thrCancel"){ el("tThrMemo").hidden=true; }
   else if(a.t==="run"){ PB.simWant=a.on; if(simRunning()!==a.on) el("btn-run").click(); }
@@ -1417,6 +1421,17 @@ PB.load=function(no,target){
       try{ applyTest(open.a); S.fast(Math.max(0,Math.round(ran*1000))); }catch(e){}
       PB.simWant=on;
       if(!on&&simRunning()) el("btn-run").click();
+    }
+    /* 頭出しした位置が「患者にお願い」の途中なら、その動きをやり直して、経過したぶんだけ進める */
+    var mv=null, mran=0, mon=true, mfrom=0;
+    for(var k2=0;k2<PB.idx;k2++){ var xm=q.log[k2], am=xm.a; if(!am) continue;
+      if(am.t==="manv"){ mv=am.k; mran=0; mon=true; mfrom=xm.t; }
+      else if(am.t==="manvStop") mv=null;
+      else if(mv&&am.t==="run"){ if(mon) mran+=xm.t-mfrom; mon=am.on; mfrom=xm.t; } }
+    if(mv&&mon) mran+=target-mfrom;
+    if(mv&&mran<10){
+      try{ S.manv(mv); if(!open) S.fast(Math.max(0,Math.round(mran*1000))); }catch(e){}
+      if(!open){ PB.simWant=mon; if(!mon&&simRunning()) el("btn-run").click(); }
     }
   }
   PB.clock=target; pbCap(target>0?lastX:q.log[0]); pbMarks(); pbTime(); window.scrollTo(0,0);

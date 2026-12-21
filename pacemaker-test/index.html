@@ -83,6 +83,7 @@ header.bar .facts{
   border:1px solid var(--line);background:var(--panel-2);color:var(--ink);cursor:pointer;
 }
 .panel h2 button:hover{background:var(--panel);border-color:var(--ink-2)}
+.pt-go.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .panel h2 button.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .panel .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:9px}
 
@@ -481,6 +482,11 @@ footer.fine .credit{margin-top:9px;color:var(--ink-2);letter-spacing:.04em}
         <table class="prev" id="ztab"><tbody></tbody></table>
         <div class="tstat" id="tZStat">待機中</div>
         <div class="note" id="z-note">サブスレッショルドの試験パルスで測るので、ペーシングが出ていなくても測れます。目安 300〜1200 Ω。前回値からの急な変化（±30%以上）はリードトラブルを疑う所見です。1回の値で決めず、2〜3回測って振れ幅も見てください。</div>
+      </div>
+      <div class="body" id="pane-pt" hidden>
+        <div class="btnrow" id="pt-btns"><button type="button" class="pt-go" data-m="pray">拝みテスト（胸の前で両手を押し合う）</button><button type="button" class="pt-go" data-m="arm">腕を上げて回す</button><button type="button" class="pt-go" data-m="pos">体の向きを変える</button><button type="button" class="pt-go" data-m="walk">その場で足踏み</button><button type="button" id="pt-stop">やめてもらう</button></div>
+        <div class="tstat" id="tPtStat">待機中</div>
+        <div class="note">患者さんに動いてもらい、そのあいだの波形とマーカーを見ます。10 秒たつと自動で終わります。設定を変える前と変えたあとで同じ動きをしてもらうと、直ったかどうかを確かめられます。動いているあいだも、波高値や抵抗の測定はできます。</div>
       </div>
       <div class="body" id="pane-epi" hidden>
         <div class="note" id="epi-guide">機器は心房か心室のレートが速くなったことだけを記録します。何の不整脈かは、保存された波形を見て判断します。記録があれば「波形」を押して 1 件ずつ確かめ、このタブのいちばん下にある報告書にまとめてください。右の欄は自分用のメモで、採点には使いません。</div>
@@ -2109,7 +2115,7 @@ C({ch:6,title:"動いても脈が上がらない（洞側）",
  par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
       outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.3,sensV:2.0,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
  hid:{sinus:62,block:"none",pr:175,esc:0,retro:false,va:260,pAmp:3.2,rAmp:11.2,
-      aThr:0.7,vThr:0.8,zA:512,zV:605,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+      aThr:0.7,vThr:0.8,zA:512,zV:605,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0,ci:74},
  need:[],
  goals:[{t:function(){return P.rr;},
    m:function(){return "自己の洞結節が運動に反応していません。心房を追いかけるだけでは心拍数が上がらないので、体の動きから拍数を決める仕組みが要ります";}},
@@ -2306,14 +2312,14 @@ C({ch:7,title:"腕を使うと脈が飛ぶ",
       aThr:0.6,vThr:0.7,zA:505,zV:605,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:1.6},
  epi:[{kind:"NOISE",cls:"VHR",when:"昨日 10:42",sec:3,seed:21,base:{vp:true,cl:940}},{kind:"NOISE",cls:"VHR",when:"3日前 15:05",sec:2,seed:22,base:{vp:true,cl:900}},{kind:"NOISE",cls:"VHR",when:"6日前 09:30",sec:4,seed:24,base:{vp:true,cl:960}}],
  need:["rAmp"],
- goals:[{t:function(){return nzCount()===0;},
+ goals:[{t:function(){return nzGoal()===0;},
    m:function(){return "心室側が筋電位を自己波として拾っています。心室感度 "+P.sensV.toFixed(2)+" mV では細かすぎます";}},
         G_sensV(),G_outV(),G_outA()],
  say:{ptOK:"仕事のとき、飛ばなくなるといいです",
       drOK:"筋肉の電気を拾ってたのか。仕事は続けられるね",
       ptNG:"やっぱり力を入れると飛びます",
       drNG:"（後日）まだ仕事中に飛ぶって言ってたよ"},
- hints:["心室のマーカーに、不規則なタイミングのセンスが混じっていませんか",
+ hints:["安静では何も起きません。「患者にお願い」で胸や腕に力を入れてもらい、心室のマーカーを見てください",
         "力を入れたときの筋電位を自己波として拾っています",
         "R波の大きさを測って、その半分は保ったまま感度を鈍くしてください"]}),
 
@@ -2396,10 +2402,10 @@ C({ch:7,title:"病室のモニタだけ乱れる",
  par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
       outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.3,sensV:0.5,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
  hid:{sinus:60,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.8,rAmp:9.4,
-      aThr:0.8,vThr:0.9,zA:535,zV:625,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:1.4},
+      aThr:0.8,vThr:0.9,zA:535,zV:625,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:1.4,prov:[]},
  need:["rAmp","zV"],
  report:true, ask:"リードは問題なさそうなんだね。外からの雑音か。病室やリハビリ室の機器を調べてもらうよ",
- goals:[{t:function(){return nzCount()===0;},
+ goals:[{t:function(){return nzGoal()===0;},
    m:function(){return "外からの電気的な雑音を自己波として拾っています。心室感度 "+P.sensV.toFixed(2)+" mV では細かすぎます";}},
         G_sensV(),G_outV(),G_outA()],
  say:{ptOK:"はい、よろしくお願いします",
@@ -3045,7 +3051,7 @@ C({ch:10,title:"歩けないのは設定のせいか",
  par:{mode:"DDD",lrl:60,url:140,pav:220,sav:220,pvarp:300,pvab:60,vb:40,ctw:110,vrp:250,
       outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.3,sensV:2.0,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
  hid:{sinus:62,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:3.0,rAmp:9.8,
-      aThr:0.7,vThr:0.8,zA:520,zV:615,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+      aThr:0.7,vThr:0.8,zA:520,zV:615,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0,ci:84},
  need:[],
  goals:[{t:function(){return P.rr;},
    m:function(){return "洞調律そのものが 80 台までしか上がりません。心房を追いかけるだけでは足りないので、体の動きから拍数を決める仕組みが要ります";}},
@@ -3306,7 +3312,7 @@ C({ch:11,title:"抵抗は正常なのに気を失う",
  par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
       outA:2.0,outV:2.0,pwA:0.4,pwV:0.4,sensA:0.5,sensV:2.0,vsp:true,pmt:true,ams:true,ivcp:false,rr:false},
  hid:{sinus:68,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:3.0,rAmp:9.0,
-      aThr:0.6,vThr:0.7,zA:525,zV:660,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:3.2},
+      aThr:0.6,vThr:0.7,zA:525,zV:660,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:3.2,prov:["arm","pos"]},
  need:["zV","vThr"],
  report:true, ask:"抵抗も閾値も正常なのに、心室でノイズを拾って止まっているのか。リードそのものじゃなくて、本体との接続を疑うべきだね。レントゲンでコネクタを見るよ。依存の人だから、今日は帰さずに入院にする",
  goals:[G_outV(),G_outA(),G_sensA()],
@@ -3860,6 +3866,7 @@ function LRI(){
   if(eriOn()) return 60000/ERI_RATE;
   if(magOn()) return 60000/MAG_RATE;
   var r=P.lrl; if(P.rr&&H.srate) r=Math.max(r,Math.min(H.srate,P.url));
+  if(P.rr&&manvOn("walk")) r=Math.max(r,Math.min(105,P.url));     /* 足踏み中はセンサが体の動きを拾う */
   return 60000/r; }
 function URI(){ return 60000/P.url; }
 function tracks(){ return (MODE()==="DDD"||MODE()==="VDD") && !amsOn; }
@@ -3959,10 +3966,23 @@ function condOK(){
   if(--dropN<=0){ dropN=5+Math.floor(Math.random()*4); if(H.drop==="run"&&Math.random()<0.4) dropRun=3+Math.floor(Math.random()*3); return false; }
   return true;
 }
+/* ---- 患者にお願い（誘発）----
+   拝みテスト・腕の運動・体位変換・足踏みを 10 秒してもらう。
+   雑音のある症例は、どの動きで雑音が増えるかを hid.prov で持つ（指定がなければ、抵抗が高ければ断線＝腕と体位、
+   そうでなければ筋電位＝拝みと腕）。足踏みでは洞調律が上がる（変時性不全は hid.ci のレートまで）。 */
+var MANV={k:null,end:0};
+var MANV_NAME={pray:"拝みテスト",arm:"腕を上げて回す",pos:"体の向きを変える",walk:"その場で足踏み"};
+function provList(){ if(H.prov) return H.prov; if(!(H.noise>0)) return []; return H.zV>2000?["arm","pos"]:["pray","arm"]; }
+function manvOn(k){ return MANV.k!==null&&t<MANV.end&&(!k||MANV.k===k); }
+function provHit(){ return manvOn()&&provList().indexOf(MANV.k)>=0; }
+function sinusNow(){
+  var r=H.sinus;
+  if(manvOn("walk")&&!H.af&&!H.fl) r=H.ci?Math.max(r,H.ci):(r<150?Math.min(r+40,150):r);
+  return r; }
 function sinusInt(){
   if(H.fl) return 60000/H.sinus;      /* 心房粗動：規則的 */
   if(H.af) return 60000/H.sinus*(0.55+Math.random()*0.9);
-  return 60000/H.sinus*(1+(Math.random()-0.5)*0.06);
+  return 60000/sinusNow()*(1+(Math.random()-0.5)*0.06);
 }
 function aAmpNow(){
   if(H.af&&H.retrig) return H.afAmp*(0.35+Math.random()*1.1);    /* 細動波の大きさは1拍ごとに違う */
@@ -4092,7 +4112,7 @@ function checkAMS(){
 function step(dt){
   var target=t+dt, guard=0;
   if(H.esc>0&&escNext===null) escNext=((lastVdepol>-1e5)?lastVdepol:t)+60000/H.esc;
-  if(H.noise>0&&noiseNext===null) noiseNext=t+300+Math.random()*700;
+  if(H.noise>0&&noiseNext===null&&(!restQuiet()||provHit())) noiseNext=t+300+Math.random()*700;
   /* 決まった間隔で入る短いノイズの束（症例で burst:{per,n,amp} を指定）。本体の内部動作に由来する信号を表す。 */
   if(H.burst&&burstNext===null){ burstNext=t+(H.burst.first||3500); burstLeft=H.burst.n; }
   while(guard++<400){
@@ -4114,7 +4134,8 @@ function step(dt){
     else if(kind==="cond"){ condNext=null; if(t-lastVdepol>=AVN_SHADOW) ventSignal("R",H.rAmp); }
     else if(kind==="burst"){ if(--burstLeft>0) burstNext=t+170; else { burstLeft=H.burst.n; burstNext=t+H.burst.per; }
       ventSignal("NZ",H.burst.amp); }
-    else if(kind==="noise"){ noiseNext=t+250+Math.random()*900; ventSignal("NZ",H.noise*(0.5+Math.random())); }
+    else if(kind==="noise"&&restQuiet()&&!provHit()){ noiseNext=null; }     /* 筋電位は動きをやめると消える */
+    else if(kind==="noise"){ noiseNext=t+(provHit()?90+Math.random()*190:250+Math.random()*900); ventSignal("NZ",H.noise*(0.5+Math.random())); }
     else { var s=sig[idx]; sig.splice(idx,1);
       if(s.k==="T") ventSignal("T",H.tAmp);
       else if(s.k==="XT") ventSignal("XT",P.outA*H.xk);
@@ -4130,6 +4151,10 @@ function within(ms,fn){ var n=0; for(var i=events.length-1;i>=0;i--){ if(t-event
 function xtalkCount(){ return within(8000,function(e){return e.cause==="XT"&&(e.res==="xtalk"||e.res==="sense");}); }
 function tCount(){ return within(8000,function(e){return e.cause==="T"&&e.res==="sense";}); }
 function nzCount(){ return within(8000,function(e){return e.cause==="NZ"&&e.res==="sense";}); }
+/* 採点用。筋電位は安静では出ないので、いま拾っていなくても「動けば拾う感度」なら残っていると数える
+   （雑音の大きさは最大で noise の 1.5 倍。拝みテストで確かめられる） */
+function restQuiet(){ return provList().indexOf("pray")>=0; }
+function nzGoal(){ var n=nzCount(); if(n===0&&restQuiet()&&sensesV()&&P.sensV<H.noise*1.5) n=1; return n; }
 function vrefCount(){ return within(8000,function(e){return e.cause==="VP"&&e.refr&&!e.cap;}); }   /* 自己QRSの直後（不応期）に落ちた心室ペーシング */
 function refCount(){ return within(8000,function(e){return e.cause==="AP"&&e.refr&&!e.cap;}); }   /* 不応期に落ちた心房ペーシング */
 function ffrCount(){ return within(8000,function(e){return e.cause==="FFR"&&(e.res==="sense"||e.res==="ref");}); }
@@ -4471,7 +4496,7 @@ function loadCase(i){
   lastAdepol=-1e6; lastVdepol=-1e6; lastVdev=-1e6; lastAP=-1e6; prevVV=1000; lastACL=1000; mvpLastA=-1e6; dropN=4; dropRun=0; mvpDDD=false; mvpHist=[]; mvpCheck=false; mvpInt=60000; mvpCheckAt=0; lastASig=-1e6;
   pvabEnd=pvarpEnd=arpEnd=vbEnd=ctwEnd=vrpEnd=-1;
   schedA=pacesA()?300:null; schedV=pacesV()?500:null; sinusNext=250;
-  escNext=null; condNext=null; noiseNext=null; burstNext=null; burstLeft=0; since=0; cal={t1:null,t2:null,drag:false};
+  escNext=null; condNext=null; noiseNext=null; burstNext=null; burstLeft=0; MANV.k=null; manvUI(); since=0; cal={t1:null,t2:null,drag:false};
   ["r-aThr","r-vThr","r-pAmp","r-rAmp","r-zA","r-zV"].forEach(function(id){ el(id).value=""; });
   ["rw-aThr","rw-vThr"].forEach(function(id){ el(id).value="0.4"; });
   singleUI(); epiRender();
@@ -4651,7 +4676,25 @@ function ampFail(){
   var s=el("tAmpStat"); s.className="tstat";
   s.textContent="自己波が5拍そろいませんでした。補充調律の有無と、テスト中のレートを見直してください。設定の感度より小さい波は測れません。波が小さいときは、感度を鋭く（数字を小さく）してから測り直してください";
 }
+function manvUI(){
+  var s=el("tPtStat"); if(!s) return;
+  var on=manvOn();
+  s.className=on?"tstat run":"tstat";
+  s.textContent=on?"「"+MANV_NAME[MANV.k]+"」をしてもらっています（10 秒）":"待機中";
+  var bs=el("pt-btns").querySelectorAll(".pt-go");
+  for(var i=0;i<bs.length;i++) bs[i].className="pt-go"+(on&&bs[i].getAttribute("data-m")===MANV.k?" on":"");
+}
+function manvGo(k){
+  if(!MANV_NAME[k]) return;
+  if(!running) setRun(true);
+  MANV.k=k; MANV.end=t+10000;
+  if(provHit()) noiseNext=t+60;
+  if(k==="walk"&&sinusNext!==null) sinusNext=Math.min(sinusNext,t+sinusInt());
+  manvUI();
+}
+function manvStop(){ MANV.k=null; manvUI(); }
 function testWatch(){
+  if(MANV.k!==null&&t>=MANV.end) manvStop();
   if(!TEST.on) return;
   if(TEST.kind==="amp"&&t-TEST.t0>12000) ampFail();
   if(TEST.kind==="thr"&&t-TEST.t0>60000) thrEnd(true);
@@ -4950,15 +4993,20 @@ function mkTabs(host,defs){
 }
 mkTabs("ptabs",[["レート","pane-rate"],["AV","pane-av"],["不応期","pane-ref"],["出力","pane-out"],
   ["感度","pane-sens"],["アルゴリズム","pane-alg"],
-  ["閾値テスト","m-thr","test"],["波高値テスト","m-amp","test"],["抵抗","m-imp","test"],["イベント・報告書","pane-epi","test"]]);
+  ["閾値テスト","m-thr","test"],["波高値テスト","m-amp","test"],["抵抗","m-imp","test"],["イベント・報告書","pane-epi","test"],["患者にお願い","pane-pt","test"]]);
 
 /* インピーダンス */
+el("pt-btns").addEventListener("click",function(e){
+  var b=e.target.closest?e.target.closest("button"):null; if(!b) return;
+  if(b.id==="pt-stop") manvStop(); else manvGo(b.getAttribute("data-m"));
+});
 function measZ(ch){
   if(!running) setRun(true);   /* テストを始めたら波形を動かす */
   var n=el("z-note");
   n.className="note";
   n.textContent="サブスレッショルドの試験パルスで測るので、ペーシングが出ていなくても測れます。目安 300〜1200 Ω。";
   var base=ch==="A"?H.zA:H.zV, sc=(base>2000)?0.18:0.03;
+  if(ch==="V"&&base>2000&&provHit()) sc=0.35;     /* 断線は、動かしているあいだ値がさらに振れる */
   var val=Math.round(base*(1+(Math.random()-0.5)*2*sc));
   zlog.unshift({ch:ch,val:val}); if(zlog.length>6) zlog.pop();
   el(ch==="A"?"r-zA":"r-zV").value=val;
@@ -5357,9 +5405,9 @@ window.PMSIM={ cases:CASES, cur:function(){return CASE;}, par:function(){return 
   /* 検証用に時間を早送りする（画面は更新しない） */
   fast:function(ms){ var n=Math.ceil(ms/50); for(var i=0;i<n;i++) step(50); },
   danger:dangerHit, years:years, tarp:tarp, thrAt:thrAt, load:loadCase,
-  epi:function(){ var r={}; for(var k in epiRep) r[k]=epiRep[k]; return {list:CASE.epi||[],ans:epiAns.slice(),kinds:EPI_KIND,acts:EPI_ACT,rep:r,truth:epiTruth(CASE)}; }, epiSet:epiSet, epiOpen:epiOpen, epiClose:epiClose, epiRepSet:epiRepSet,
+  epi:function(){ var r={}; for(var k in epiRep) r[k]=epiRep[k]; return {list:CASE.epi||[],ans:epiAns.slice(),kinds:EPI_KIND,acts:EPI_ACT,rep:r,truth:epiTruth(CASE)}; }, manv:manvGo, manvStop:manvStop, manvNow:function(){ return manvOn()?MANV.k:null; }, epiSet:epiSet, epiOpen:epiOpen, epiClose:epiClose, epiRepSet:epiRepSet,
   /* 判定の部品（理解度テストのチャレンジモードが、その場で症例を組み立てるのに使う） */
-  lib:{outV:G_outV,outA:G_outA,sensV:G_sensV,sensA:G_sensA,xtalk:xtalkCount,tw:tCount,nz:nzCount,ffr:ffrCount,needOut:needOut,refr:refCount,vrefr:vrefCount,mag:magOn,ams:function(){ return amsOn; }} };
+  lib:{outV:G_outV,outA:G_outA,sensV:G_sensV,sensA:G_sensA,xtalk:xtalkCount,tw:tCount,nz:nzGoal,ffr:ffrCount,needOut:needOut,refr:refCount,vrefr:vrefCount,mag:magOn,ams:function(){ return amsOn; }} };
 })();
 </script>
 
@@ -6187,6 +6235,8 @@ document.addEventListener("click",function(e){
   if(b.closest("#tx-ov")||b.closest("#tx-start")||b.closest("#tx-bar")) return;
   if(b.getAttribute("role")==="tab"){ log("画面","タブ「"+b.textContent+"」を開く",0,{t:"tab",i:Array.prototype.indexOf.call(b.parentNode.children,b)}); return; }
   var id=b.id;
+  if(b.className.indexOf("pt-go")===0){ var mk=b.getAttribute("data-m"); log("患者",b.textContent+"　をしてもらう",0,{t:"manv",k:mk}); return; }
+  if(id==="pt-stop"){ log("患者","動きをやめてもらう",0,{t:"manvStop"}); return; }
   if(id==="epi-close"){ log("画面","イベントの波形を閉じる",0,{t:"epiClose"}); return; }
   if(b.className==="epi-open"){ var ei=+b.getAttribute("data-i"); log("画面","イベント "+(ei+1)+" の波形を開く",0,{t:"epi",i:ei}); return; }
   if(id==="z-a"||id==="z-v"){ setTimeout(function(){
@@ -6652,7 +6702,7 @@ function ghSettings(b){
 /* ===================== プレイバック =====================
    操作ログを時刻どおりに画面へやり直す。波形はその場で計算し直すので、拍の並びは受験時と完全には一致しない。
    再生中は画面の操作を止め、下のバーだけを受け付ける。コメントは記録に保存され、次の再生から吹き出しで出る。 */
-var PANES=["pane-rate","pane-av","pane-ref","pane-out","pane-sens","pane-alg","m-thr","m-amp","m-imp","pane-epi"];
+var PANES=["pane-rate","pane-av","pane-ref","pane-out","pane-sens","pane-alg","m-thr","m-amp","m-imp","pane-epi","pane-pt"];
 var PB={rec:null,q:null,opts:null,clock:0,idx:0,playing:false,speed:1,raf:0,last:0,debt:0,anchor:"scope",simPausedByMe:false,done:false,bubs:[]};
 function simRunning(){ return el("btn-run").textContent==="一時停止"; }
 function fire(e,type){ e.dispatchEvent(new Event(type,{bubbles:true})); }
@@ -6689,6 +6739,8 @@ function applyAct(x,quiet){
   else if(a.t==="epiClose"){ if(S.epiClose) S.epiClose(); }
   else if(a.t==="epiRep"){ var rt2=el("ptabs").children[PANES.indexOf("pane-epi")]; if(!quiet&&rt2&&el("pane-epi").hidden) rt2.click(); S.epiRepSet(a.k,a.v); var rf=el("epi-rep").querySelector('[data-k="'+a.k+'"]'); if(rf) flash(rf,quiet); }
   else if(a.t==="epiAns"){ S.epiSet(a.i,a.v); var es=el("epi-list").querySelector('select[data-i="'+a.i+'"]'); if(es) flash(es,quiet); }
+  else if(a.t==="manv"){ PB.simWant=true; if(!quiet){ var mt=el("ptabs").children[PANES.indexOf("pane-pt")]; if(mt&&el("pane-pt").hidden) mt.click(); S.manv(a.k); var mb=el("pt-btns").querySelector('[data-m="'+a.k+'"]'); if(mb) flash(mb); } }
+  else if(a.t==="manvStop"){ if(S.manvStop) S.manvStop(); }
   else if(a.t==="thrRec"){ if(!el("tThrMemo").hidden){ el("tThrVal").value=a.v; el("tThrRec").click(); } }
   else if(a.t==="thrCancel"){ el("tThrMemo").hidden=true; }
   else if(a.t==="run"){ PB.simWant=a.on; if(simRunning()!==a.on) el("btn-run").click(); }
@@ -6782,6 +6834,17 @@ PB.load=function(no,target){
       try{ applyTest(open.a); S.fast(Math.max(0,Math.round(ran*1000))); }catch(e){}
       PB.simWant=on;
       if(!on&&simRunning()) el("btn-run").click();
+    }
+    /* 頭出しした位置が「患者にお願い」の途中なら、その動きをやり直して、経過したぶんだけ進める */
+    var mv=null, mran=0, mon=true, mfrom=0;
+    for(var k2=0;k2<PB.idx;k2++){ var xm=q.log[k2], am=xm.a; if(!am) continue;
+      if(am.t==="manv"){ mv=am.k; mran=0; mon=true; mfrom=xm.t; }
+      else if(am.t==="manvStop") mv=null;
+      else if(mv&&am.t==="run"){ if(mon) mran+=xm.t-mfrom; mon=am.on; mfrom=xm.t; } }
+    if(mv&&mon) mran+=target-mfrom;
+    if(mv&&mran<10){
+      try{ S.manv(mv); if(!open) S.fast(Math.max(0,Math.round(mran*1000))); }catch(e){}
+      if(!open){ PB.simWant=mon; if(!mon&&simRunning()) el("btn-run").click(); }
     }
   }
   PB.clock=target; pbCap(target>0?lastX:q.log[0]); pbMarks(); pbTime(); window.scrollTo(0,0);
