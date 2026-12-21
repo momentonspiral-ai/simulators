@@ -476,10 +476,9 @@ footer.fine .credit{margin-top:9px;color:var(--ink-2);letter-spacing:.04em}
         <div class="note" id="z-note">サブスレッショルドの試験パルスで測るので、ペーシングが出ていなくても測れます。目安 300〜1200 Ω。前回値からの急な変化（±30%以上）はリードトラブルを疑う所見です。1回の値で決めず、2〜3回測って振れ幅も見てください。</div>
       </div>
       <div class="body" id="pane-epi" hidden>
-        <div class="note" id="epi-none">この症例には、機器が記録した頻拍のイベントはありません。</div>
-        <div class="note" id="epi-guide" hidden>機器は心房か心室のレートが速くなったことだけを記録します。何の不整脈かは、保存された波形を見て判断します。「波形」を押して 1 件ずつ確かめ、このタブのいちばん下にある報告書にまとめてください。右の欄は自分用のメモで、採点には使いません。</div>
-        <div class="btnrow" id="epi-jump" hidden><button type="button" id="epi-go">報告書を書く ↓</button></div>
-        <div class="note" id="epi-ref" hidden>機器に残っている記録です。「波形」を押すと保存された波形が見られます。この症例では報告書へのまとめは要りません。右の欄は自分用のメモです。</div>
+        <div class="note" id="epi-guide">機器は心房か心室のレートが速くなったことだけを記録します。何の不整脈かは、保存された波形を見て判断します。記録があれば「波形」を押して 1 件ずつ確かめ、このタブのいちばん下にある報告書にまとめてください。右の欄は自分用のメモで、採点には使いません。</div>
+        <div class="btnrow" id="epi-jump"><button type="button" id="epi-go">報告書を書く ↓</button></div>
+        <div class="note" id="epi-none">この症例には、機器が記録した頻拍のイベントはありません。報告書は空欄のままで構いません。</div>
         <div id="epi-list"></div>
         <div id="epi-view" hidden>
           <div class="epi-head" id="epi-head"></div>
@@ -507,7 +506,7 @@ footer.fine .credit{margin-top:9px;color:var(--ink-2);letter-spacing:.04em}
             <span class="epi-fl">報告の緊急度</span>
             <label class="epi-wide"><select data-k="act" aria-label="報告の緊急度"><option value="">選ぶ</option><option value="obs">次回の定期チェックで報告</option><option value="day">当日中に主治医へ報告</option><option value="now">ただちに医師へ報告（緊急）</option></select></label>
           </div>
-          <div class="note">該当する記録がない項目は空欄のままにします。持続時間とバーデンは ±10% まで、回数と連数は一致で正解です。</div>
+          <div class="note">該当する記録がない項目は空欄のままにします。持続時間とバーデンは ±10% まで、回数と連数は一致で正解です。まとめるほどの記録がない症例では、書かなくて構いません。</div>
         </div>
       </div>
     </section>
@@ -4931,7 +4930,7 @@ function mkTabs(host,defs){
 }
 mkTabs("ptabs",[["レート","pane-rate"],["AV","pane-av"],["不応期","pane-ref"],["出力","pane-out"],
   ["感度","pane-sens"],["アルゴリズム","pane-alg"],
-  ["閾値テスト","m-thr","test"],["波高値テスト","m-amp","test"],["抵抗","m-imp","test"],["イベント","pane-epi","test"]]);
+  ["閾値テスト","m-thr","test"],["波高値テスト","m-amp","test"],["抵抗","m-imp","test"],["イベント・報告書","pane-epi","test"]]);
 
 /* インピーダンス */
 function measZ(ch){
@@ -5303,11 +5302,7 @@ el("epi-rep").addEventListener("input",function(e){ var k=e.target.getAttribute&
 function epiSet(i,v){ epiAns[i]=v||""; var s=el("epi-list").querySelector('select[data-i="'+i+'"]'); if(s) s.value=epiAns[i]; }
 function epiRender(){
   var list=CASE.epi||[], box=el("epi-list"); box.innerHTML=""; epiAns=list.map(function(){ return ""; }); epiCur=-1;
-  el("epi-none").hidden=list.length>0; el("epi-view").hidden=true; el("epi-guide").hidden=!list.length; el("epi-rep").hidden=!list.length||!!CASE.epiView; el("epi-ref").hidden=!(list.length&&CASE.epiView);
-  el("epi-guide").hidden=!list.length||!!CASE.epiView;
-  var scored=list.length>0&&!CASE.epiView, tab=el("ptabs").children[9];
-  el("epi-jump").hidden=!scored;
-  if(tab) tab.textContent=scored?"イベント・報告書":"イベント";
+  el("epi-none").hidden=list.length>0; el("epi-view").hidden=true; el("epi-rep").hidden=false;
   epiRep={}; Array.prototype.forEach.call(el("epi-rep").querySelectorAll("[data-k]"),function(f){ f.value=f.getAttribute("data-d")||""; });
   epiRep.afUnit="m";
   list.forEach(function(ep,i){
