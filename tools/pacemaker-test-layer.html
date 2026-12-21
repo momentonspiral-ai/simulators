@@ -119,6 +119,7 @@ body.tx-play{padding-bottom:120px}
       <button class="save" id="tx-go" type="button">テストを始める</button>
       <button id="tx-chal" type="button">チャレンジモード</button>
       <button id="tx-paper" type="button">論文問題</button>
+      <button id="tx-rta" type="button">RTAモード</button>
       <button id="tx-shared" type="button">みんなの回答を見る</button>
       <button id="tx-admin" type="button">受験記録を見る</button>
       <a href="../" style="margin-left:auto;font-size:12px;color:var(--ink-2);align-self:center">← 一覧へ</a>
@@ -594,13 +595,13 @@ function pubErr(e){ return (e.message==="権限がありません"||e.message===
   ?"この鍵では公開側（"+GHPUB+"）に書き込めません。トークンの対象リポジトリに simulators を加え、Contents を Read and write にしてください。":"公開できませんでした（"+e.message+"）。"; }
 function publishRec(rec,label){
   var c=pubCfg(), path="contents/"+PUBDIR+"/"+rec.id+".json";
-  var copy={ver:rec.ver,id:rec.id,shared:true,mode:rec.mode,name:label,affil:"",startedAt:rec.startedAt,finishedAt:rec.finishedAt,score:rec.score,
+  var copy={ver:rec.ver,id:rec.id,shared:true,mode:rec.mode,rta:rec.rta,name:label,affil:"",startedAt:rec.startedAt,finishedAt:rec.finishedAt,score:rec.score,
     questions:rec.questions,comments:rec.comments||[],updatedAt:Date.now()};
   return GH.api(path,{miss:true},c).then(function(cur){
     return GH.api(path,{method:"PUT",body:{message:"みんなの回答 "+rec.id+(cur?" を更新":" を公開"),content:b64(JSON.stringify(copy)),sha:cur?cur.sha:undefined}},c);
   }).then(pubIndex).then(function(ix){
     var tot=0; rec.questions.forEach(function(q){ tot+=q.sec; });
-    var row={id:rec.id,mode:rec.mode,label:label,startedAt:rec.startedAt,score:rec.score,sec:tot,marks:rec.questions.map(function(q){ return q.mark; }),comments:(rec.comments||[]).length};
+    var row={id:rec.id,mode:rec.mode,rta:rec.rta?{ms:rec.rta.ms,ok:rec.rta.ok}:undefined,label:label,startedAt:rec.startedAt,score:rec.score,sec:tot,marks:rec.questions.map(function(q){ return q.mark; }),comments:(rec.comments||[]).length};
     var list=ix.list.filter(function(x){ return x.id!==rec.id; }); list.push(row);
     list.sort(function(a,b){ return b.startedAt-a.startedAt; });
     return GH.api("contents/"+PUBDIR+"/index.json",{method:"PUT",body:{message:"みんなの回答の一覧を更新",content:b64(JSON.stringify(list,null,1)),sha:ix.sha}},c);
@@ -642,6 +643,47 @@ function askPass(next,title,text){
   var note=mk("div","note warn"); note.id="tx-passng"; note.hidden=true; note.style.marginTop="6px"; b.appendChild(note);
   function go(){ if(passNorm(inp.value)===passWord()){ passSet(); next(); }
     else{ note.hidden=false; note.textContent="合言葉が違います。テストを最後まで解くと、結果の画面に表示されます。"; inp.select(); } }
+  inp.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); go(); } });
+  btnrow(b,[["閉じる","",closeSheet],["入る","primary",go]]);
+  setTimeout(function(){ try{ inp.focus(); }catch(e){} },0);
+}
+/* ===== RTAモード =====
+   通常テストで全問 100 点を取った人の結果画面にだけ合言葉（英文）を出す。入口では端末ごとに一度だけ聞く。
+   出題は通常テストと同じ。開始から最後の確定までの実時間を計り、全問 100 点のときだけタイムを記録にする。中断はできない。 */
+var RTAKEY="pmtest.rta.pass.v1", RTABEST="pmtest.rta.best.v1", rtaMem=false, rtaTick=null;
+function rtaPhrase(){ return atob("SXQncyBhbiBSVEEsIHNvIGdldHRpbmcgZXZlcnkgcXVlc3Rpb24gcmlnaHQgaXMgYSBnaXZlbiwgcmlnaHQ/"); }
+function rtaNorm(v){ v=String(v||""); if(v.normalize) v=v.normalize("NFKC"); return v.toLowerCase().replace(/[^a-z0-9]/g,""); }
+function rtaOk(){ try{ if(localStorage.getItem(RTAKEY)==="1") return true; }catch(e){} return rtaMem; }
+function rtaSet(){ rtaMem=true; try{ localStorage.setItem(RTAKEY,"1"); }catch(e){} }
+function rtaBest(){ try{ var v=parseInt(localStorage.getItem(RTABEST),10); return v>0?v:0; }catch(e){ return 0; } }
+function rtaTime(ms){ var c=Math.floor(ms/10), m=Math.floor(c/6000), s2=Math.floor(c/100)%60, cc=c%100; return m+":"+(s2<10?"0":"")+s2+"."+(cc<10?"0":"")+cc; }
+function rtaPerfect(rec){ return rec.questions.length>0&&rec.questions.every(function(q){ return q.score===100; }); }
+function rtaLabel(r){ return r&&r.ok?"RTA "+rtaTime(r.ms):"RTA 記録なし"; }
+function rtaClock(on){
+  var c=el("tx-rtaclock");
+  if(!c){ c=mk("span","pill",""); c.id="tx-rtaclock"; c.hidden=true; var pc=el("pill-case"); pc.parentNode.insertBefore(c,pc.nextSibling); }
+  if(rtaTick){ clearInterval(rtaTick); rtaTick=null; }
+  c.hidden=!on; if(!on) return;
+  function show(){ if(REC&&REC.mode==="rta") c.textContent="RTA "+rtaTime(Date.now()-REC.startedAt); }
+  show(); rtaTick=setInterval(show,50);
+}
+function startRta(){
+  if(!el("tx-name").value.trim()){ el("tx-err").hidden=false; el("tx-err").className="note warn"; el("tx-err").textContent="氏名を入れてください。"; el("tx-name").focus(); return; }
+  function ready(){
+    var b=sheet("RTAモード","タイムアタック");
+    b.appendChild(mk("div","note","通常テストと同じ "+SETQS.length+" 問を、どれだけ速く解けるかを競います。「始める」を押した瞬間から、最後の問題を確定するまでの時間を計ります。"));
+    var ul=mk("ul","tx-rules"); ["全問 100 点のときだけ、タイムが記録になります。1問でも取りこぼすと記録なしです。","途中で中断はできません。確定した問題には戻れません。","タイムは画面の上に出ます。"+(rtaBest()?"この端末のベストは "+rtaTime(rtaBest())+" です。":"")].forEach(function(t){ ul.appendChild(mk("li","",t)); });
+    b.appendChild(ul);
+    btnrow(b,[["やめる","",closeSheet],["始める","save",function(){ closeSheet(); startMode="rta"; start(); }]]);
+  }
+  if(rtaOk()){ ready(); return; }
+  var b=sheet("RTAモード","合言葉");
+  b.appendChild(mk("div","note","RTAモードは、通常テストで全問 100 点を取った人だけが挑戦できます。そのときの結果の画面に出る合言葉（英文）を入れてください。大文字・小文字、空白、記号の違いは問いません。この端末では、一度入れると次からは聞かれません。"));
+  var f=mk("div","tx-f"); f.style.marginTop="8px"; f.appendChild(mk("label","","合言葉"));
+  var inp=mk("input"); inp.type="text"; inp.id="tx-rtapass"; inp.maxLength=120; inp.autocomplete="off"; inp.spellcheck=false; f.appendChild(inp); b.appendChild(f);
+  var note=mk("div","note warn"); note.hidden=true; note.style.marginTop="6px"; b.appendChild(note);
+  function go(){ if(rtaNorm(inp.value)===rtaNorm(rtaPhrase())){ rtaSet(); ready(); }
+    else{ note.hidden=false; note.textContent="合言葉が違います。通常テストで全問 100 点を取ると、結果の画面に表示されます。"; inp.select(); } }
   inp.addEventListener("keydown",function(e){ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); go(); } });
   btnrow(b,[["閉じる","",closeSheet],["入る","primary",go]]);
   setTimeout(function(){ try{ inp.focus(); }catch(e){} },0);
@@ -702,6 +744,11 @@ function showSharedList(){
   names.then(function(){ return sharedFetch("index.json"); }).then(function(list){
     el("tx-tag").textContent=list.length+" 件";
     if(!list.length){ box.appendChild(mk("div","note","まだ公開された回答はありません。")); return; }
+    /* RTA の順位（全問 100 点でタイムが記録になった回答だけ、速い順） */
+    var rk=list.filter(function(r){ return r.mode==="rta"&&r.rta&&r.rta.ok; }).sort(function(x,y){ return x.rta.ms-y.rta.ms; }).slice(0,10);
+    if(rk.length){ var rb=mk("div","mb"); rb.id="tx-rtarank"; rb.appendChild(mk("b","","RTA ランキング"));
+      rk.forEach(function(r,i){ rb.appendChild(mk("div","",(i+1)+" 位　"+rtaTime(r.rta.ms)+"　"+r.label+"　（"+stamp(r.startedAt).slice(0,10)+"）")); });
+      box.appendChild(rb); }
     var tb=mk("table","tx-tbl");
     var ev=evalOn&&GH.on();
     tb.innerHTML="<thead><tr><th>回答者</th>"+(ev?"<th>氏名</th><th>所属</th>":"")+"<th>受験日</th><th class='n'>総合点</th><th>各問</th><th></th></tr></thead>";
@@ -714,6 +761,7 @@ function showSharedList(){
       var td=mk("td",""); (r.marks||[]).forEach(function(m){ var sp=mk("span","tx-mark "+markCls(m),m); sp.style.cssText="min-width:0;padding:0 4px;margin:0 2px 2px 0;font-size:10.5px"; td.appendChild(sp); });
       if(r.mode==="challenge") td.appendChild(mk("span","","　チャレンジ"));
       if(r.mode==="paper") td.appendChild(mk("span","","　論文問題"));
+      if(r.mode==="rta") td.appendChild(mk("span","","　"+rtaLabel(r.rta)));
       if(r.comments) td.appendChild(mk("span","","　コメント "+r.comments)); tr.appendChild(td);
       var t2=mk("td","n"), bt=mk("button","primary","見る"); bt.type="button";
       bt.onclick=function(){ bt.disabled=true; sharedFetch(r.id+".json").then(function(rec){ if(!rec.comments) rec.comments=[]; showResult(rec,false,"shared"); },
@@ -964,6 +1012,7 @@ function rescoreRec(rec){
   Q=keepQ; active=keepA;
   var sum=0; rec.questions.forEach(function(q){ sum+=q.score; });
   rec.score=rec.questions.length?Math.round(sum/rec.questions.length):0;
+  if(rec.mode==="rta"&&rec.rta) rec.rta.ok=rtaPerfect(rec);
   rec.rescoredAt=Date.now();
   return changed;
 }
@@ -1072,6 +1121,9 @@ function finish(){
   REC.finishedAt=Date.now();
   var sum=0; REC.questions.forEach(function(q){ sum+=q.score; });
   REC.score=REC.questions.length?Math.round(sum/REC.questions.length):0;
+  if(REC.mode==="rta"){ REC.rta={ms:REC.finishedAt-REC.startedAt,ok:rtaPerfect(REC)};
+    if(REC.rta.ok){ var pb0=rtaBest(); REC.rta.best=!pb0||REC.rta.ms<pb0; if(REC.rta.best){ try{ localStorage.setItem(RTABEST,String(REC.rta.ms)); }catch(e){} } } }
+  rtaClock(false);
   REC.updatedAt=Date.now();
   var all=loadRecs(); all.push(REC); REC.stored=saveRecs(all);
   if(GH.on()){ var fin=REC; GH.upload(fin).then(function(){ ghNote("GitHub に記録を保存しました。","ok");
@@ -1087,6 +1139,8 @@ function renderRecord(b,rec,opts){
   if(rec.shared&&evalOn&&evalNames[rec.id]){ var rn0=evalNames[rec.id]; var rl=mk("div","tx-noprint","氏名："+rn0.name+(rn0.affil?"　所属："+rn0.affil:"")); rl.id="tx-realname"; who.appendChild(rl); }
   var tot=0; rec.questions.forEach(function(q){ tot+=q.sec; });
   who.appendChild(mk("div","",stamp(rec.startedAt)+" 開始　所要 "+mmss(tot)));
+  if(rec.mode==="rta"&&rec.rta){ var rl2=mk("div","",rec.rta.ok?("RTA 記録　"+rtaTime(rec.rta.ms)+(rec.rta.best&&opts&&opts.fresh?"　この端末のベスト更新":"")):("RTA 記録なし（全問 100 点ではありません。タイムは "+rtaTime(rec.rta.ms)+"）"));
+    rl2.id="tx-rtares"; rl2.style.cssText="font-weight:700;color:var(--ink)"; who.appendChild(rl2); }
   top.appendChild(who); b.appendChild(top);
 
   var cs=catScores(rec), tb=mk("table","tx-tbl");
@@ -1149,6 +1203,10 @@ function showResult(rec,fresh,back,openQ){
     var pv2=mk("div","",passWord()); pv2.id="tx-password"; pv2.style.cssText="font-size:22px;font-weight:700;letter-spacing:.2em;margin:4px 0"; pw.appendChild(pv2);
     pw.appendChild(document.createTextNode("最後までおつかれさまでした。開始画面の「みんなの回答を見る」でこの合言葉を入れると、ほかの人の操作を再生して見られます。まだ受けていない人には教えないでください。"));
     b.appendChild(pw); }
+  if(fresh&&!rec.mode&&rtaPerfect(rec)){ var rp=mk("div","mb tx-noprint"); rp.id="tx-rtabox"; rp.appendChild(mk("b","","RTAモードの合言葉"));
+    var rv=mk("div","",rtaPhrase()); rv.id="tx-rtaword"; rv.style.cssText="font-size:16px;font-weight:700;margin:4px 0"; rp.appendChild(rv);
+    rp.appendChild(document.createTextNode("全問 100 点、おめでとうございます。開始画面の「RTAモード」でこの合言葉を入れると、同じ問題でタイムを競えます。ほかの人には教えないでください。"));
+    b.appendChild(rp); }
   if(fresh) b.appendChild(mk("div","note"+(rec.stored?"":" warn"),rec.stored
     ?"この結果は、この端末のブラウザに受験記録として残りました。提出が必要な場合は「記録ファイルを保存」で書き出したファイルを渡してください。"
     :"この端末には記録を残せませんでした。「記録ファイルを保存」で書き出してください。"));
@@ -1579,8 +1637,10 @@ function begin(name){
     REC.test="ペースメーカ理解度テスト チャレンジモード"; REC.mode="challenge";
     QS=[{cat:"チャレンジ",idx:chalSlot,c:cc,gen:sp}]; }
   else if(startMode==="paper"){ REC.test="ペースメーカ理解度テスト 論文問題"; REC.mode="paper"; QS=[PAPERQS[paperPick]||PAPERQS[0]]; }
+  else if(startMode==="rta"){ REC.test="ペースメーカ理解度テスト RTAモード"; REC.mode="rta"; QS=SETQS; REC.startedAt=Date.now(); }
   else QS=SETQS;
   startMode="";
+  rtaClock(REC.mode==="rta");
   loadQ(0);
 }
 (function init(){
@@ -1598,11 +1658,13 @@ function begin(name){
     "操作の内容と時刻は記録され、結果と一緒に受験記録として残ります。",
     "チャレンジモードは、テストを最後まで解いた人向けの1問勝負です。患者の条件とトラブルが毎回ランダムに組み立てられます（入口で合言葉が要ります）。",
     "論文問題は、症例報告や総説に載った珍しいトラブルをもとにした "+PAPERQS.length+" 問から、1問ずつ選んで解きます。結果の画面に、もとになった論文の要約と、それに照らした評価が出ます（入口で合言葉が要ります）。",
+    "RTAモードは、通常のテストで全問 100 点を取った人向けのタイムアタックです。同じ問題を解き、全問 100 点のときだけタイムが記録になります（入口で合言葉が要ります）。",
     "終わったあと、希望する人はペンネームをつけて、回答を「みんなの回答」に載せられます（任意。氏名と所属は外れます）。"];
   rules.forEach(function(r){ el("tx-rules").appendChild(mk("li","",r)); });
   el("tx-go").addEventListener("click",function(){ startMode=""; start(); });
   el("tx-chal").addEventListener("click",startChal);
   el("tx-paper").addEventListener("click",startPaper);
+  el("tx-rta").addEventListener("click",startRta);
   (function(){ var pb=mk("button","","テストを中断する"); pb.type="button"; pb.id="tx-pause"; pb.hidden=true; pb.addEventListener("click",pauseAsk);
     var sv=el("btn-save"); sv.parentNode.appendChild(pb); })();
   el("tx-admin").addEventListener("click",showAdmin);
