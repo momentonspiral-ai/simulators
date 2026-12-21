@@ -4046,7 +4046,7 @@ function ventSignal(cause,amp){
   var seen=(res==="sense"||res==="ref"||res==="xtalk");
   var vmv=(depol||seen)?meas(amp):0;
   push({t:t,ch:"V",cause:cause,amp:amp,depol:depol,res:res,mamp:vmv,marker:mk});
-  if((depol&&amp>=P.sensV)||(!depol&&(res==="sense"||res==="ref"))) testSense("V",vmv);     /* 設定感度より小さい波は、波高値テストでも測れない */
+  if((depol&&amp>=P.sensV)||(!depol&&seen)) testSense("V",vmv);     /* 設定感度より小さい波は、波高値テストでも測れない */
   if(res==="xtalk"){ if(P.vsp){ schedV=lastAP+VSP_AV; vspPending=true; } else deviceV(false); }
   else if(res==="sense") deviceV(false);
 }
