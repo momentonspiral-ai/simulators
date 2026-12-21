@@ -473,7 +473,7 @@ footer.fine .credit{margin-top:9px;color:var(--ink-2);letter-spacing:.04em}
         <div class="btnrow"><button id="tAmpGo" class="primary" type="button">テスト開始</button>
           <button id="tAmpStop" type="button">中止</button></div>
         <div class="tstat" id="tAmpStat">待機中</div>
-        <div class="note">テスト中だけこの設定で動かし、自己波を5拍ぶん拾えたら自動で止まって平均を記録します。自己波が出るように、レートは自己脈より遅くしてください（補充調律のない完全房室ブロックでは、R波はどう設定しても出ません）。</div>
+        <div class="note">テスト中だけこの設定で動かし、自己波を5拍ぶん拾えたら自動で止まって平均を記録します。自己波が出るように、レートは自己脈より遅くしてください（補充調律のない完全房室ブロックでは、R波はどう設定しても出ません）。設定の感度を超えてセンスされた波は、自己波でなくても数に入ります。5拍の内訳を見て、そろっているか確かめてください。</div>
         <div class="note">AVディレイは DDD のときに出ます。DDD で R波を測るときは、AV を自己PRより長くすると、心室ペースが出る前に伝導した自己QRS（VS）を拾えます。短いと AS→VP になって R波が出ません。</div>
       </div>
       <div class="body" id="m-imp" hidden>
@@ -3986,10 +3986,10 @@ function atrialSignal(cause,amp){
     if(H.retrig&&cause==="P"){ if(t-lastASig<H.retrig) res="blank"; lastASig=t; }
   }
   if(cause==="Rv") depol=true;     /* リード逆接続：心房ポートに届いた心室の興奮 */
-  var amv=depol?meas(amp):0;
+  var amv=(depol||res==="sense"||res==="ref")?meas(amp):0;
   push({t:t,ch:"A",cause:cause,amp:amp,depol:depol,res:res,mamp:amv,
         marker:res==="sense"?"AS":(res==="ref"?"AR":null)});
-  if(depol&&amp>=P.sensA) testSense("A",amv);     /* 設定感度より小さい波は、波高値テストでも測れない */
+  if((depol&&amp>=P.sensA)||(!depol&&(res==="sense"||res==="ref"))) testSense("A",amv);     /* 設定感度より小さい波は、波高値テストでも測れない */
   if(res==="ref"||res==="sense") aHist.push(t);
   if(res==="sense"){
     schedA=null; arpEnd=t+ARP;
@@ -4042,9 +4042,11 @@ function ventSignal(cause,amp){
   }
   var mk=null;
   if(res==="sense") mk="VS"; else if(res==="ref") mk="VR"; else if(res==="xtalk") mk="VS";
-  var vmv=depol?meas(amp):0;
+  /* 装置は感度を超えた波をすべて同じように測る。筋電位やT波でも、センスされれば波高値が出る */
+  var seen=(res==="sense"||res==="ref"||res==="xtalk");
+  var vmv=(depol||seen)?meas(amp):0;
   push({t:t,ch:"V",cause:cause,amp:amp,depol:depol,res:res,mamp:vmv,marker:mk});
-  if(depol&&amp>=P.sensV) testSense("V",vmv);     /* 設定感度より小さい波は、波高値テストでも測れない */
+  if((depol&&amp>=P.sensV)||(!depol&&seen)) testSense("V",vmv);     /* 設定感度より小さい波は、波高値テストでも測れない */
   if(res==="xtalk"){ if(P.vsp){ schedV=lastAP+VSP_AV; vspPending=true; } else deviceV(false); }
   else if(res==="sense") deviceV(false);
 }
@@ -4212,7 +4214,10 @@ function drawTrace(isA,base,col){
 
 /* イベントの種類ごとに、どの波形テンプレートを何 mV で重ねるか */
 function isPace(ev){ return ev.cause==="AP"||ev.cause==="VP"; }
+/* 理解度テストの回答中は、取り違えた信号を赤くしない（答えの手がかりになるため）。再生中は表示する */
+function hintOff(){ var c=document.body.classList; return c.contains("tx-on")&&!c.contains("tx-play"); }
 function hilite(ev){
+  if(hintOff()) return false;
   return ev.res==="xtalk" || ev.cause==="NZ" ||
          ((ev.cause==="T"||ev.cause==="FFR"||ev.cause==="XT"||ev.cause==="VXT") &&
           (ev.res==="sense"||ev.res==="ref"));
@@ -4289,12 +4294,12 @@ function draw(){
     var ev=events[j], x=X(ev.t); if(x<-70||x>W+10) continue;
     var isA=(ev.ch==="A"), col=isA?CO.a:CO.v;
     if(isA&&H.single) continue;
-    if(ev.res==="xtalk"||ev.cause==="NZ") col=CO.al;
+    if((ev.res==="xtalk"||ev.cause==="NZ")&&!hintOff()) col=CO.al;
     if(ev.tv&&x>110&&x<W-16){
       cx.font="500 "+FS(9.5)+"px 'IBM Plex Mono',monospace"; cx.fillStyle=col; cx.globalAlpha=.95;
       cx.fillText(ev.tv.toFixed(1)+" V",x,(isA?Y_AB-CLIP_A_UP:Y_VB-CLIP_V_UP)-4); cx.globalAlpha=1;
     }
-    if(ev.depol&&ev.res!=="pace"&&ev.mamp&&ev.amp>=(isA?P.sensA:P.sensV)){
+    if(ev.res!=="pace"&&ev.mamp&&ev.amp>=(isA?P.sensA:P.sensV)){
       var hh=isA?aA(ev.amp):aV(ev.amp), yy=(isA?Y_AB:Y_VB)-hh-7;
       if(x-lastAX[ev.ch]>40&&x>120&&x<W-16){
         cx.font="500 "+FS(9.5)+"px 'IBM Plex Mono',monospace"; cx.fillStyle=col; cx.globalAlpha=.9;
@@ -4639,7 +4644,7 @@ function ampDone(){
   testStop(); el("tAmpGo").disabled=false;
   el(ch==="A"?"r-pAmp":"r-rAmp").value=avg.toFixed(1);
   var s=el("tAmpStat"); s.className="tstat ok";
-  s.textContent=(ch==="A"?(H.af?"細動波":"P波"):"R波")+" 平均 "+avg.toFixed(1)+" mV を記録　（"+a.map(function(x){return x.toFixed(1);}).join(" / ")+"）";
+  s.textContent=(ch==="A"?"心房":"心室")+"でセンスした波 5 拍の平均 "+avg.toFixed(1)+" mV を記録　（"+a.map(function(x){return x.toFixed(1);}).join(" / ")+"）";
 }
 function ampFail(){
   testStop(); el("tAmpGo").disabled=false;
