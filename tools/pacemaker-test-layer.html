@@ -87,6 +87,23 @@ body.tx-play{padding-bottom:120px}
 .tx-bub.dn::after{bottom:auto;top:-8px;border:8px solid transparent;border-top:none;border-bottom-color:var(--pt)}
 .tx-bub small{display:block;font-family:"IBM Plex Mono",Consolas,monospace;font-size:10px;opacity:.8;margin-bottom:1px}
 .tx-bub.out{opacity:0;transition:opacity .5s}
+/* コメントログ：再生が進むと下から積み上がる。邪魔なときはたためる */
+#tx-clog{position:fixed;right:8px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:64;width:min(250px,62vw);display:flex;flex-direction:column;
+  background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 26px -12px rgba(0,0,0,.5);overflow:hidden}
+#tx-clog .h{display:flex;align-items:center;gap:6px;width:100%;border:0;background:var(--pt);color:#fff;font-size:12px;padding:6px 10px;cursor:pointer;text-align:left}
+#tx-clog .h b{flex:1;font-weight:600}
+#tx-clog .l{display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding:7px;min-height:44px;max-height:min(44vh,360px);overflow-y:auto}
+#tx-clog .l::before{content:"";flex:1 0 0}
+#tx-clog .e{border:0;text-align:left;background:color-mix(in srgb,var(--pt) 13%,var(--panel));color:var(--ink);border-radius:8px;padding:5px 8px;font-size:12.5px;line-height:1.5;
+  white-space:pre-wrap;word-break:break-word;cursor:pointer;flex:none}
+#tx-clog .e.new{animation:txlog .35s ease-out}
+#tx-clog .e small{display:block;font-family:"IBM Plex Mono",Consolas,monospace;font-size:10px;color:var(--pt)}
+#tx-clog .none{font-size:11.5px;color:var(--mute,#888);padding:2px 3px}
+#tx-clog[hidden]{display:none}
+#tx-clog.fold{width:auto}
+#tx-clog.fold .l{display:none}
+@keyframes txlog{0%{transform:translateY(14px);opacity:0}100%{transform:none;opacity:1}}
+@media print{#tx-clog{display:none!important}}
 /* 自分のコメント：× で削除、表示時刻の微調整、ドラッグで移動 */
 .tx-bub.ed{pointer-events:auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;padding-right:34px}
 .tx-bub.ed.drag{cursor:grabbing;animation:none}
@@ -156,6 +173,7 @@ body.tx-play{padding-bottom:120px}
     <span id="tx-seekbox"><input type="range" id="tx-seek" min="0" max="100" step="0.1" value="0" aria-label="再生位置"><span id="tx-marks"></span></span>
     <span class="tm" id="tx-ptime">0:00 / 0:00</span>
   </div>
+  <div id="tx-clog" hidden><button type="button" class="h" id="tx-clogh" aria-expanded="true"><b id="tx-clogn">💬 コメント</b><span id="tx-clogt">たたむ</span></button><div class="l" id="tx-clogl"></div></div>
   <div id="tx-cbox" hidden>
     <textarea id="tx-ctext" placeholder="この場面へのコメント（ツッコミ）" maxlength="300"></textarea>
     <button type="button" class="tx-cm" id="tx-csave">残す</button>
@@ -1517,11 +1535,31 @@ function applyTest(a){
 function caseIdx(title){ for(var i=0;i<S.cases.length;i++) if(S.cases[i].title===title) return i; return -1; }
 function pbCap(x){ var c=el("tx-cap"); c.innerHTML=""; if(!x){ c.textContent="—"; return; }
   c.appendChild(mk("b","",mmss(x.t))); c.appendChild(document.createTextNode(x.k+"　"+x.m)); c.title=x.m; }
-function pbTime(){ el("tx-ptime").textContent=mmss(PB.clock)+" / "+mmss(PB.dur);
+function pbTime(){ pbLog(); el("tx-ptime").textContent=mmss(PB.clock)+" / "+mmss(PB.dur);
   if(document.activeElement!==el("tx-seek")) el("tx-seek").value=PB.dur?PB.clock/PB.dur*100:0; }
+/* コメントログ：いまの再生位置までに出たコメントを、古い順に上から並べる（新しいものが下に入って上へ押し上がる） */
+var CLOGKEY="pmtest.clog.v1", clogSig=null;
+function clogFold(){ try{ return localStorage.getItem(CLOGKEY)==="1"; }catch(e){ return false; } }
+function pbLog(){
+  var box=el("tx-clog"); if(!PB.q||!PB.rec){ box.hidden=true; clogSig=null; return; }
+  var all=PB.cms(), vis=all.filter(function(c){ return Math.min(c.t,PB.dur)<=PB.clock+0.001; });
+  var fold=clogFold(), sig=PB.q.no+"|"+fold+"|"+all.length+"|"+vis.map(function(c){ return c.at+":"+c.t+":"+c.text; }).join("\u0001");
+  if(sig===clogSig) return;
+  var old=clogSig===null?-1:(el("tx-clogl").querySelectorAll(".e").length), same=clogSig!==null&&clogSig.split("|")[0]===String(PB.q.no);
+  clogSig=sig; box.hidden=false; box.classList.toggle("fold",fold);
+  el("tx-clogn").textContent="💬 コメント "+vis.length+" / "+all.length; el("tx-clogt").textContent=fold?"ひらく":"たたむ"; el("tx-clogh").setAttribute("aria-expanded",fold?"false":"true");
+  var l=el("tx-clogl"); l.innerHTML="";
+  if(!vis.length) l.appendChild(mk("div","none",all.length?"このあとコメントが出ます":"コメントはまだありません"));
+  vis.forEach(function(c,i){ var e=mk("button","e"+(same&&old>=0&&i>=old?" new":"")); e.type="button"; e.title="この場面へ移動";
+    e.appendChild(mk("small","",mmss(c.t))); e.appendChild(document.createTextNode(c.text));
+    e.onclick=function(){ var was=PB.playing; PB.load(PB.q.no,Math.max(0,Math.min(c.t,PB.dur)-1)); pbSetPlaying(was); };
+    l.appendChild(e); });
+  l.scrollTop=l.scrollHeight;
+}
 function pbMarks(){
   var m=el("tx-marks"); m.innerHTML="";
   PB.q.log.forEach(function(x){ if(!x.a||x.a.t==="tab") return; var i=mk("i","op"); i.style.left=(PB.dur?x.t/PB.dur*100:0)+"%"; m.appendChild(i); });
+  pbLog();
   PB.cms().forEach(function(c){ var i=mk("i"); i.style.left=(PB.dur?Math.min(c.t,PB.dur)/PB.dur*100:0)+"%"; i.title=c.text; m.appendChild(i); });
 }
 PB.cms=function(){ return (PB.rec.comments||[]).filter(function(c){ return c.q===PB.q.no; }).sort(function(a,b){ return a.t-b.t; }); };
@@ -1702,6 +1740,7 @@ PB.close=function(){
   el("tx-seek").addEventListener("change",function(e){ var was=PB.playing;
     PB.load(PB.q.no,parseFloat(e.target.value)/100*PB.dur); pbSetPlaying(was); e.target.blur(); });
   el("tx-pclose").addEventListener("click",function(){ PB.close(); });
+  el("tx-clogh").addEventListener("click",function(){ try{ localStorage.setItem(CLOGKEY,clogFold()?"0":"1"); }catch(e){} pbLog(); });
   el("tx-pcm").addEventListener("click",function(){ if(!PB.q) return; pbSetPlaying(false); el("tx-cbox").hidden=false; el("tx-ctext").value=""; el("tx-ctext").focus(); });
   el("tx-ccancel").addEventListener("click",function(){ el("tx-cbox").hidden=true; });
   el("tx-csave").addEventListener("click",function(){
