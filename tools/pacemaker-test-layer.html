@@ -659,6 +659,8 @@ function rtaBest(){ try{ var v=parseInt(localStorage.getItem(RTABEST),10); retur
 function rtaTime(ms){ var c=Math.floor(ms/10), m=Math.floor(c/6000), s2=Math.floor(c/100)%60, cc=c%100; return m+":"+(s2<10?"0":"")+s2+"."+(cc<10?"0":"")+cc; }
 function rtaPerfect(rec){ return rec.questions.length>0&&rec.questions.every(function(q){ return q.score===100; }); }
 function rtaLabel(r){ return r&&r.ok?"RTA "+rtaTime(r.ms):"RTA 記録なし"; }
+/* 出題順は毎回まぜる（手順の丸暗記で速くならないように） */
+function rtaShuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), x=a[i]; a[i]=a[j]; a[j]=x; } return a; }
 function rtaClock(on){
   var c=el("tx-rtaclock");
   if(!c){ c=mk("span","pill",""); c.id="tx-rtaclock"; c.hidden=true; var pc=el("pill-case"); pc.parentNode.insertBefore(c,pc.nextSibling); }
@@ -671,7 +673,7 @@ function startRta(){
   if(!el("tx-name").value.trim()){ el("tx-err").hidden=false; el("tx-err").className="note warn"; el("tx-err").textContent="氏名を入れてください。"; el("tx-name").focus(); return; }
   function ready(){
     var b=sheet("RTAモード","タイムアタック");
-    b.appendChild(mk("div","note","通常テストと同じ "+SETQS.length+" 問を、どれだけ速く解けるかを競います。「始める」を押した瞬間から、最後の問題を確定するまでの時間を計ります。"));
+    b.appendChild(mk("div","note","通常テストと同じ "+SETQS.length+" 問を、どれだけ速く解けるかを競います。出題の順番は毎回変わります。「始める」を押した瞬間から、最後の問題を確定するまでの時間を計ります。"));
     var ul=mk("ul","tx-rules"); ["全問 100 点のときだけ、タイムが記録になります。1問でも取りこぼすと記録なしです。","途中で中断はできません。確定した問題には戻れません。","タイムは画面の上に出ます。"+(rtaBest()?"この端末のベストは "+rtaTime(rtaBest())+" です。":"")].forEach(function(t){ ul.appendChild(mk("li","",t)); });
     b.appendChild(ul);
     btnrow(b,[["やめる","",closeSheet],["始める","save",function(){ closeSheet(); startMode="rta"; start(); }]]);
@@ -1637,7 +1639,7 @@ function begin(name){
     REC.test="ペースメーカ理解度テスト チャレンジモード"; REC.mode="challenge";
     QS=[{cat:"チャレンジ",idx:chalSlot,c:cc,gen:sp}]; }
   else if(startMode==="paper"){ REC.test="ペースメーカ理解度テスト 論文問題"; REC.mode="paper"; QS=[PAPERQS[paperPick]||PAPERQS[0]]; }
-  else if(startMode==="rta"){ REC.test="ペースメーカ理解度テスト RTAモード"; REC.mode="rta"; QS=SETQS; REC.startedAt=Date.now(); }
+  else if(startMode==="rta"){ REC.test="ペースメーカ理解度テスト RTAモード"; REC.mode="rta"; QS=rtaShuffle(SETQS); REC.startedAt=Date.now(); }
   else QS=SETQS;
   startMode="";
   rtaClock(REC.mode==="rta");
@@ -1658,7 +1660,7 @@ function begin(name){
     "操作の内容と時刻は記録され、結果と一緒に受験記録として残ります。",
     "チャレンジモードは、テストを最後まで解いた人向けの1問勝負です。患者の条件とトラブルが毎回ランダムに組み立てられます（入口で合言葉が要ります）。",
     "論文問題は、症例報告や総説に載った珍しいトラブルをもとにした "+PAPERQS.length+" 問から、1問ずつ選んで解きます。結果の画面に、もとになった論文の要約と、それに照らした評価が出ます（入口で合言葉が要ります）。",
-    "RTAモードは、通常のテストで全問 100 点を取った人向けのタイムアタックです。同じ問題を解き、全問 100 点のときだけタイムが記録になります（入口で合言葉が要ります）。",
+    "RTAモードは、通常のテストで全問 100 点を取った人向けのタイムアタックです。同じ問題を毎回ちがう順番で解き、全問 100 点のときだけタイムが記録になります（入口で合言葉が要ります）。",
     "終わったあと、希望する人はペンネームをつけて、回答を「みんなの回答」に載せられます（任意。氏名と所属は外れます）。"];
   rules.forEach(function(r){ el("tx-rules").appendChild(mk("li","",r)); });
   el("tx-go").addEventListener("click",function(){ startMode=""; start(); });
