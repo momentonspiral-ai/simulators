@@ -477,7 +477,8 @@ footer.fine .credit{margin-top:9px;color:var(--ink-2);letter-spacing:.04em}
       </div>
       <div class="body" id="pane-epi" hidden>
         <div class="note" id="epi-none">この症例には、機器が記録した頻拍のイベントはありません。</div>
-        <div class="note" id="epi-guide" hidden>機器は心房か心室のレートが速くなったことだけを記録します。何の不整脈かは、保存された波形を見て判断します。「波形」を押して 1 件ずつ確かめ、下の報告書にまとめてください。右の欄は自分用のメモで、採点には使いません。</div>
+        <div class="note" id="epi-guide" hidden>機器は心房か心室のレートが速くなったことだけを記録します。何の不整脈かは、保存された波形を見て判断します。「波形」を押して 1 件ずつ確かめ、このタブのいちばん下にある報告書にまとめてください。右の欄は自分用のメモで、採点には使いません。</div>
+        <div class="btnrow" id="epi-jump" hidden><button type="button" id="epi-go">報告書を書く ↓</button></div>
         <div class="note" id="epi-ref" hidden>機器に残っている記録です。「波形」を押すと保存された波形が見られます。この症例では報告書へのまとめは要りません。右の欄は自分用のメモです。</div>
         <div id="epi-list"></div>
         <div id="epi-view" hidden>
@@ -5295,6 +5296,7 @@ function epiOpen(i){
   el("epi-scroll").scrollLeft=0;
   Array.prototype.forEach.call(el("epi-list").children,function(r,j){ r.classList.toggle("on",j===i); });
 }
+el("epi-go").addEventListener("click",function(){ var r=el("epi-rep"); if(r.scrollIntoView) r.scrollIntoView({block:"start",behavior:"smooth"}); var f=r.querySelector("input"); if(f) try{ f.focus({preventScroll:true}); }catch(e){} });
 function epiRepSet(k,v){ epiRep[k]=v; var f=el("epi-rep").querySelector('[data-k="'+k+'"]'); if(f) f.value=v; }
 el("epi-rep").addEventListener("change",function(e){ var k=e.target.getAttribute&&e.target.getAttribute("data-k"); if(k) epiRep[k]=e.target.value; });
 el("epi-rep").addEventListener("input",function(e){ var k=e.target.getAttribute&&e.target.getAttribute("data-k"); if(k) epiRep[k]=e.target.value; });
@@ -5303,6 +5305,9 @@ function epiRender(){
   var list=CASE.epi||[], box=el("epi-list"); box.innerHTML=""; epiAns=list.map(function(){ return ""; }); epiCur=-1;
   el("epi-none").hidden=list.length>0; el("epi-view").hidden=true; el("epi-guide").hidden=!list.length; el("epi-rep").hidden=!list.length||!!CASE.epiView; el("epi-ref").hidden=!(list.length&&CASE.epiView);
   el("epi-guide").hidden=!list.length||!!CASE.epiView;
+  var scored=list.length>0&&!CASE.epiView, tab=el("ptabs").children[9];
+  el("epi-jump").hidden=!scored;
+  if(tab) tab.textContent=scored?"イベント・報告書":"イベント";
   epiRep={}; Array.prototype.forEach.call(el("epi-rep").querySelectorAll("[data-k]"),function(f){ f.value=f.getAttribute("data-d")||""; });
   epiRep.afUnit="m";
   list.forEach(function(ep,i){
@@ -6197,6 +6202,7 @@ function loadQ(i){
   el("pill-case").textContent="問 "+(i+1)+" / "+QS.length+"　"+q.cat;
   el("prog-note").className="note";
   el("prog-note").textContent="測定 → 再設定 → 回答を確定 の順に進めます。確定すると次の問題に進み、戻ることはできません。";
+  if(q.c.epi&&!q.c.epiView) el("prog-note").textContent="この問題は、機器に記録されたイベントを読んで報告書にまとめます。報告書は「イベント・報告書」タブのいちばん下にあります。確定すると次の問題に進み、戻ることはできません。";
   el("btn-save").textContent=(i===QS.length-1)?"回答を確定して終了":"回答を確定して次へ";
   var tabs=el("ptabs").children; if(tabs.length) tabs[0].click();
   if(!simRunning()) el("btn-run").click();
