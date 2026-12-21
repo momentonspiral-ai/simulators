@@ -647,6 +647,76 @@ function askPass(next,title,text){
   btnrow(b,[["閉じる","",closeSheet],["入る","primary",go]]);
   setTimeout(function(){ try{ inp.focus(); }catch(e){} },0);
 }
+/* ===== 模範解答 =====
+   評価者ビュー（管理パスワード＋鍵のある端末）から、通常テストの問題を1問ずつ解いて模範解答として記録する。
+   100 点の操作だけ保存できる。保存先は公開側の answers/model.json（題名ごとに1つ、あとから録り直せる）。
+   受験者は、テストを終えたあとの結果画面（各問の欄）から再生できる。受験記録やみんなの回答の一覧には入らない。 */
+var MODELFILE="model.json", modelCache=null, modelPick=0;
+function modelLoad(force){
+  if(modelCache&&!force) return modelCache;
+  modelCache=sharedFetch(MODELFILE).then(function(m){ return (m&&m.items)||{}; },function(){ return {}; });
+  return modelCache;
+}
+function modelRec(it){ var q=JSON.parse(JSON.stringify(it.q)); q.no=1;
+  return {ver:2,id:"model",model:true,shared:true,name:"模範解答",affil:"",startedAt:it.at,finishedAt:it.at,score:q.score,comments:[],questions:[q]}; }
+function modelPlay(title,back){
+  modelLoad().then(function(items){ var it=items[title]; if(!it) return;
+    PB.open(modelRec(it),1,{back:"shared",model:true,onClose:back}); });
+}
+function modelSave(q){
+  var c=pubCfg(), path="contents/"+PUBDIR+"/"+MODELFILE;
+  return GH.api(path,{miss:true},c).then(function(cur){
+    var m={ver:1,items:{}}; if(cur&&cur.content){ try{ m=JSON.parse(unb64(cur.content)); }catch(e){} } if(!m.items) m.items={};
+    m.items[q.title]={q:q,at:Date.now()};
+    return GH.api(path,{method:"PUT",body:{message:"模範解答を保存："+q.title,content:b64(JSON.stringify(m)),sha:cur?cur.sha:undefined}},c);
+  }).then(function(){ modelCache=null; });
+}
+function modelDelete(title){
+  var c=pubCfg(), path="contents/"+PUBDIR+"/"+MODELFILE;
+  return GH.api(path,{miss:true},c).then(function(cur){
+    if(!cur||!cur.content) return; var m; try{ m=JSON.parse(unb64(cur.content)); }catch(e){ return; }
+    if(!m.items||!m.items[title]) return; delete m.items[title];
+    return GH.api(path,{method:"PUT",body:{message:"模範解答を削除："+title,content:b64(JSON.stringify(m)),sha:cur.sha}},c);
+  }).then(function(){ modelCache=null; });
+}
+function showModelList(){
+  var b=sheet("模範解答の作成","読み込み中");
+  b.appendChild(mk("div","note","通常テストの問題を1問ずつ解いて、その操作を模範解答として残します。100 点の操作だけ保存できます。保存した模範解答は、受験者がテストを終えたあとの結果画面から再生できます。録り直すと、前のものと入れ替わります。"));
+  var box=mk("div","tx-plist"); b.appendChild(box);
+  var note=mk("div","note warn"); note.hidden=true; b.appendChild(note);
+  btnrow(b,[["みんなの回答に戻る","",showSharedList]]);
+  modelLoad(true).then(function(items){
+    var n=0; SETQS.forEach(function(q){ if(items[q.c.title]) n++; });
+    el("tx-tag").textContent=n+" / "+SETQS.length+" 問";
+    SETQS.forEach(function(q,i){
+      var it=items[q.c.title], row=mk("div",""); row.style.cssText="display:flex;gap:6px;align-items:stretch;margin-bottom:6px";
+      var bt=mk("button","tx-pitem"); bt.type="button"; bt.style.flex="1"; bt.style.marginBottom="0";
+      bt.appendChild(mk("span","no",String(i+1))); bt.appendChild(mk("span","ti",q.c.title));
+      bt.appendChild(mk("span","sc"+(it?" ok":""),it?("作成済み "+stamp(it.at).slice(0,10)):"未作成"));
+      bt.onclick=function(){ modelPick=i; if(!el("tx-name").value.trim()) el("tx-name").value="模範解答"; closeSheet(); startMode="model"; start(); };
+      row.appendChild(bt);
+      if(it){ var pv=mk("button","","再生"); pv.type="button"; pv.onclick=function(){ modelPlay(q.c.title,showModelList); }; row.appendChild(pv);
+        var dl=mk("button","","消す"); dl.type="button"; var armed=false;
+        dl.onclick=function(){ if(!armed){ armed=true; dl.textContent="本当に消す"; return; }
+          dl.disabled=true; modelDelete(q.c.title).then(showModelList,function(e){ note.hidden=false; note.textContent=pubErr(e); dl.disabled=false; }); };
+        row.appendChild(dl); }
+      box.appendChild(row); });
+  });
+}
+function showModelResult(rec){
+  var q=rec.questions[0], full=q.score===100&&q.mark!=="危険";
+  var b=sheet("模範解答の記録",full?"100 点":"保存できません",full?"ok":"");
+  b.appendChild(mk("div","note "+(full?"ok":"warn"),full?"100 点です。内容を確かめて、よければ模範解答として保存してください。受験記録やみんなの回答には入りません。"
+    :"100 点ではないので、模範解答として保存できません。下の採点項目を見て、録り直してください。"));
+  renderRecord(b,rec,{fresh:false,back:"shared",model:true,onClose:function(){ showModelResult(rec); }});
+  var note=mk("div","note"); note.hidden=true; note.id="tx-modelnote"; b.appendChild(note);
+  var row=btnrow(b,[full?["模範解答として保存","primary",function(){
+      var sv=row.querySelector("button"); sv.disabled=true; note.hidden=false; note.className="note"; note.textContent="保存しています…";
+      modelSave(q).then(function(){ note.className="note ok"; note.textContent="保存しました。受験者の結果画面に「模範解答を再生」が出ます（反映まで数分かかることがあります）。"; sv.textContent="保存済み"; },
+        function(e){ note.className="note warn"; note.textContent=pubErr(e); sv.disabled=false; }); }]:null,
+    ["録り直す","",function(){ closeSheet(); startMode="model"; start(); }],
+    ["一覧に戻る","",function(){ showStart(); showModelList(); }]]);
+}
 /* ===== RTAモード =====
    通常テストで全問 100 点を取った人の結果画面にだけ合言葉（英文）を出す。入口では端末ごとに一度だけ聞く。
    出題は通常テストと同じ。開始から最後の確定までの実時間を計り、全問 100 点のときだけタイムを記録にする。中断はできない。 */
@@ -736,7 +806,7 @@ function showSharedList(){
     :"公開された回答の操作を、そのまま再生して見ることができます。名前は表示用のもので、本名ではありません。"));
   var en=mk("div","note warn"); en.id="tx-evalnote"; en.hidden=true; b.appendChild(en);
   var box=mk("div",""); b.appendChild(box);
-  btnrow(b,[["閉じる","",closeSheet],evalOn?["評価者ビューを終える","",function(){ evalOn=false; evalNames={}; showSharedList(); }]:["管理","",askAdmin]]);
+  btnrow(b,[["閉じる","",closeSheet],(evalOn&&GH.on())?["模範解答を作る","",showModelList]:null,evalOn?["評価者ビューを終える","",function(){ evalOn=false; evalNames={}; showSharedList(); }]:["管理","",askAdmin]]);
   var names=Promise.resolve();
   if(evalOn){
     if(!GH.on()){ en.hidden=false; en.textContent="この端末には鍵が入っていないので、氏名と所属の表示と、回答を消す操作はできません。開始画面で鍵を入れてください。"; }
@@ -1126,6 +1196,7 @@ function finish(){
   if(REC.mode==="rta"){ REC.rta={ms:REC.finishedAt-REC.startedAt,ok:rtaPerfect(REC)};
     if(REC.rta.ok){ var pb0=rtaBest(); REC.rta.best=!pb0||REC.rta.ms<pb0; if(REC.rta.best){ try{ localStorage.setItem(RTABEST,String(REC.rta.ms)); }catch(e){} } } }
   rtaClock(false);
+  if(REC.mode==="model"){ var md=REC; REC=null; qi=-1; el("tx-pause").hidden=true; showModelResult(md); return; }
   REC.updatedAt=Date.now();
   var all=loadRecs(); all.push(REC); REC.stored=saveRecs(all);
   if(GH.on()){ var fin=REC; GH.upload(fin).then(function(){ ghNote("GitHub に記録を保存しました。","ok");
@@ -1183,6 +1254,9 @@ function renderRecord(b,rec,opts){
     inn.appendChild(mk("div","tx-h","コメント（"+cms.length+"）"));
     var pr=mk("div","btnrow tx-noprint"), pb=mk("button","primary","▶ この問題の操作を再生"); pb.type="button";
     pb.onclick=function(){ PB.open(rec,q.no,opts||{}); }; pr.appendChild(pb); inn.appendChild(pr);
+    if(!rec.model&&(!rec.mode||rec.mode==="rta")){ var mb=mk("button","","▶ 模範解答を再生"); mb.type="button"; mb.className="tx-modelbtn"; mb.hidden=true; pr.appendChild(mb);
+      modelLoad().then(function(items){ if(!items[q.title]) return; mb.hidden=false;
+        mb.onclick=function(){ var o2=opts||{}; modelPlay(q.title,function(){ showResult(rec,!!o2.fresh,o2.back,q.no); }); }; }); }
     if(cms.length){ var cl=mk("ul","tx-cl"); cms.forEach(function(c){ var li=mk("li");
         li.appendChild(mk("span","t",mmss(c.t))); li.appendChild(mk("span","x",c.text));
         var del=mk("button","tx-noprint","削除"); del.type="button"; del.hidden=!canDelComment(c)||((opts||{}).back==="shared"&&!GH.on());
@@ -1516,7 +1590,7 @@ PB.open=function(rec,no,opts){
   PB.startWas=!el("tx-start").hidden; el("tx-start").hidden=true; el("tx-pause").hidden=true;
   document.body.classList.add("tx-play"); el("tx-block").hidden=false; el("tx-bar").hidden=false; el("tx-cbox").hidden=true;
   el("tx-pwho").textContent=rec.name;
-  el("tx-pcm").hidden=PB.opts.back==="shared"&&!GH.on();     /* 公開された回答は、鍵のない端末では見るだけ */
+  el("tx-pcm").hidden=(PB.opts.back==="shared"&&!GH.on())||!!PB.opts.model;     /* 公開された回答は、鍵のない端末では見るだけ */
   var sel=el("tx-pq"); sel.innerHTML="";
   rec.questions.forEach(function(q){ var o=mk("option","","問 "+q.no+"　"+q.title+"（"+q.score+" 点）"); o.value=String(q.no); sel.appendChild(o); });
   PB.speed=parseFloat(el("tx-pspd").value)||1;
@@ -1530,6 +1604,7 @@ PB.close=function(){
   document.body.classList.remove("tx-play"); el("tx-block").hidden=true; el("tx-bar").hidden=true;
   if(PB.startWas) el("tx-start").hidden=false;
   var r=PB.rec, no=PB.q?PB.q.no:0, o=PB.opts||{}; PB.q=null;
+  if(o.onClose){ o.onClose(); return; }
   showResult(r,false,o.back,no);
 };
 (function(){
@@ -1639,6 +1714,7 @@ function begin(name){
     REC.test="ペースメーカ理解度テスト チャレンジモード"; REC.mode="challenge";
     QS=[{cat:"チャレンジ",idx:chalSlot,c:cc,gen:sp}]; }
   else if(startMode==="paper"){ REC.test="ペースメーカ理解度テスト 論文問題"; REC.mode="paper"; QS=[PAPERQS[paperPick]||PAPERQS[0]]; }
+  else if(startMode==="model"){ REC.test="ペースメーカ理解度テスト 模範解答"; REC.mode="model"; QS=[SETQS[modelPick]||SETQS[0]]; }
   else if(startMode==="rta"){ REC.test="ペースメーカ理解度テスト RTAモード"; REC.mode="rta"; QS=rtaShuffle(SETQS); REC.startedAt=Date.now(); }
   else QS=SETQS;
   startMode="";
