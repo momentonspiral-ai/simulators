@@ -187,13 +187,20 @@ table.prev td.n{text-align:right;color:var(--ink)}
 .epi-rh{font-size:12px;font-weight:600;color:var(--ink);margin:14px 0 6px}
 .epi-form{display:grid;grid-template-columns:minmax(96px,auto) repeat(3,minmax(0,1fr));gap:8px 10px;align-items:center;font-size:12px;color:var(--ink-2)}
 .epi-form .epi-fl{color:var(--ink);font-weight:500}
+.epi-form .epi-fl small{display:block;font-weight:400;color:var(--muted);font-size:10.5px}
 .epi-form label{display:flex;align-items:center;gap:5px;white-space:nowrap}
 .epi-form input{width:64px}
 .epi-form label select{min-width:70px}
 .epi-form .epi-wide{grid-column:2 / -1}
 .epi-form .epi-wide select{width:100%;max-width:320px}
 @media (max-width:640px){ .epi-form{grid-template-columns:1fr 1fr} .epi-form .epi-fl{grid-column:1 / -1;margin-top:4px} .epi-form>span:empty{display:none} .epi-form .epi-wide{grid-column:1 / -1} }
-#epi-view{min-width:0;max-width:100%}
+#epi-view:not([hidden]){position:fixed;inset:0;z-index:55;background:rgba(10,17,20,.55);display:flex;align-items:center;justify-content:center;padding:12px}
+.epi-pop{background:var(--panel);border-radius:var(--radius);padding:12px 14px;width:min(1560px,100%);max-height:100%;overflow-y:auto;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.epi-pop .epi-head{margin-top:0}
+.epi-pop .epi-scroll{max-width:100%}
+.epi-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.epi-bar .epi-memo{white-space:nowrap;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);margin-left:auto}
+.epi-bar button:disabled{opacity:.4}
 .epi-row.on{background:var(--panel-2)}
 .epi-row select{width:100%}
 .epi-head{font-size:12px;color:var(--ink);margin:10px 0 6px;line-height:1.6}
@@ -481,9 +488,17 @@ footer.fine .credit{margin-top:9px;color:var(--ink-2);letter-spacing:.04em}
         <div class="note" id="epi-none">この症例には、機器が記録した頻拍のイベントはありません。報告書は空欄のままで構いません。</div>
         <div id="epi-list"></div>
         <div id="epi-view" hidden>
-          <div class="epi-head" id="epi-head"></div>
-          <div class="epi-scroll" id="epi-scroll"><canvas id="epi-cv"></canvas></div>
-          <div class="note">頻拍が始まる少し前から保存されています。横に動かすと続きが見られます。数字は拍の間隔（ms）、赤い破線は機器が頻拍と判断した位置です。</div>
+          <div class="epi-pop" role="dialog" aria-modal="true" aria-labelledby="epi-head">
+            <div class="epi-head" id="epi-head"></div>
+            <div class="epi-scroll" id="epi-scroll"><canvas id="epi-cv"></canvas></div>
+            <div class="note">頻拍が始まる少し前から保存されています。横に動かすと続きが見られます。数字は拍の間隔（ms）、赤い破線は機器が頻拍と判断した位置です。</div>
+            <div class="epi-bar">
+              <button type="button" class="epi-open" id="epi-prev" data-i="0">← 前の記録</button>
+              <button type="button" class="epi-open" id="epi-next" data-i="0">次の記録 →</button>
+              <label class="epi-memo">メモ <select id="epi-pmemo" aria-label="この記録のメモ"></select></label>
+              <button type="button" id="epi-close">閉じる</button>
+            </div>
+          </div>
         </div>
         <div id="epi-rep" hidden>
           <div class="epi-rh">報告書（イベントのまとめ）</div>
@@ -491,7 +506,7 @@ footer.fine .credit{margin-top:9px;color:var(--ink-2);letter-spacing:.04em}
             <span class="epi-fl">AT/AF</span>
             <label>回数 <input type="number" min="0" step="1" data-k="afN" inputmode="numeric"> 回</label>
             <label>最長持続 <input type="number" min="0" step="0.1" data-k="afLong" inputmode="decimal">
-              <select data-k="afUnit" data-d="m" aria-label="最長持続の単位"><option value="s">秒</option><option value="m">分</option><option value="h">時間</option></select></label>
+              <select data-k="afUnit" data-d="m" aria-label="最長持続の単位"><option value="s">秒</option><option value="m">分</option><option value="h">時間</option><option value="d">日</option></select></label>
             <label>burden <input type="number" min="0" step="0.1" data-k="afBur" inputmode="decimal"> %</label>
             <span class="epi-fl">SVT</span>
             <label>回数 <input type="number" min="0" step="1" data-k="svtN" inputmode="numeric"> 回</label><span></span><span></span>
@@ -501,12 +516,12 @@ footer.fine .credit{margin-top:9px;color:var(--ink-2);letter-spacing:.04em}
             <span class="epi-fl">持続性VT/VF</span>
             <label>回数 <input type="number" min="0" step="1" data-k="vtN" inputmode="numeric"> 回</label>
             <label>最長持続 <input type="number" min="0" step="1" data-k="vtLong" inputmode="numeric"> 秒</label><span></span>
-            <span class="epi-fl">誤検出・不整脈ではない記録</span>
+            <span class="epi-fl">誤検出・不整脈ではない記録<small>（ノイズ、機器が作った頻拍など）</small></span>
             <label>件数 <input type="number" min="0" step="1" data-k="fakeN" inputmode="numeric"> 件</label><span></span><span></span>
             <span class="epi-fl">報告の緊急度</span>
             <label class="epi-wide"><select data-k="act" aria-label="報告の緊急度"><option value="">選ぶ</option><option value="obs">次回の定期チェックで報告</option><option value="day">当日中に主治医へ報告</option><option value="now">ただちに医師へ報告（緊急）</option></select></label>
           </div>
-          <div class="note">該当する記録がない項目は空欄のままにします。持続時間とバーデンは ±10% まで、回数と連数は一致で正解です。まとめるほどの記録がない症例では、書かなくて構いません。</div>
+          <div class="note">該当する記録がない項目は空欄のままにします。持続時間とバーデンは ±10% まで、回数と連数は一致で正解です。記録のない症例では、書かなくて構いません。</div>
         </div>
       </div>
     </section>
@@ -808,7 +823,7 @@ C({id:"C09",ch:8,title:"ときどき動悸がする",
       outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.3,sensV:2.0,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
  hid:{sinus:58,block:"cavb",pr:180,esc:0,retro:true,va:260,pAmp:3.2,rAmp:10.6,
       aThr:0.6,vThr:0.8,zA:495,zV:615,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
- epiView:true, epi:[{kind:"PMT",cls:"TRK",when:"2日前 20:16",sec:240,seed:31,va:260,cl:500,base:{vp:true,cl:1000}},{kind:"PMT",cls:"TRK",when:"1週間前 07:48",sec:180,seed:32,va:260,cl:500,base:{vp:true,cl:980}},{kind:"PMT",cls:"TRK",when:"3週間前 22:03",sec:310,seed:33,va:260,cl:500,base:{vp:true,cl:1020}}],
+ epi:[{kind:"PMT",cls:"TRK",when:"2日前 20:16",sec:240,seed:31,va:260,cl:500,base:{vp:true,cl:1000}},{kind:"PMT",cls:"TRK",when:"1週間前 07:48",sec:180,seed:32,va:260,cl:500,base:{vp:true,cl:980}},{kind:"PMT",cls:"TRK",when:"3週間前 22:03",sec:310,seed:33,va:260,cl:500,base:{vp:true,cl:1020}}],
  need:[],
  goals:[{t:function(){return P.pvarp > H.va+10 || P.pmt;},
    m:function(){return "逆行性 VA 伝導は "+H.va+" ms です。PVARP "+P.pvarp+" ms では逆行性P波が不応期の外に落ちます";}},
@@ -879,7 +894,7 @@ C({id:"C12",ch:9,title:"モニタで脈が飛ぶ",
  hid:{sinus:56,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:3.0,rAmp:10.4,
       aThr:0.7,vThr:0.9,zA:505,zV:2850,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,
       af:false,noise:4.0},
- epiView:true, epi:[{kind:"NOISE",cls:"VHR",when:"今日 05:20",sec:3,seed:43,base:{vp:true,cl:1000}},{kind:"NOISE",cls:"VHR",when:"昨日 23:11",sec:4,seed:44,base:{vp:true,cl:1040}},{kind:"NOISE",cls:"VHR",when:"昨日 14:37",sec:2,seed:45,base:{vp:true,cl:980}},{kind:"NOISE",cls:"VHR",when:"4日前 06:02",sec:3,seed:46,base:{vp:true,cl:1010}}],
+ epi:[{kind:"NOISE",cls:"VHR",when:"今日 05:20",sec:3,seed:43,base:{vp:true,cl:1000}},{kind:"NOISE",cls:"VHR",when:"昨日 23:11",sec:4,seed:44,base:{vp:true,cl:1040}},{kind:"NOISE",cls:"VHR",when:"昨日 14:37",sec:2,seed:45,base:{vp:true,cl:980}},{kind:"NOISE",cls:"VHR",when:"4日前 06:02",sec:3,seed:46,base:{vp:true,cl:1010}}],
  need:["zV"],
  report:true, ask:"抵抗がそんなに上がってるのか。断線を疑うね。レントゲンを撮って、リードの入れ替えを手配するよ",
  goals:[G_outV(),G_sensV()],
@@ -1114,7 +1129,7 @@ C({ch:1,title:"ずっと細動なのに追いかけている",pick:"ずっと細
  hid:{sinus:135,block:"none",pr:200,esc:0,retro:false,va:260,pAmp:0.9,rAmp:10.4,
       aThr:1.5,vThr:0.9,zA:595,zV:615,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,
       af:true,afAmp:0.9,noise:0},
- epiView:true, epi:[{kind:"AF",cls:"AHR",when:"7か月前 08:14",sec:0,durTxt:"継続中（7 か月）",seed:19,base:{vp:true,cl:900}}],
+ epi:[{kind:"AF",cls:"AHR",when:"210日前 08:14",sec:18144000,durTxt:"継続中（210 日）",seed:19,base:{vp:true,cl:900}}], epiBur:100,
  need:["vThr","rAmp"],
  goals:[{t:function(){return P.mode==="VVI"||P.mode==="DDI";},
    m:function(){return "AT/AF burden 100% で、心房は細動のままです。追従するモードでは細動波を追いかけて心室が速くなります";}},
@@ -2289,7 +2304,7 @@ C({ch:7,title:"腕を使うと脈が飛ぶ",
       outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.3,sensV:0.5,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
  hid:{sinus:62,block:"cavb",pr:180,esc:42,retro:false,va:260,pAmp:3.4,rAmp:12.2,
       aThr:0.6,vThr:0.7,zA:505,zV:605,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:1.6},
- epiView:true, epi:[{kind:"NOISE",cls:"VHR",when:"昨日 10:42",sec:3,seed:21,base:{vp:true,cl:940}},{kind:"NOISE",cls:"VHR",when:"3日前 15:05",sec:2,seed:22,base:{vp:true,cl:900}},{kind:"NOISE",cls:"VHR",when:"6日前 09:30",sec:4,seed:24,base:{vp:true,cl:960}}],
+ epi:[{kind:"NOISE",cls:"VHR",when:"昨日 10:42",sec:3,seed:21,base:{vp:true,cl:940}},{kind:"NOISE",cls:"VHR",when:"3日前 15:05",sec:2,seed:22,base:{vp:true,cl:900}},{kind:"NOISE",cls:"VHR",when:"6日前 09:30",sec:4,seed:24,base:{vp:true,cl:960}}],
  need:["rAmp"],
  goals:[{t:function(){return nzCount()===0;},
    m:function(){return "心室側が筋電位を自己波として拾っています。心室感度 "+P.sensV.toFixed(2)+" mV では細かすぎます";}},
@@ -2841,7 +2856,7 @@ C({ch:10,title:"発作と動悸がまざる",
       outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:1.0,sensV:2.0,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
  hid:{sinus:64,block:"none",pr:180,esc:0,retro:true,va:270,pAmp:2.8,rAmp:10.6,
       aThr:0.8,vThr:0.8,zA:525,zV:615,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
- epiView:true, epi:[{kind:"AF",cls:"AHR",when:"昨日 03:40",sec:15600,seed:61},{kind:"PMT",cls:"TRK",when:"3日前 18:22",sec:200,seed:62,va:270,cl:500,base:{cl:940}},{kind:"AF",cls:"AHR",when:"5日前 01:15",sec:27000,seed:63},{kind:"PMT",cls:"TRK",when:"1週間前 11:09",sec:150,seed:65,va:270,cl:500,base:{cl:960}}],
+ epi:[{kind:"AF",cls:"AHR",when:"昨日 03:40",sec:15600,seed:61},{kind:"PMT",cls:"TRK",when:"3日前 18:22",sec:200,seed:62,va:270,cl:500,base:{cl:940}},{kind:"AF",cls:"AHR",when:"5日前 01:15",sec:27000,seed:63},{kind:"PMT",cls:"TRK",when:"1週間前 11:09",sec:150,seed:65,va:270,cl:500,base:{cl:960}}], epiBur:16,
  need:["pAmp"],
  goals:[{t:function(){return P.ams;},
    m:function(){return "細動発作のあいだも心房を追いかけたままです";}},
@@ -2896,7 +2911,7 @@ C({ch:10,title:"抜けるのは断線か感度か",
       outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.3,sensV:0.5,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
  hid:{sinus:62,block:"cavb",pr:180,esc:44,retro:false,va:260,pAmp:2.8,rAmp:9.8,
       aThr:0.8,vThr:0.9,zA:530,zV:2750,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:2.4},
- epiView:true, epi:[{kind:"NOISE",cls:"VHR",when:"昨日 16:44",sec:3,seed:74,base:{vp:true,cl:980}},{kind:"NOISE",cls:"VHR",when:"2日前 08:10",sec:2,seed:75,base:{vp:true,cl:1000}},{kind:"NOISE",cls:"VHR",when:"5日前 19:27",sec:4,seed:76,base:{vp:true,cl:960}}],
+ epi:[{kind:"NOISE",cls:"VHR",when:"昨日 16:44",sec:3,seed:74,base:{vp:true,cl:980}},{kind:"NOISE",cls:"VHR",when:"2日前 08:10",sec:2,seed:75,base:{vp:true,cl:1000}},{kind:"NOISE",cls:"VHR",when:"5日前 19:27",sec:4,seed:76,base:{vp:true,cl:960}}],
  need:["zV","rAmp","vThr"],
  report:true, ask:"抵抗が高いなら感度の話じゃないね。断線を疑って、リードの手配をするよ",
  goals:[G_outV(),G_sensV(),G_outA()],
@@ -5120,7 +5135,7 @@ var EPI_WHY={
   ST:"心房と心室は 1:1 で、P波のあとに決まった間隔で心室が続いています。レートは少しずつ上がっていて、突然は始まっていません。運動などによる洞頻脈で、不整脈ではありません"};
 EPI_WHY.NOISE="心室のマーカーが不規則に細かく並んでいますが、その位置の波は小さく鋭い雑音で、心室波の形をしていません。リードの不具合や筋電位を拾ったもので、頻拍ではありません";
 EPI_WHY.PMT="心室期外収縮のあと、心室ペーシング → 逆行性のP波 → それを追いかけた心室ペーシング、が同じ間隔で繰り返されています。ペースメーカが回路の一部になった頻拍（PMT）です";
-function epiDur(sec){ if(sec<60) return sec+" 秒"; if(sec<3600){ var m=Math.floor(sec/60), r2=sec%60; return m+" 分"+(r2?" "+r2+" 秒":""); }
+function epiDur(sec){ if(sec>=172800) return Math.round(sec/86400)+" 日"; if(sec<60) return sec+" 秒"; if(sec<3600){ var m=Math.floor(sec/60), r2=sec%60; return m+" 分"+(r2?" "+r2+" 秒":""); }
   var h=Math.floor(sec/3600), mm=Math.round((sec%3600)/60); return h+" 時間"+(mm?" "+mm+" 分":""); }
 /* 報告書の正解（症例のイベント一覧から数える） */
 function epiTruth(c){
@@ -5134,7 +5149,7 @@ function epiTruth(c){
   T.bur=c.epiBur; T.act=c.epiAct; return T; }
 var epiRep={};
 function epiNum(k){ var v=parseFloat(epiRep[k]); return isNaN(v)?0:v; }
-function epiSec(k,uk){ return epiNum(k)*({s:1,m:60,h:3600}[uk?(epiRep[uk]||"m"):"s"]); }
+function epiSec(k,uk){ return epiNum(k)*({s:1,m:60,h:3600,d:86400}[uk?(epiRep[uk]||"m"):"s"]); }
 function epiNear(v,t){ return Math.abs(v-t)<=t*0.1+1e-9; }
 function epiSaid(k,unit){ return (epiRep[k]===""||epiRep[k]==null)?"空欄":epiRep[k]+(unit||""); }
 function epiGoals(c){
@@ -5145,7 +5160,7 @@ function epiGoals(c){
   cnt("afN","AT/AF",T.afN,T.ids.af);
   if(T.afN) G.push({rep:true,fix:function(){ return "報告書の「AT/AF 最長持続」は "+epiDur(T.afLong)+" です"; },
     t:function(){ return epiNear(epiSec("afLong","afUnit"),T.afLong); },
-    m:function(){ return "報告書：AT/AF の最長持続は "+epiDur(T.afLong)+" です（±10% まで）。記入は "+epiSaid("afLong",{s:" 秒",m:" 分",h:" 時間"}[epiRep.afUnit||"m"]); }});
+    m:function(){ return "報告書：AT/AF の最長持続は "+epiDur(T.afLong)+" です（±10% まで）。記入は "+epiSaid("afLong",{s:" 秒",m:" 分",h:" 時間",d:" 日"}[epiRep.afUnit||"m"]); }});
   if(T.afN&&T.bur!=null) G.push({rep:true,fix:function(){ return "報告書の「AT/AF burden」は "+T.bur+" % です（サマリーに出ています）"; },
     t:function(){ return epiNear(epiNum("afBur"),T.bur); },
     m:function(){ return "報告書：AT/AF burden はサマリーに出ている "+T.bur+" % です。記入は "+epiSaid("afBur"," %"); }});
@@ -5161,7 +5176,7 @@ function epiGoals(c){
   /* 加点：機器の誤検出を見抜く、報告の緊急度を選ぶ */
   if(T.fakeN) G.push({rep:true,bonus:true,fix:function(){ return "「誤検出・不整脈ではない記録」は "+T.fakeN+" 件です（イベント "+T.ids.fake.join("・")+"）"; },
     t:function(){ return epiNum("fakeN")===T.fakeN; },
-    m:function(){ return "加点：不整脈ではない記録が "+T.fakeN+" 件あります（イベント "+T.ids.fake.join("・")+"）。"+T.fakeKinds.map(function(k){ return EPI_WHY[k]; }).join("　")+"。記入は "+epiSaid("fakeN"," 件"); }});
+    m:function(){ return "加点：報告書の 4 つの分類に入らない記録が "+T.fakeN+" 件あります（イベント "+T.ids.fake.join("・")+"）。"+T.fakeKinds.map(function(k){ return EPI_WHY[k]; }).join("　")+"。記入は "+epiSaid("fakeN"," 件"); }});
   if(T.act) G.push({rep:true,bonus:true,fix:function(){ return "報告の緊急度は「"+EPI_ACT[T.act]+"」です"; },
     t:function(){ return epiRep.act===T.act; },
     m:function(){ return "加点：報告の緊急度は「"+EPI_ACT[T.act]+"」です。"+(c.epiActWhy||"")+"　選択は "+(epiRep.act?"「"+EPI_ACT[epiRep.act]+"」":"未選択"); }});
@@ -5293,13 +5308,26 @@ function epiOpen(i){
   var g=epiDraw(ep);
   el("epi-head").textContent="イベント "+(i+1)+"　"+ep.when+"　｜　機器の分類："+EPI_CLS[ep.cls]+"　｜　持続 "+(ep.durTxt||epiDur(ep.sec))+"　｜　記録中のレート 心房 "+g.aRate+" / 心室 "+g.vRate+" bpm";
   el("epi-scroll").scrollLeft=0;
+  var pb=el("epi-prev"), nb=el("epi-next"), pm=el("epi-pmemo");
+  pb.disabled=i<=0; nb.disabled=i>=list.length-1; pb.setAttribute("data-i",Math.max(0,i-1)); nb.setAttribute("data-i",Math.min(list.length-1,i+1));
+  if(!pm.options.length){ var o0=document.createElement("option"); o0.value=""; o0.textContent="メモ（自分の判定）"; pm.appendChild(o0);
+    EPI_ORDER.forEach(function(k){ var o=document.createElement("option"); o.value=k; o.textContent=EPI_KIND[k]; pm.appendChild(o); }); }
+  pm.value=epiAns[i]||"";
   Array.prototype.forEach.call(el("epi-list").children,function(r,j){ r.classList.toggle("on",j===i); });
 }
 el("epi-go").addEventListener("click",function(){ var r=el("epi-rep"); if(r.scrollIntoView) r.scrollIntoView({block:"start",behavior:"smooth"}); var f=r.querySelector("input"); if(f) try{ f.focus({preventScroll:true}); }catch(e){} });
 function epiRepSet(k,v){ epiRep[k]=v; var f=el("epi-rep").querySelector('[data-k="'+k+'"]'); if(f) f.value=v; }
 el("epi-rep").addEventListener("change",function(e){ var k=e.target.getAttribute&&e.target.getAttribute("data-k"); if(k) epiRep[k]=e.target.value; });
 el("epi-rep").addEventListener("input",function(e){ var k=e.target.getAttribute&&e.target.getAttribute("data-k"); if(k) epiRep[k]=e.target.value; });
-function epiSet(i,v){ epiAns[i]=v||""; var s=el("epi-list").querySelector('select[data-i="'+i+'"]'); if(s) s.value=epiAns[i]; }
+function epiSet(i,v){ epiAns[i]=v||""; var s=el("epi-list").querySelector('select[data-i="'+i+'"]'); if(s) s.value=epiAns[i]; if(i===epiCur) el("epi-pmemo").value=epiAns[i]; }
+function epiClose(){ el("epi-view").hidden=true; }
+el("epi-close").addEventListener("click",epiClose);
+el("epi-prev").addEventListener("click",function(){ epiOpen(+this.getAttribute("data-i")); });
+el("epi-next").addEventListener("click",function(){ epiOpen(+this.getAttribute("data-i")); });
+el("epi-view").addEventListener("click",function(e){ if(e.target===this) el("epi-close").click(); });
+document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&!el("epi-view").hidden) el("epi-close").click(); });
+/* ポップアップのメモは、一覧の同じ記録の欄を動かす（記録の取り方を1つにそろえる） */
+el("epi-pmemo").addEventListener("change",function(){ var s2=el("epi-list").querySelector('select[data-i="'+epiCur+'"]'); if(!s2) return; s2.value=this.value; s2.dispatchEvent(new Event("change",{bubbles:true})); });
 function epiRender(){
   var list=CASE.epi||[], box=el("epi-list"); box.innerHTML=""; epiAns=list.map(function(){ return ""; }); epiCur=-1;
   el("epi-none").hidden=list.length>0; el("epi-view").hidden=true; el("epi-rep").hidden=false;
@@ -5322,7 +5350,7 @@ window.PMSIM={ cases:CASES, cur:function(){return CASE;}, par:function(){return 
   /* 検証用に時間を早送りする（画面は更新しない） */
   fast:function(ms){ var n=Math.ceil(ms/50); for(var i=0;i<n;i++) step(50); },
   danger:dangerHit, years:years, tarp:tarp, thrAt:thrAt, load:loadCase,
-  epi:function(){ var r={}; for(var k in epiRep) r[k]=epiRep[k]; return {list:CASE.epi||[],ans:epiAns.slice(),kinds:EPI_KIND,acts:EPI_ACT,rep:r,truth:epiTruth(CASE)}; }, epiSet:epiSet, epiOpen:epiOpen, epiRepSet:epiRepSet,
+  epi:function(){ var r={}; for(var k in epiRep) r[k]=epiRep[k]; return {list:CASE.epi||[],ans:epiAns.slice(),kinds:EPI_KIND,acts:EPI_ACT,rep:r,truth:epiTruth(CASE)}; }, epiSet:epiSet, epiOpen:epiOpen, epiClose:epiClose, epiRepSet:epiRepSet,
   /* 判定の部品（理解度テストのチャレンジモードが、その場で症例を組み立てるのに使う） */
   lib:{outV:G_outV,outA:G_outA,sensV:G_sensV,sensA:G_sensA,xtalk:xtalkCount,tw:tCount,nz:nzCount,ffr:ffrCount,needOut:needOut,refr:refCount,vrefr:vrefCount,mag:magOn,ams:function(){ return amsOn; }} };
 })();
