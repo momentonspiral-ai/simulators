@@ -180,6 +180,26 @@ table.prev td.n{text-align:right;color:var(--ink)}
 /* 自動テストの画面 */
 .trow{display:grid;grid-template-columns:1fr 108px;gap:8px;align-items:center;font-size:12px;color:var(--ink-2)}
 .trow select{width:100%}
+.epi-row{display:grid;grid-template-columns:auto 1fr minmax(150px,auto);gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line-soft);font-size:12px;color:var(--ink-2)}
+#pane-epi:not([hidden]){display:block;min-width:0}
+#pane-epi>*{margin-bottom:8px}
+.epi-open{white-space:nowrap}
+.epi-rh{font-size:12px;font-weight:600;color:var(--ink);margin:14px 0 6px}
+.epi-form{display:grid;grid-template-columns:minmax(96px,auto) repeat(3,minmax(0,1fr));gap:8px 10px;align-items:center;font-size:12px;color:var(--ink-2)}
+.epi-form .epi-fl{color:var(--ink);font-weight:500}
+.epi-form label{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.epi-form input{width:64px}
+.epi-form label select{min-width:70px}
+.epi-form .epi-wide{grid-column:2 / -1}
+.epi-form .epi-wide select{width:100%;max-width:320px}
+@media (max-width:640px){ .epi-form{grid-template-columns:1fr 1fr} .epi-form .epi-fl{grid-column:1 / -1;margin-top:4px} .epi-form>span:empty{display:none} .epi-form .epi-wide{grid-column:1 / -1} }
+#epi-view{min-width:0;max-width:100%}
+.epi-row.on{background:var(--panel-2)}
+.epi-row select{width:100%}
+.epi-head{font-size:12px;color:var(--ink);margin:10px 0 6px;line-height:1.6}
+.epi-scroll{max-width:calc(100vw - 44px);overflow-x:auto;background:var(--scope-bg);border-radius:var(--radius);margin-bottom:8px;-webkit-overflow-scrolling:touch}
+.epi-scroll canvas{display:block}
+@media (max-width:640px){ .epi-row{grid-template-columns:auto 1fr} .epi-row select{grid-column:1 / -1} }
 button.hold{width:100%;padding:12px;font-size:13px;font-weight:600;user-select:none;-webkit-user-select:none;touch-action:none}
 button.hold.run{background:var(--alarm);border-color:var(--alarm);color:#fff}
 .tstat{font-family:"IBM Plex Mono",monospace;font-size:12px;line-height:1.5;white-space:pre-wrap;padding:6px 9px;
@@ -455,6 +475,40 @@ footer.fine .credit{margin-top:9px;color:var(--ink-2);letter-spacing:.04em}
         <div class="tstat" id="tZStat">待機中</div>
         <div class="note" id="z-note">サブスレッショルドの試験パルスで測るので、ペーシングが出ていなくても測れます。目安 300〜1200 Ω。前回値からの急な変化（±30%以上）はリードトラブルを疑う所見です。1回の値で決めず、2〜3回測って振れ幅も見てください。</div>
       </div>
+      <div class="body" id="pane-epi" hidden>
+        <div class="note" id="epi-none">この症例には、機器が記録した頻拍のイベントはありません。</div>
+        <div class="note" id="epi-guide" hidden>機器は心房か心室のレートが速くなったことだけを記録します。何の不整脈かは、保存された波形を見て判断します。「波形」を押して 1 件ずつ確かめ、下の報告書にまとめてください。右の欄は自分用のメモで、採点には使いません。</div>
+        <div class="note" id="epi-ref" hidden>機器に残っている記録です。「波形」を押すと保存された波形が見られます。この症例では報告書へのまとめは要りません。右の欄は自分用のメモです。</div>
+        <div id="epi-list"></div>
+        <div id="epi-view" hidden>
+          <div class="epi-head" id="epi-head"></div>
+          <div class="epi-scroll" id="epi-scroll"><canvas id="epi-cv"></canvas></div>
+          <div class="note">頻拍が始まる少し前から保存されています。横に動かすと続きが見られます。数字は拍の間隔（ms）、赤い破線は機器が頻拍と判断した位置です。</div>
+        </div>
+        <div id="epi-rep" hidden>
+          <div class="epi-rh">報告書（イベントのまとめ）</div>
+          <div class="epi-form">
+            <span class="epi-fl">AT/AF</span>
+            <label>回数 <input type="number" min="0" step="1" data-k="afN" inputmode="numeric"> 回</label>
+            <label>最長持続 <input type="number" min="0" step="0.1" data-k="afLong" inputmode="decimal">
+              <select data-k="afUnit" data-d="m" aria-label="最長持続の単位"><option value="s">秒</option><option value="m">分</option><option value="h">時間</option></select></label>
+            <label>burden <input type="number" min="0" step="0.1" data-k="afBur" inputmode="decimal"> %</label>
+            <span class="epi-fl">SVT</span>
+            <label>回数 <input type="number" min="0" step="1" data-k="svtN" inputmode="numeric"> 回</label><span></span><span></span>
+            <span class="epi-fl">NSVT</span>
+            <label>回数 <input type="number" min="0" step="1" data-k="nsvtN" inputmode="numeric"> 回</label>
+            <label>最大連数 <input type="number" min="0" step="1" data-k="nsvtRun" inputmode="numeric"> 連</label><span></span>
+            <span class="epi-fl">持続性VT/VF</span>
+            <label>回数 <input type="number" min="0" step="1" data-k="vtN" inputmode="numeric"> 回</label>
+            <label>最長持続 <input type="number" min="0" step="1" data-k="vtLong" inputmode="numeric"> 秒</label><span></span>
+            <span class="epi-fl">誤検出・不整脈ではない記録</span>
+            <label>件数 <input type="number" min="0" step="1" data-k="fakeN" inputmode="numeric"> 件</label><span></span><span></span>
+            <span class="epi-fl">報告の緊急度</span>
+            <label class="epi-wide"><select data-k="act" aria-label="報告の緊急度"><option value="">選ぶ</option><option value="obs">次回の定期チェックで報告</option><option value="day">当日中に主治医へ報告</option><option value="now">ただちに医師へ報告（緊急）</option></select></label>
+          </div>
+          <div class="note">該当する記録がない項目は空欄のままにします。持続時間とバーデンは ±10% まで、回数と連数は一致で正解です。</div>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -542,6 +596,8 @@ var ARP=150, VSP_AV=110, A_REF=200, V_REF=260, AVN_SHADOW=400, PW0=0.4;
 function C(o){
   if(o.need&&o.hid){ var h=o.hid, noR=h.block!=="none"&&!(h.esc>0);
     o.need=o.need.filter(function(k){ return !(k==="rAmp"&&noR) && !(k==="aThr"&&h.af); }); }
+  /* 記録されたイベントがある症例は、報告書（回数・最長持続・バーデンなど）の照合を採点項目に加える */
+  if(o.epi&&!o.epiView) o.goals=(o.goals||[]).concat(epiGoals(o));
   return o; }
 var CASES=[
 C({id:"C01",ch:2,title:"定期フォロー",
@@ -752,6 +808,7 @@ C({id:"C09",ch:8,title:"ときどき動悸がする",
       outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.3,sensV:2.0,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
  hid:{sinus:58,block:"cavb",pr:180,esc:0,retro:true,va:260,pAmp:3.2,rAmp:10.6,
       aThr:0.6,vThr:0.8,zA:495,zV:615,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ epiView:true, epi:[{kind:"PMT",cls:"TRK",when:"2日前 20:16",sec:240,seed:31,va:260,cl:500,base:{vp:true,cl:1000}},{kind:"PMT",cls:"TRK",when:"1週間前 07:48",sec:180,seed:32,va:260,cl:500,base:{vp:true,cl:980}},{kind:"PMT",cls:"TRK",when:"3週間前 22:03",sec:310,seed:33,va:260,cl:500,base:{vp:true,cl:1020}}],
  need:[],
  goals:[{t:function(){return P.pvarp > H.va+10 || P.pmt;},
    m:function(){return "逆行性 VA 伝導は "+H.va+" ms です。PVARP "+P.pvarp+" ms では逆行性P波が不応期の外に落ちます";}},
@@ -822,6 +879,7 @@ C({id:"C12",ch:9,title:"モニタで脈が飛ぶ",
  hid:{sinus:56,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:3.0,rAmp:10.4,
       aThr:0.7,vThr:0.9,zA:505,zV:2850,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,
       af:false,noise:4.0},
+ epiView:true, epi:[{kind:"NOISE",cls:"VHR",when:"今日 05:20",sec:3,seed:43,base:{vp:true,cl:1000}},{kind:"NOISE",cls:"VHR",when:"昨日 23:11",sec:4,seed:44,base:{vp:true,cl:1040}},{kind:"NOISE",cls:"VHR",when:"昨日 14:37",sec:2,seed:45,base:{vp:true,cl:980}},{kind:"NOISE",cls:"VHR",when:"4日前 06:02",sec:3,seed:46,base:{vp:true,cl:1010}}],
  need:["zV"],
  report:true, ask:"抵抗がそんなに上がってるのか。断線を疑うね。レントゲンを撮って、リードの入れ替えを手配するよ",
  goals:[G_outV(),G_sensV()],
@@ -1056,6 +1114,7 @@ C({ch:1,title:"ずっと細動なのに追いかけている",pick:"ずっと細
  hid:{sinus:135,block:"none",pr:200,esc:0,retro:false,va:260,pAmp:0.9,rAmp:10.4,
       aThr:1.5,vThr:0.9,zA:595,zV:615,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,
       af:true,afAmp:0.9,noise:0},
+ epiView:true, epi:[{kind:"AF",cls:"AHR",when:"7か月前 08:14",sec:0,durTxt:"継続中（7 か月）",seed:19,base:{vp:true,cl:900}}],
  need:["vThr","rAmp"],
  goals:[{t:function(){return P.mode==="VVI"||P.mode==="DDI";},
    m:function(){return "AT/AF burden 100% で、心房は細動のままです。追従するモードでは細動波を追いかけて心室が速くなります";}},
@@ -2230,6 +2289,7 @@ C({ch:7,title:"腕を使うと脈が飛ぶ",
       outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.3,sensV:0.5,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
  hid:{sinus:62,block:"cavb",pr:180,esc:42,retro:false,va:260,pAmp:3.4,rAmp:12.2,
       aThr:0.6,vThr:0.7,zA:505,zV:605,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:1.6},
+ epiView:true, epi:[{kind:"NOISE",cls:"VHR",when:"昨日 10:42",sec:3,seed:21,base:{vp:true,cl:940}},{kind:"NOISE",cls:"VHR",when:"3日前 15:05",sec:2,seed:22,base:{vp:true,cl:900}},{kind:"NOISE",cls:"VHR",when:"6日前 09:30",sec:4,seed:24,base:{vp:true,cl:960}}],
  need:["rAmp"],
  goals:[{t:function(){return nzCount()===0;},
    m:function(){return "心室側が筋電位を自己波として拾っています。心室感度 "+P.sensV.toFixed(2)+" mV では細かすぎます";}},
@@ -2781,6 +2841,7 @@ C({ch:10,title:"発作と動悸がまざる",
       outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:1.0,sensV:2.0,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
  hid:{sinus:64,block:"none",pr:180,esc:0,retro:true,va:270,pAmp:2.8,rAmp:10.6,
       aThr:0.8,vThr:0.8,zA:525,zV:615,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ epiView:true, epi:[{kind:"AF",cls:"AHR",when:"昨日 03:40",sec:15600,seed:61},{kind:"PMT",cls:"TRK",when:"3日前 18:22",sec:200,seed:62,va:270,cl:500,base:{cl:940}},{kind:"AF",cls:"AHR",when:"5日前 01:15",sec:27000,seed:63},{kind:"PMT",cls:"TRK",when:"1週間前 11:09",sec:150,seed:65,va:270,cl:500,base:{cl:960}}],
  need:["pAmp"],
  goals:[{t:function(){return P.ams;},
    m:function(){return "細動発作のあいだも心房を追いかけたままです";}},
@@ -2835,6 +2896,7 @@ C({ch:10,title:"抜けるのは断線か感度か",
       outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.3,sensV:0.5,vsp:true,pmt:false,ams:false,ivcp:false,rr:false},
  hid:{sinus:62,block:"cavb",pr:180,esc:44,retro:false,va:260,pAmp:2.8,rAmp:9.8,
       aThr:0.8,vThr:0.9,zA:530,zV:2750,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:2.4},
+ epiView:true, epi:[{kind:"NOISE",cls:"VHR",when:"昨日 16:44",sec:3,seed:74,base:{vp:true,cl:980}},{kind:"NOISE",cls:"VHR",when:"2日前 08:10",sec:2,seed:75,base:{vp:true,cl:1000}},{kind:"NOISE",cls:"VHR",when:"5日前 19:27",sec:4,seed:76,base:{vp:true,cl:960}}],
  need:["zV","rAmp","vThr"],
  report:true, ask:"抵抗が高いなら感度の話じゃないね。断線を疑って、リードの手配をするよ",
  goals:[G_outV(),G_sensV(),G_outA()],
@@ -3519,7 +3581,101 @@ C({ch:11,title:"入れたばかりなのに、最大出力でも捕捉しない"
       drNG:"（後日）最大出力にしても、やっぱり捕捉しない拍があるよ。捕捉した拍の形は見た？"},
  hints:["心室の閾値テストをしてみてください。最大の出力で捕捉しますか",
         "捕捉しません。植込みから4日です。症例の記載にある、捕捉できた拍の QRS の形を読み直してください",
-        "右室から打って右脚ブロック型になるのは、左室側が先に興奮しているときです。リードの位置の異常を疑います。出力では解決しないので、抵抗と R波を記録して報告します"]})
+        "右室から打って右脚ブロック型になるのは、左室側が先に興奮しているときです。リードの位置の異常を疑います。出力では解決しないので、抵抗と R波を記録して報告します"]}),
+
+/* ===== 第12章 記録された不整脈を読む（イベント画面） ===== */
+C({ch:12,title:"動悸のときの記録が残っている",
+ pt:{name:"72歳 女性",dx:"洞不全症候群",dep:false,act:"家事と買い物",impl:"植込み4年"},
+ chief:"ときどき動悸がある。機器に頻拍のイベントが 8 件記録されている。抗凝固薬は飲んでいない。",
+ order:"記録が残ってるはずだから、何が何回あったか報告書にまとめて。心房細動があるなら必ず教えてね",
+ batt:{v:"2.98 V",y:"5.0 年",st:""},
+ sum:{vp:"4%",ap:"58%",af:"2%",ms:"—",hist:[4,36,40,12,4,2,1,1,0,0],
+      prev:[["心房閾値","0.7 / —"],["心室閾値","— / 0.8"],["P波・R波","3.0 / 10.8"],["抵抗","510 / 600"]]},
+ par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.3,sensV:2.0,vsp:true,pmt:false,ams:false,ivcp:true,rr:false},
+ hid:{sinus:64,block:"none",pr:170,esc:0,retro:false,va:260,pAmp:3.0,rAmp:10.6,
+      aThr:0.7,vThr:0.8,zA:512,zV:604,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ epi:[{kind:"AF",cls:"AHR",when:"2日前 02:10",sec:11520,seed:23},
+      {kind:"NSVT",cls:"VHR",when:"4日前 19:45",sec:2,n:7,seed:37},
+      {kind:"ST",cls:"AHR",when:"6日前 10:30",sec:720,seed:3,base:{cl:640}},
+      {kind:"SVT",cls:"VHR",when:"9日前 14:22",sec:160,seed:11},
+      {kind:"AF",cls:"AHR",when:"12日前 23:05",sec:2520,seed:41},
+      {kind:"NSVT",cls:"VHR",when:"2週間前 07:12",sec:1,n:4,seed:52,cl:340},
+      {kind:"AT",cls:"AHR",when:"3週間前 16:40",sec:360,seed:5},
+      {kind:"SVT",cls:"VHR",when:"3週間前 09:18",sec:55,seed:64,cl:330}],
+ epiBur:2, epiAct:"day", epiActWhy:"抗凝固薬を飲んでいない方に、時間単位で続く心房細動が新しく見つかっています。次回の定期チェックまで待たず、その日のうちに主治医へ伝えます。心室は数拍で止まっていて、緊急の対応は要りません。",
+ need:[],
+ report:true, ask:"心房細動が 3 時間あまりも記録されてるのか。抗凝固を始めるか検討しないとね。心室のほうは数拍で止まってるなら、次回もう一度見よう",
+ goals:[{fix:function(){ return "モードスイッチをオンにします（アルゴリズムタブ）"; },
+         t:function(){return P.ams||P.mode==="DDI"||P.mode==="VVI";},
+         m:function(){return "心房細動が記録されているのに、モードスイッチがオフのままです。次の発作で細動波を追いかけて、心室が上限レートまで引き上げられます";}},
+        G_outV(),G_sensV(),G_outA(),G_sensA()],
+ say:{ptOK:"原因が分かるなら安心です",
+      drOK:"記録を読んでくれて助かるよ。細動があるなら話が変わるからね",
+      ptNG:"はい、大丈夫です",
+      drNG:"それで、記録されてたのは何の不整脈だったの？"},
+ hints:["イベントタブを開いて、8 件の波形を 1 件ずつ見てください",
+        "心房と心室の数を比べます。心房が多い、心室が多い、1:1 のどれですか。間隔はそろっていますか。始まり方は突然ですか",
+        "機器が頻拍として記録していても、不整脈ではないものが混じることがあります。種類ごとに数えて報告書に書き、次の発作に備えた設定を確かめて報告します"]}),
+
+C({ch:12,title:"失神して運ばれてきた",
+ pt:{name:"68歳 男性",dx:"完全房室ブロック・陳旧性心筋梗塞",dep:true,act:"自営業",impl:"植込み6年"},
+ chief:"今朝、自宅で失神して搬送された。来院時は意識清明で、ペーシング調律。機器に頻拍のイベントが 8 件記録されている。",
+ order:"ペースメーカはちゃんと動いてる？ 失神の原因になりそうな記録があれば、すぐ教えて",
+ batt:{v:"2.94 V",y:"3.6 年",st:""},
+ sum:{vp:"99%",ap:"12%",af:"0%",ms:"0 回",hist:[2,30,42,18,5,2,1,0,0,0],
+      prev:[["心房閾値","0.7 / —"],["心室閾値","— / 0.9"],["P波・R波","2.8 / —"],["抵抗","505 / 620"]]},
+ par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.3,sensV:2.0,vsp:true,pmt:false,ams:true,ivcp:false,rr:false},
+ hid:{sinus:72,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:2.8,rAmp:9.8,
+      aThr:0.7,vThr:0.9,zA:508,zV:624,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ epi:[{kind:"VF",cls:"VHR",when:"今朝 06:12",sec:14,seed:13,base:{vp:true,cl:780}},
+      {kind:"VT",cls:"VHR",when:"昨日 22:48",sec:48,seed:8,base:{vp:true,cl:800}},
+      {kind:"NSVT",cls:"VHR",when:"昨日 22:31",sec:3,n:9,seed:71,base:{vp:true,cl:810}},
+      {kind:"VT",cls:"VHR",when:"3日前 04:20",sec:35,seed:29,cl:335,base:{vp:true,cl:840}},
+      {kind:"FFRW",cls:"AHR",when:"5日前 13:02",sec:180,seed:17,base:{vp:true,cl:800}},
+      {kind:"NSVT",cls:"VHR",when:"1週間前 21:15",sec:2,n:5,seed:83,base:{vp:true,cl:820}},
+      {kind:"NSVT",cls:"VHR",when:"2週間前 05:50",sec:2,n:6,seed:91,cl:345,base:{vp:true,cl:860}},
+      {kind:"AT",cls:"AHR",when:"1か月前 10:05",sec:360,seed:5,base:{vp:true,cl:830}}],
+ epiAct:"now", epiActWhy:"失神の時刻に心室細動が記録され、その前から持続性の心室頻拍が続けて出ています。ペースメーカでは止められず、次に起きれば命に関わります。その場ですぐ医師に伝えます。",
+ need:["vThr","zV"],
+ report:true, ask:"心室頻拍と心室細動が記録されてるのか。失神の原因はそれだね。ペースメーカでは止められないから、すぐ循環器の当番に連絡して、ICD を含めて検討するよ",
+ goals:[G_outV(),G_sensV(),G_outA()],
+ say:{ptOK:"（モニタ装着中）",
+      drOK:"ペースメーカは動いていて、原因は心室の不整脈か。すぐ動くよ。ありがとう",
+      ptNG:"（モニタ装着中）",
+      drNG:"ペースメーカが止まったわけじゃないんだね？ じゃあ何で倒れたの"},
+ hints:["まず心室が捕捉できているかを確かめます。そのうえでイベントタブを開いてください",
+        "失神の時刻に近い記録はどれですか。心房と心室のどちらが速いか、間隔と波の形はどうかを見ます",
+        "心室頻拍と心室細動は設定では防げません。種類ごとに数えて報告書に書き、すぐ先生に報告します"]}),
+C({ch:12,title:"症状はないが、記録が残っている",
+ pt:{name:"61歳 男性",dx:"完全房室ブロック・心機能低下",dep:true,act:"デスクワーク",impl:"植込み3年"},
+ chief:"定期チェック。自覚症状はない。前回のチェックから、頻拍のイベントが 6 件記録されている。",
+ order:"とくに変わりはないって本人は言ってるよ。いつもどおり見ておいて。何かあれば教えてね",
+ batt:{v:"3.00 V",y:"6.2 年",st:""},
+ sum:{vp:"99%",ap:"10%",af:"0%",ms:"1 回",hist:[2,34,40,16,5,2,1,0,0,0],
+      prev:[["心房閾値","0.6 / —"],["心室閾値","— / 0.8"],["P波・R波","3.2 / —"],["抵抗","495 / 610"]]},
+ par:{mode:"DDD",lrl:60,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.5,outV:2.5,pwA:0.4,pwV:0.4,sensA:0.3,sensV:2.0,vsp:true,pmt:false,ams:true,ivcp:false,rr:false},
+ hid:{sinus:68,block:"cavb",pr:180,esc:0,retro:false,va:260,pAmp:3.2,rAmp:10.0,
+      aThr:0.6,vThr:0.8,zA:498,zV:612,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,af:false,noise:0},
+ epi:[{kind:"NSVT",cls:"VHR",when:"5日前 13:40",sec:2,n:5,seed:101,base:{vp:true,cl:880}},
+      {kind:"VF",cls:"VHR",when:"11日前 04:52",sec:6,seed:102,base:{vp:true,cl:900}},
+      {kind:"NSVT",cls:"VHR",when:"3週間前 21:08",sec:3,n:8,seed:103,cl:340,base:{vp:true,cl:860}},
+      {kind:"AT",cls:"AHR",when:"1か月前 15:31",sec:120,seed:104,base:{vp:true,cl:850}},
+      {kind:"NSVT",cls:"VHR",when:"2か月前 02:17",sec:1,n:4,seed:105,base:{vp:true,cl:900}},
+      {kind:"NSVT",cls:"VHR",when:"2か月前 19:55",sec:2,n:6,seed:106,cl:325,base:{vp:true,cl:870}}],
+ epiAct:"now", epiActWhy:"6 秒で自然に止まっていて症状もありませんが、記録されているのは心室細動です。短くても、次は止まらないかもしれません。数拍の心室頻拍にまぎれた 1 件を見落とさず、その場で医師に伝えます。",
+ need:["vThr"],
+ report:true, ask:"症状がなくても心室細動が記録されてるのか。短くても見過ごせないね。すぐ循環器に相談して、ICD への切り替えを検討するよ。よく見つけてくれた",
+ goals:[G_outV(),G_sensV(),G_outA()],
+ say:{ptOK:"え、そんな記録があったんですか",
+      drOK:"数拍の頻拍ばかりだと思って流すところだった。ありがとう",
+      ptNG:"はい、とくに変わりないです",
+      drNG:"記録はどうだった？ いつもの数拍のやつだけ？"},
+ hints:["イベントタブを開いて、6 件すべての波形を見てください。持続が短いものも飛ばさずに",
+        "心室高レートの記録のなかに、ほかと波形の違うものが 1 件あります。間隔と波の大きさはそろっていますか",
+        "短くても心室細動です。報告書にまとめたうえで、すぐ先生に報告します"]})
 ];
 
 /* 章の順に並べ替えて、章内の連番でIDを振り直す */
@@ -3612,6 +3768,13 @@ var CHAP={
    "逆行性P波のあとの心房ペーシングは、心房筋の不応期に落ちると捕捉できない（RNRVAS）。心房不応期を短くすると PMT になるので、心室から心房ペーシングまでを延ばす。",
    "粗動波が1つおきにブランキングへ入ると、心房レートが半分に見えてモードスイッチが働かない（2:1 ロックイン）。",
    "自己伝導を優先する機能は、長すぎる PR や 1拍の抜けという代償を伴うことがある。仕様の動作と故障を見分ける。"]},
+ 12:{t:"記録された不整脈を読む",k:[
+   "機器の分類は「心房が速い」「心室が速い」まで。何の不整脈かは保存波形から自分で判定する。",
+   "報告するのは、AT/AF は回数・最長持続・burden、SVT は回数、NSVT は回数と最大連数、持続性VT/VF は回数と最長持続。",
+   "機器が頻拍として記録していても、ファーフィールドR波の拾いすぎや洞頻脈が混じる。数に入れる前に波形で確かめる。",
+   "まず心房と心室の数を比べる。心房が多ければ心房起源、心室が多ければ心室起源、1:1 なら始まり方と心室波の形を見る。",
+   "間隔がそろっているか、ばらばらか。波の形と大きさが頻拍の前と同じか、違うか。",
+   "心室頻拍と心室細動はペースメーカでは止められない。記録を見つけたら、設定で対応しようとせず報告する。"]},
  10:{t:"総合",k:[
    "症状の原因はひとつとは限らない。記録を分けて、順番に確かめる。",
    "測る → 何が起きているかを説明できる → 設定を決める、の順を崩さない。",
@@ -4291,7 +4454,7 @@ function loadCase(i){
   escNext=null; condNext=null; noiseNext=null; burstNext=null; burstLeft=0; since=0; cal={t1:null,t2:null,drag:false};
   ["r-aThr","r-vThr","r-pAmp","r-rAmp","r-zA","r-zV"].forEach(function(id){ el(id).value=""; });
   ["rw-aThr","rw-vThr"].forEach(function(id){ el(id).value="0.4"; });
-  singleUI();
+  singleUI(); epiRender();
   el("pt-name").textContent=CASE.pt.name;
   el("pt-facts").innerHTML="";
   var esct = H.esc>0 ? ("補充調律 "+H.esc+" bpm")
@@ -4767,7 +4930,7 @@ function mkTabs(host,defs){
 }
 mkTabs("ptabs",[["レート","pane-rate"],["AV","pane-av"],["不応期","pane-ref"],["出力","pane-out"],
   ["感度","pane-sens"],["アルゴリズム","pane-alg"],
-  ["閾値テスト","m-thr","test"],["波高値テスト","m-amp","test"],["抵抗","m-imp","test"]]);
+  ["閾値テスト","m-thr","test"],["波高値テスト","m-amp","test"],["抵抗","m-imp","test"],["イベント","pane-epi","test"]]);
 
 /* インピーダンス */
 function measZ(ch){
@@ -4938,11 +5101,228 @@ function frame(ts){
 readColors(); resize(); layout(); loadCase(0); requestAnimationFrame(frame);
 
 /* 動作確認用の覗き窓（教材の動作には関与しません） */
+/* ===== イベント（機器が記録した頻拍エピソード） =====
+   症例の epi:[{kind,cls,when,dur,seed,base}] を、一覧と保存波形（心房・心室の心内心電図＋マーカー）で見せる。
+   波形は記録ではなく、種類ごとの特徴（心房と心室の数の関係、規則性、始まり方、心室波の形）から seed で組み立てる。
+   受講者はイベントごとに判定を選ぶ（epiAns）。判定は症例の goals に自動で加わる（C() を参照）。 */
+var EPI_KIND={AF:"AF（心房細動）",AT:"AT（心房頻拍）",SVT:"SVT（上室頻拍）",NSVT:"NSVT（非持続性心室頻拍）",VT:"持続性VT（心室頻拍）",VF:"VF（心室細動）",FAKE:"誤検出・不整脈ではない"};
+var EPI_ORDER=["AF","AT","SVT","NSVT","VT","VF","FAKE"];
+var EPI_ACT={obs:"次回の定期チェックで報告",day:"当日中に主治医へ報告",now:"ただちに医師へ報告（緊急）"};
+var EPI_CLS={AHR:"心房高レート",VHR:"心室高レート",TRK:"上限レートでの追従"};
+var EPI_WHY={
+  AF:"心房の間隔がばらばらで非常に速く、波の大きさも1拍ごとに変わっています。心室は不規則です。心房細動の所見です",
+  AT:"心房は速いけれど間隔がそろっていて、心室へは 2 回に 1 回しか伝わっていません。心房のほうが多いので起源は心房で、心房頻拍の所見です",
+  SVT:"心房と心室が 1:1 で、心室波の形は頻拍の前と変わっていません。早い心房の1拍をきっかけに突然始まり、間隔は一定です。上室頻拍の所見です",
+  NSVT:"心室のほうが心房より速く、心房は元の調子のまま無関係に出ています（房室解離）。心室波の形も頻拍の前と違います。数拍で自然に止まっているので、非持続性心室頻拍です",
+  VT:"心室のほうが心房より速く、心房は無関係に出ています（房室解離）。心室波の形が変わり、間隔はそろっています。30 秒以上続いているので、持続性心室頻拍です",
+  VF:"心室の間隔も波の大きさもばらばらで非常に速く、機器が拾えていない波もあります。心室細動の所見です",
+  FFRW:"心房のマーカーが、心室の興奮の直後に毎回 1 つ余分に付いています。その位置の心房波は鈍く小さい波で、心室の興奮を心房リードが遠くから拾ったもの（ファーフィールドR波）です。心房を 2 重に数えているだけで、頻拍ではありません",
+  ST:"心房と心室は 1:1 で、P波のあとに決まった間隔で心室が続いています。レートは少しずつ上がっていて、突然は始まっていません。運動などによる洞頻脈で、不整脈ではありません"};
+EPI_WHY.NOISE="心室のマーカーが不規則に細かく並んでいますが、その位置の波は小さく鋭い雑音で、心室波の形をしていません。リードの不具合や筋電位を拾ったもので、頻拍ではありません";
+EPI_WHY.PMT="心室期外収縮のあと、心室ペーシング → 逆行性のP波 → それを追いかけた心室ペーシング、が同じ間隔で繰り返されています。ペースメーカが回路の一部になった頻拍（PMT）です";
+function epiDur(sec){ if(sec<60) return sec+" 秒"; if(sec<3600){ var m=Math.floor(sec/60), r2=sec%60; return m+" 分"+(r2?" "+r2+" 秒":""); }
+  var h=Math.floor(sec/3600), mm=Math.round((sec%3600)/60); return h+" 時間"+(mm?" "+mm+" 分":""); }
+/* 報告書の正解（症例のイベント一覧から数える） */
+function epiTruth(c){
+  var T={afN:0,afLong:0,svtN:0,nsvtN:0,nsvtRun:0,vtN:0,vtLong:0,fakeN:0,ids:{af:[],svt:[],nsvt:[],vt:[],fake:[]},fakeKinds:[]};
+  (c.epi||[]).forEach(function(ep,i){ var k=ep.kind, n=i+1;
+    if(k==="AF"||k==="AT"){ T.afN++; T.afLong=Math.max(T.afLong,ep.sec); T.ids.af.push(n); }
+    else if(k==="SVT"){ T.svtN++; T.ids.svt.push(n); }
+    else if(k==="NSVT"){ T.nsvtN++; T.nsvtRun=Math.max(T.nsvtRun,ep.n||7); T.ids.nsvt.push(n); }
+    else if(k==="VT"||k==="VF"){ T.vtN++; T.vtLong=Math.max(T.vtLong,ep.sec); T.ids.vt.push(n); }
+    else { T.fakeN++; T.ids.fake.push(n); if(T.fakeKinds.indexOf(k)<0) T.fakeKinds.push(k); } });
+  T.bur=c.epiBur; T.act=c.epiAct; return T; }
+var epiRep={};
+function epiNum(k){ var v=parseFloat(epiRep[k]); return isNaN(v)?0:v; }
+function epiSec(k,uk){ return epiNum(k)*({s:1,m:60,h:3600}[uk?(epiRep[uk]||"m"):"s"]); }
+function epiNear(v,t){ return Math.abs(v-t)<=t*0.1+1e-9; }
+function epiSaid(k,unit){ return (epiRep[k]===""||epiRep[k]==null)?"空欄":epiRep[k]+(unit||""); }
+function epiGoals(c){
+  var T=epiTruth(c), G=[];
+  function cnt(key,label,n,ids){ G.push({rep:true,fix:function(){ return "報告書の「"+label+" 回数」は "+n+" です（イベントタブ）"; },
+    t:function(){ return epiNum(key)===n; },
+    m:function(){ return "報告書：「"+label+"」の回数は "+n+" 回です"+(ids.length?"（イベント "+ids.join("・")+"）":"（該当する記録はありません）")+"。記入は "+epiSaid(key," 回"); }}); }
+  cnt("afN","AT/AF",T.afN,T.ids.af);
+  if(T.afN) G.push({rep:true,fix:function(){ return "報告書の「AT/AF 最長持続」は "+epiDur(T.afLong)+" です"; },
+    t:function(){ return epiNear(epiSec("afLong","afUnit"),T.afLong); },
+    m:function(){ return "報告書：AT/AF の最長持続は "+epiDur(T.afLong)+" です（±10% まで）。記入は "+epiSaid("afLong",{s:" 秒",m:" 分",h:" 時間"}[epiRep.afUnit||"m"]); }});
+  if(T.afN&&T.bur!=null) G.push({rep:true,fix:function(){ return "報告書の「AT/AF burden」は "+T.bur+" % です（サマリーに出ています）"; },
+    t:function(){ return epiNear(epiNum("afBur"),T.bur); },
+    m:function(){ return "報告書：AT/AF burden はサマリーに出ている "+T.bur+" % です。記入は "+epiSaid("afBur"," %"); }});
+  cnt("svtN","SVT",T.svtN,T.ids.svt);
+  cnt("nsvtN","NSVT",T.nsvtN,T.ids.nsvt);
+  if(T.nsvtN) G.push({rep:true,fix:function(){ return "報告書の「NSVT 最大連数」は "+T.nsvtRun+" 連です"; },
+    t:function(){ return epiNum("nsvtRun")===T.nsvtRun; },
+    m:function(){ return "報告書：NSVT の最大連数は "+T.nsvtRun+" 連です（波形で心室波の数を数えます）。記入は "+epiSaid("nsvtRun"," 連"); }});
+  cnt("vtN","持続性VT/VF",T.vtN,T.ids.vt);
+  if(T.vtN) G.push({rep:true,fix:function(){ return "報告書の「持続性VT/VF 最長持続」は "+T.vtLong+" 秒です"; },
+    t:function(){ return epiNear(epiSec("vtLong"),T.vtLong); },
+    m:function(){ return "報告書：持続性VT/VF の最長持続は "+T.vtLong+" 秒です（±10% まで）。記入は "+epiSaid("vtLong"," 秒"); }});
+  /* 加点：機器の誤検出を見抜く、報告の緊急度を選ぶ */
+  if(T.fakeN) G.push({rep:true,bonus:true,fix:function(){ return "「誤検出・不整脈ではない記録」は "+T.fakeN+" 件です（イベント "+T.ids.fake.join("・")+"）"; },
+    t:function(){ return epiNum("fakeN")===T.fakeN; },
+    m:function(){ return "加点：不整脈ではない記録が "+T.fakeN+" 件あります（イベント "+T.ids.fake.join("・")+"）。"+T.fakeKinds.map(function(k){ return EPI_WHY[k]; }).join("　")+"。記入は "+epiSaid("fakeN"," 件"); }});
+  if(T.act) G.push({rep:true,bonus:true,fix:function(){ return "報告の緊急度は「"+EPI_ACT[T.act]+"」です"; },
+    t:function(){ return epiRep.act===T.act; },
+    m:function(){ return "加点：報告の緊急度は「"+EPI_ACT[T.act]+"」です。"+(c.epiActWhy||"")+"　選択は "+(epiRep.act?"「"+EPI_ACT[epiRep.act]+"」":"未選択"); }});
+  return G;
+}
+var epiAns=[], epiCur=-1, EPI_PX=0.15;
+function epiRng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; var x=Math.imul(seed^seed>>>15,1|seed); x=x+Math.imul(x^x>>>7,61|x)^x; return ((x^x>>>14)>>>0)/4294967296; }; }
+function epiGen(ep){
+  var r=epiRng(ep.seed||1), A=[], V=[], b=ep.base||{}, scl=b.cl||860, pr=b.pr||170, paced=!!b.vp, len=ep.len||10000;
+  var nm=paced?"VP":"VS", nw=paced?2:0, i, tt, on, det, end;
+  function nV(t){ V.push({t:t,amp:1,mk:nm,w:nw}); }
+  for(i=0;i<3;i++){ A.push({t:300+i*scl,amp:1,mk:"AS"}); nV(300+i*scl+pr); }
+  var a3=300+2*scl, v3=a3+pr, k=ep.kind;
+  if(k==="AF"){
+    on=a3+430; tt=on;
+    while(tt<len){ A.push({t:tt,amp:0.22+r()*0.85,mk:"AS"}); tt+=112+r()*88; }
+    tt=v3+420+r()*200;
+    if(paced){ while(tt<len){ V.push({t:tt,amp:1,mk:"VP",w:2}); tt+=462+r()*70; } }   /* 細動波を追いかけて上限レート付近で打つ */
+    else while(tt<len){ V.push({t:tt,amp:0.9+r()*0.2,mk:"VS",w:0}); tt+=410+r()*400; }
+    det=on+1600;
+  }else if(k==="AT"){
+    var acl=ep.cl||292; on=a3+Math.round(scl*0.58); tt=on; i=0;
+    while(tt<len){ A.push({t:tt,amp:0.8,mk:"AS"}); if(i%2===0&&tt+pr+30<len) V.push({t:tt+(paced?150:pr+30),amp:1,mk:nm,w:nw}); tt+=acl+(r()-0.5)*8; i++; }
+    det=on+acl*6;
+  }else if(k==="FFRW"){
+    /* 心室の興奮を心房リードが拾い、心房を 2 重に数える（頻拍ではない） */
+    A=[]; V=[]; tt=300; i=0;
+    while(tt<len){ A.push({t:tt,amp:1,mk:"AS"}); var vv=tt+(paced?150:pr); if(vv<len){ nV(vv); if(i>=3) A.push({t:vv+(paced?105:60),amp:2.6,mk:"AS",sh:"ff",at:vv+(paced?70:25)}); }
+      if(i===3) on=vv; tt+=scl+(r()-0.5)*20; i++; }
+    det=on+scl*4;
+  }else if(k==="NOISE"){
+    /* リードの雑音・筋電位：小さく鋭い波を心室波として数える。打つ機器は抑制されて間が空く */
+    A=[]; V=[]; tt=300; var bursts=[[2300,4300],[6200,7900]], inB=function(x){ return bursts.some(function(bb){ return x>=bb[0]-150&&x<=bb[1]+250; }); };
+    while(tt<len){ A.push({t:tt,amp:1,mk:"AS"}); var v2=tt+(paced?150:pr); if(v2<len&&!(paced&&inB(v2))) nV(v2); tt+=scl+(r()-0.5)*20; }
+    bursts.forEach(function(bb){ var x=bb[0]; while(x<bb[1]){ V.push({t:x,amp:0.14+r()*0.3,mk:"VS",w:4,pol:r()<0.5?-1:1}); x+=110+r()*120; } });
+    on=bursts[0][0]; det=on+900;
+  }else if(k==="PMT"){
+    /* 心室期外収縮 → 逆行性P波 → 追従した心室ペーシング、の繰り返し */
+    var va=ep.va||260, pcl=ep.cl||500; V=V.map(function(e){ e.mk="VP"; e.w=2; return e; });
+    on=v3+430; V.push({t:on,amp:1.1,mk:"VS",w:1}); tt=on;
+    while(tt+va<len){ A.push({t:tt+va,amp:0.8,mk:"AS"}); tt+=pcl; if(tt<len) V.push({t:tt,amp:1,mk:"VP",w:2}); }
+    det=on+pcl*8;
+  }else if(k==="ST"){
+    /* 洞頻脈：少しずつ速くなり、P波のあとに決まった間隔で心室が続く */
+    A=[]; V=[]; tt=300; var c2=b.cl||640;
+    while(tt<len){ A.push({t:tt,amp:1,mk:"AS"}); if(tt+(paced?150:pr-20)<len) nV(tt+(paced?150:pr-20)); if(on==null&&c2<430) on=tt; tt+=c2; c2=Math.max(392,c2*0.95); }
+    det=on+2000;
+  }else if(k==="SVT"){
+    var scl2=ep.cl||342; on=a3+Math.round(scl*0.52); A.push({t:on,amp:0.9,mk:"AS"});
+    tt=on+pr+90; i=0;
+    while(tt<len){ V.push({t:tt,amp:1,mk:"VS",w:0}); if(tt+70<len) A.push({t:tt+70,amp:0.85,mk:"AR"}); if(i===5) det=tt; tt+=scl2+(r()-0.5)*8; i++; }
+  }else{
+    /* 心室起源：心房は洞調律のまま無関係に続く（房室解離） */
+    var vt=[], n=(k==="NSVT")?(ep.n||7):9999, vcl=ep.cl||(k==="NSVT"?330:318); on=v3+400; tt=on; i=0;
+    var stopAt=(k!=="NSVT"&&ep.sec*1000<len-on-900)?on+ep.sec*1000:1e9;      /* 短い VT/VF は記録のなかで自然に止まる */
+    while(tt<len&&i<n&&tt<stopAt){
+      if(k==="VF"){ var sensed=r()>0.22; vt.push({t:tt,amp:0.18+r()*0.85,mk:sensed?"VS":"",w:3,pol:r()<0.5?-1:1}); tt+=160+r()*105; }
+      else { vt.push({t:tt,amp:1.1,mk:"VS",w:1}); tt+=vcl+(r()-0.5)*10; }
+      if(i===4) det=vt[vt.length-1].t; i++; }
+    end=(k==="NSVT"||stopAt<1e9)?vt[vt.length-1].t:1e9;
+    var at=a3+scl;
+    while(at<len){
+      var near=false; vt.forEach(function(x){ if(at-x.t>=0&&at-x.t<90) near=true; });
+      A.push({t:at,amp:1,mk:near?"AR":"AS"});
+      if(at>end+300&&at+pr<len) nV(at+pr);
+      at+=scl+(r()-0.5)*30; }
+    /* 止まったあと、次の洞調律が来る前に間が空きすぎるなら機器が打つ */
+    V=V.concat(vt);
+  }
+  A.sort(function(x,y){ return x.t-y.t; }); V.sort(function(x,y){ return x.t-y.t; });
+  var to=(end!=null&&end<1e9)?end+1:len;
+  function rate(arr,from){ var s=[], last=null; arr.forEach(function(e){ if(e.t<from||e.t>to) return; if(last!=null) s.push(e.t-last); last=e.t; });
+    if(!s.length) return 0; var m=0; s.forEach(function(x){ m+=x; }); return Math.round(60000/(m/s.length)); }
+  return {A:A,V:V,len:len,on:on,det:det||on+1500,aRate:rate(A,on),vRate:rate(V,on),noFF:k==="FFRW"};
+}
+var EPI_SHAPE={
+  a:[[-10,0],[-3,.25],[0,1],[5,-.55],[12,.08],[20,0]],
+  ff:[[-14,0],[0,.16],[18,-.07],[36,0]],
+  v0:[[-12,0],[-4,.12],[0,1],[7,-.5],[16,.06],[28,0]],
+  v1:[[-26,0],[-8,.25],[12,-1],[40,.55],[74,.12],[104,0]],
+  v2:[[3,0],[20,-.8],[52,.4],[92,0]],
+  v3:[[-22,0],[0,1],[26,-.7],[52,0]],
+  v4:[[-5,0],[0,1],[5,-.8],[10,0]]};
+function epiDraw(ep){
+  var g=epiGen(ep), cv2=el("epi-cv"), w=Math.round(g.len*EPI_PX), h=276, d=Math.min(window.devicePixelRatio||1,2);
+  cv2.style.width=w+"px"; cv2.style.height=h+"px"; cv2.width=Math.round(w*d); cv2.height=Math.round(h*d);
+  var c=cv2.getContext("2d"); c.setTransform(d,0,0,d,0,0);
+  var YA=60, YM=128, YV=218, GA=26, GV=40;
+  function X2(ms){ return ms*EPI_PX; }
+  c.fillStyle=CO.bg; c.fillRect(0,0,w,h);
+  c.strokeStyle=CO.grid; c.lineWidth=1; c.font="500 9px 'IBM Plex Mono',monospace"; c.textAlign="left";
+  for(var ms=0;ms<=g.len;ms+=200){ var x=Math.round(X2(ms))+.5; c.globalAlpha=(ms%1000===0)?1:.4; c.beginPath(); c.moveTo(x,6); c.lineTo(x,h-6); c.stroke();
+    if(ms%1000===0&&ms>0){ c.globalAlpha=.55; c.fillStyle=CO.ink; c.fillText((ms/1000)+" s",x+3,h-8); } }
+  c.globalAlpha=1;
+  /* 検出の位置 */
+  var xd=Math.round(X2(g.det))+.5; c.save(); c.setLineDash([4,3]); c.strokeStyle=CO.al; c.globalAlpha=.8; c.beginPath(); c.moveTo(xd,14); c.lineTo(xd,h-18); c.stroke(); c.restore();
+  c.fillStyle=CO.al; c.fillText("▼ 検出",xd+4,13);
+  function trace(list,base,gain,col){
+    c.strokeStyle=col; c.lineWidth=1.4; c.lineJoin="round"; c.beginPath(); c.moveTo(0,base); var lx=0;
+    list.forEach(function(e){
+      if(e.spike){ var xs=X2(e.t); c.lineTo(Math.max(lx,xs),base); c.lineTo(xs,base-gain*1.15); c.lineTo(xs,base+gain*.5); c.lineTo(xs,base); lx=xs; }
+      e.sh.forEach(function(p){ var x=Math.max(lx,X2(e.t+p[0])); c.lineTo(x,base-p[1]*e.amp*gain); lx=x; }); });
+    c.lineTo(w,base); c.stroke(); }
+  var al=[]; g.A.forEach(function(e){ al.push({t:e.at||e.t,amp:e.amp,sh:EPI_SHAPE[e.sh||"a"]}); });
+  if(!g.noFF) g.V.forEach(function(e){ al.push({t:e.t,amp:e.w===3?e.amp*.6:1,sh:EPI_SHAPE.ff}); });
+  else g.V.forEach(function(e,i2){ if(i2<3) al.push({t:e.t+(e.w===2?70:25),amp:2.6,sh:EPI_SHAPE.ff}); });
+  al.sort(function(x,y){ return x.t-y.t; });
+  var vl=g.V.map(function(e){ return {t:e.t,amp:e.amp*(e.pol||1),sh:EPI_SHAPE["v"+e.w],spike:e.w===2}; });
+  trace(al,YA,GA,CO.a); trace(vl,YV,GV,CO.v);
+  /* マーカーと間隔 */
+  c.strokeStyle=CO.ink; c.globalAlpha=.3; c.beginPath(); c.moveTo(0,YM+.5); c.lineTo(w,YM+.5); c.stroke(); c.globalAlpha=1;
+  c.textAlign="center";
+  function marks(arr,up,col){
+    var lastL=-99, prev=null;
+    arr.forEach(function(e){ if(!e.mk) return; var x=X2(e.t);
+      c.strokeStyle=col; c.fillStyle=col; c.lineWidth=(e.mk==="AR")?1:1.6; c.globalAlpha=(e.mk==="AR")?.65:1;
+      c.beginPath(); c.moveTo(x,YM); c.lineTo(x,up?YM-13:YM+13); c.stroke();
+      if(x-lastL>=19){ c.font="500 9.5px 'IBM Plex Mono',monospace"; c.fillText(e.mk,x,up?YM-17:YM+24); lastL=x; }
+      if(prev!=null&&x-X2(prev)>=31){ c.globalAlpha=.8; c.font="500 9px 'IBM Plex Mono',monospace"; c.fillText(String(Math.round(e.t-prev)),(x+X2(prev))/2,up?YM-31:YM+38); }
+      c.globalAlpha=1; prev=e.t; }); }
+  marks(g.A,true,CO.a); marks(g.V,false,CO.v);
+  c.textAlign="left"; c.font="500 9.5px 'IBM Plex Mono',monospace"; c.globalAlpha=.6;
+  c.fillStyle=CO.a; c.fillText("A EGM",6,26); c.fillStyle=CO.ink; c.fillText("MARKER　間隔 ms",6,YM-44); c.fillStyle=CO.v; c.fillText("V EGM",6,YV-50); c.globalAlpha=1;
+  return g;
+}
+function epiOpen(i){
+  var list=CASE.epi||[], ep=list[i]; if(!ep) return;
+  epiCur=i; el("epi-view").hidden=false;
+  var g=epiDraw(ep);
+  el("epi-head").textContent="イベント "+(i+1)+"　"+ep.when+"　｜　機器の分類："+EPI_CLS[ep.cls]+"　｜　持続 "+(ep.durTxt||epiDur(ep.sec))+"　｜　記録中のレート 心房 "+g.aRate+" / 心室 "+g.vRate+" bpm";
+  el("epi-scroll").scrollLeft=0;
+  Array.prototype.forEach.call(el("epi-list").children,function(r,j){ r.classList.toggle("on",j===i); });
+}
+function epiRepSet(k,v){ epiRep[k]=v; var f=el("epi-rep").querySelector('[data-k="'+k+'"]'); if(f) f.value=v; }
+el("epi-rep").addEventListener("change",function(e){ var k=e.target.getAttribute&&e.target.getAttribute("data-k"); if(k) epiRep[k]=e.target.value; });
+el("epi-rep").addEventListener("input",function(e){ var k=e.target.getAttribute&&e.target.getAttribute("data-k"); if(k) epiRep[k]=e.target.value; });
+function epiSet(i,v){ epiAns[i]=v||""; var s=el("epi-list").querySelector('select[data-i="'+i+'"]'); if(s) s.value=epiAns[i]; }
+function epiRender(){
+  var list=CASE.epi||[], box=el("epi-list"); box.innerHTML=""; epiAns=list.map(function(){ return ""; }); epiCur=-1;
+  el("epi-none").hidden=list.length>0; el("epi-view").hidden=true; el("epi-guide").hidden=!list.length; el("epi-rep").hidden=!list.length||!!CASE.epiView; el("epi-ref").hidden=!(list.length&&CASE.epiView);
+  el("epi-guide").hidden=!list.length||!!CASE.epiView;
+  epiRep={}; Array.prototype.forEach.call(el("epi-rep").querySelectorAll("[data-k]"),function(f){ f.value=f.getAttribute("data-d")||""; });
+  epiRep.afUnit="m";
+  list.forEach(function(ep,i){
+    var row=document.createElement("div"); row.className="epi-row";
+    var b=document.createElement("button"); b.type="button"; b.className="epi-open"; b.setAttribute("data-i",i); b.textContent="波形 "+(i+1);
+    b.addEventListener("click",function(){ epiOpen(i); });
+    var tx=document.createElement("span"); tx.className="epi-tx"; tx.textContent=ep.when+"　"+EPI_CLS[ep.cls]+"　持続 "+(ep.durTxt||epiDur(ep.sec));
+    var s=document.createElement("select"); s.className="epi-ans"; s.setAttribute("data-i",i); s.setAttribute("aria-label","イベント "+(i+1)+" のメモ");
+    var o0=document.createElement("option"); o0.value=""; o0.textContent="メモ（自分の判定）"; s.appendChild(o0);
+    EPI_ORDER.forEach(function(k){ var o=document.createElement("option"); o.value=k; o.textContent=EPI_KIND[k]; s.appendChild(o); });
+    s.addEventListener("change",function(){ epiAns[i]=s.value; });
+    row.appendChild(b); row.appendChild(tx); row.appendChild(s); box.appendChild(row); });
+}
+
 window.PMSIM={ cases:CASES, cur:function(){return CASE;}, par:function(){return P;},
   hid:function(){return H;}, ev:function(){return events;}, goalFails:goalFails, measureOK:measureOK,
   /* 検証用に時間を早送りする（画面は更新しない） */
   fast:function(ms){ var n=Math.ceil(ms/50); for(var i=0;i<n;i++) step(50); },
   danger:dangerHit, years:years, tarp:tarp, thrAt:thrAt, load:loadCase,
+  epi:function(){ var r={}; for(var k in epiRep) r[k]=epiRep[k]; return {list:CASE.epi||[],ans:epiAns.slice(),kinds:EPI_KIND,acts:EPI_ACT,rep:r,truth:epiTruth(CASE)}; }, epiSet:epiSet, epiOpen:epiOpen, epiRepSet:epiRepSet,
   /* 判定の部品（理解度テストのチャレンジモードが、その場で症例を組み立てるのに使う） */
   lib:{outV:G_outV,outA:G_outA,sensV:G_sensV,sensA:G_sensA,xtalk:xtalkCount,tw:tCount,nz:nzCount,ffr:ffrCount,needOut:needOut,refr:refCount,vrefr:vrefCount,mag:magOn,ams:function(){ return amsOn; }} };
 })();
@@ -5126,11 +5506,14 @@ var SET=[
   {cat:"トラブルシューティング", title:"モニタで脈が飛ぶ"},
   {cat:"トラブルシューティング", title:"モニタの脈が急に半分になる"},   /* TARP が長く、洞調律が限界を超えて 2:1 でしか追従できない */
   {cat:"トラブルシューティング", title:"設定は DDD なのに追従しない"},   /* ERI 動作（VVI 65 固定）。設定では戻せないので報告する */
+  {cat:"不整脈解析",         title:"動悸のときの記録が残っている"},   /* イベント画面: 8 件を読み分けて報告書にまとめる（洞頻脈の誤検出あり） */
+  {cat:"不整脈解析",         title:"失神して運ばれてきた"},           /* イベント画面: 持続性VT・VF を見つけて緊急で報告する（FFRW の誤検出あり） */
+  {cat:"不整脈解析",         title:"症状はないが、記録が残っている"},   /* イベント画面: 数拍の NSVT にまぎれた短い VF を見落とさない */
   {cat:"複合問題",           title:"発作と動悸がまざる"},
   {cat:"複合問題",           title:"止まるのと打ちすぎるのが同時に"},
   {cat:"複合問題",           title:"抜けるのは断線か感度か"}
 ];
-var CATS=["至適設定","トラブルシューティング","複合問題"];
+var CATS=["至適設定","トラブルシューティング","不整脈解析","複合問題"];
 var STORE="pmtest.records.v1";
 var SETTLE_MS=10000;     /* 回答確定のあと、この時間だけ波形を進めてから判定する */
 
@@ -5769,6 +6152,7 @@ document.addEventListener("click",function(e){
   if(b.closest("#tx-ov")||b.closest("#tx-start")||b.closest("#tx-bar")) return;
   if(b.getAttribute("role")==="tab"){ log("画面","タブ「"+b.textContent+"」を開く",0,{t:"tab",i:Array.prototype.indexOf.call(b.parentNode.children,b)}); return; }
   var id=b.id;
+  if(b.className==="epi-open"){ var ei=+b.getAttribute("data-i"); log("画面","イベント "+(ei+1)+" の波形を開く",0,{t:"epi",i:ei}); return; }
   if(id==="z-a"||id==="z-v"){ setTimeout(function(){
       var a=id==="z-a"; log("測定",(a?"心房":"心室")+"リード抵抗を測定："+el(a?"r-zA":"r-zV").value+" Ω",0,{t:"z",ch:a?"A":"V",v:el(a?"r-zA":"r-zV").value}); Q.tests++; },0); return; }
   if(id==="btn-ask"){ Q.asked++; setTimeout(function(){ log("医師","医師に確認する　→　"+el("prog-note").textContent,0,{t:"ask"}); },0); return; }
@@ -5779,6 +6163,19 @@ document.addEventListener("click",function(e){
   if(id==="tThrCancel"){ log("記録","閾値テストの読み値を記録せずに閉じる",0,{t:"thrCancel"}); return; }
   if(id==="tAmpStop"){ log("テスト","波高値テストを中止",0,{t:"ampStop"}); return; }
 },true);
+/* イベントの判定（不整脈の種類を選ぶ） */
+document.addEventListener("change",function(e){
+  if(!active||!Q||!e.target||!e.target.getAttribute) return;
+  var rk=e.target.getAttribute("data-k");
+  if(rk&&e.target.closest("#epi-rep")){ var rv=e.target.value, rt=rv;
+    if(e.target.tagName==="SELECT") rt=rv?e.target.options[e.target.selectedIndex].textContent:"未選択";
+    log("報告書",(REPN[rk]||rk)+"："+(rt===""?"空欄":rt),0,{t:"epiRep",k:rk,v:rv}); return; }
+  if(e.target.className!=="epi-ans") return;
+  var i=+e.target.getAttribute("data-i"), v=e.target.value, K=S.epi().kinds;
+  log("メモ","イベント "+(i+1)+" のメモ："+(v?K[v]:"未選択"),0,{t:"epiAns",i:i,v:v});
+},true);
+var REPN={afN:"AT/AF 回数",afLong:"AT/AF 最長持続",afUnit:"AT/AF 最長持続の単位",afBur:"AT/AF burden（%）",svtN:"SVT 回数",nsvtN:"NSVT 回数",nsvtRun:"NSVT 最大連数",
+  vtN:"持続性VT/VF 回数",vtLong:"持続性VT/VF 最長持続（秒）",fakeN:"誤検出・不整脈ではない記録 件数",act:"報告の緊急度"};
 /* キャリパーの読み値 */
 window.addEventListener("pointerup",function(e){
   if(!active||!Q||!e.target||e.target.id!=="scope") return;
@@ -5837,6 +6234,13 @@ function evaluate(){
   (c.goals||[]).forEach(function(g,i){
     var ok=!!g.t(), b0=Q.base[i];
     /* 来院時から満たしていた項目は課題に数えない。崩したときだけ減点する */
+    if(g.rep){
+      /* イベントの報告書。加点の項目は満点の分母に入れず、取れたぶんだけ足す */
+      if(g.bonus) checks.push({kind:"加点",ok:ok,bonus:true,msg:ok?"取れています（"+g.fix()+"）":g.m()});
+      else if(b0.ok&&ok) checks.push({kind:"報告書",ok:true,keep:true,msg:""});
+      else if(b0.ok&&!ok) checks.push({kind:"報告書",ok:false,broke:true,msg:g.m()});
+      else checks.push({kind:"報告書",ok:ok,msg:ok?"合っています（"+g.fix()+"）":g.m()});
+      return; }
     if(b0.ok&&ok) checks.push({kind:"設定",ok:true,keep:true,msg:""});
     else if(b0.ok&&!ok) checks.push({kind:"設定",ok:false,broke:true,msg:g.m()+"（来院時は適正でした）"});
     else checks.push({kind:"設定",ok:ok,msg:ok?"解消できています（来院時の指摘："+b0.msg+"）":g.m()});
@@ -5853,9 +6257,9 @@ function evaluate(){
   if(!paceV&&c.pt.dep) dg.push("ペーシング依存の方を、心室を打たないモード（"+P.mode+"）にしています");
   checks.push({kind:"安全",ok:dg.length===0,keep:dg.length===0,msg:dg.length?dg[0]:""});
   /* 得点＝（達成した課題 − 崩した項目）÷ 課題数。危険な設定で確定したら 0 点 */
-  var pass=0, total=0, broke=0;
-  checks.forEach(function(x){ if(x.keep||x.kind==="安全") return; if(x.broke){ broke++; return; } total++; if(x.ok) pass++; });
-  var score=total?Math.round(Math.max(0,pass-broke)/total*100):(broke?0:100);
+  var pass=0, total=0, broke=0, bonus=0;
+  checks.forEach(function(x){ if(x.keep||x.kind==="安全") return; if(x.bonus){ if(x.ok) bonus++; return; } if(x.broke){ broke++; return; } total++; if(x.ok) pass++; });
+  var score=total?Math.min(100,Math.round(Math.max(0,pass+bonus-broke)/total*100)):(broke?0:100);
   if(dg.length) score=0;
   var mark=dg.length?"危険":score===100?"○":score>=60?"△":"×";
   return {checks:checks,pass:pass,total:total,broke:broke,score:score,mark:mark,danger:dg};
@@ -6212,7 +6616,7 @@ function ghSettings(b){
 /* ===================== プレイバック =====================
    操作ログを時刻どおりに画面へやり直す。波形はその場で計算し直すので、拍の並びは受験時と完全には一致しない。
    再生中は画面の操作を止め、下のバーだけを受け付ける。コメントは記録に保存され、次の再生から吹き出しで出る。 */
-var PANES=["pane-rate","pane-av","pane-ref","pane-out","pane-sens","pane-alg","m-thr","m-amp","m-imp"];
+var PANES=["pane-rate","pane-av","pane-ref","pane-out","pane-sens","pane-alg","m-thr","m-amp","m-imp","pane-epi"];
 var PB={rec:null,q:null,opts:null,clock:0,idx:0,playing:false,speed:1,raf:0,last:0,debt:0,anchor:"scope",simPausedByMe:false,done:false,bubs:[]};
 function simRunning(){ return el("btn-run").textContent==="一時停止"; }
 function fire(e,type){ e.dispatchEvent(new Event(type,{bubbles:true})); }
@@ -6245,6 +6649,9 @@ function applyAct(x,quiet){
   else if(a.t==="r"){ var id=a.k==="pwA"?"rw-aThr":a.k==="pwV"?"rw-vThr":"r-"+a.k, e=el(id); if(e){ e.value=a.v; flash(e,quiet); } }
   else if(a.t==="tab"){ var tb=el("ptabs").children[a.i]; if(tb){ tb.click(); if(!quiet) PB.anchor="ptabs"; } }
   else if(a.t==="ask"){ el("btn-ask").click(); flash(el("btn-ask"),quiet); }
+  else if(a.t==="epi"){ var et=el("ptabs").children[PANES.indexOf("pane-epi")]; if(et&&el("pane-epi").hidden) et.click(); S.epiOpen(a.i); if(!quiet){ PB.anchor="epi-view"; } }
+  else if(a.t==="epiRep"){ var rt2=el("ptabs").children[PANES.indexOf("pane-epi")]; if(!quiet&&rt2&&el("pane-epi").hidden) rt2.click(); S.epiRepSet(a.k,a.v); var rf=el("epi-rep").querySelector('[data-k="'+a.k+'"]'); if(rf) flash(rf,quiet); }
+  else if(a.t==="epiAns"){ S.epiSet(a.i,a.v); var es=el("epi-list").querySelector('select[data-i="'+a.i+'"]'); if(es) flash(es,quiet); }
   else if(a.t==="thrRec"){ if(!el("tThrMemo").hidden){ el("tThrVal").value=a.v; el("tThrRec").click(); } }
   else if(a.t==="thrCancel"){ el("tThrMemo").hidden=true; }
   else if(a.t==="run"){ PB.simWant=a.on; if(simRunning()!==a.on) el("btn-run").click(); }
@@ -6519,7 +6926,7 @@ function begin(name){
   window.addEventListener("afterprint",function(){ document.body.classList.remove("tx-print"); });
 })();
 
-window.PMTEST={ chal:{mods:CH,spec:chalSpec,make:chalNew,seed:function(v){ chalSeed=v; }}, rec:function(){ return REC; }, q:function(){ return Q; }, records:loadRecs, set:QS, pb:PB, gh:GH };
+window.PMTEST={ chal:{mods:CH,spec:chalSpec,make:chalNew,seed:function(v){ chalSeed=v; }}, rec:function(){ return REC; }, q:function(){ return Q; }, records:loadRecs, set:QS, pb:PB, gh:GH, rescore:rescoreRec };
 })();
 </script>
 
