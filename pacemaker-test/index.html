@@ -6835,6 +6835,17 @@ PB.load=function(no,target){
       PB.simWant=on;
       if(!on&&simRunning()) el("btn-run").click();
     }
+    /* 頭出しした位置が「患者にお願い」の途中なら、その動きをやり直して、経過したぶんだけ進める */
+    var mv=null, mran=0, mon=true, mfrom=0;
+    for(var k2=0;k2<PB.idx;k2++){ var xm=q.log[k2], am=xm.a; if(!am) continue;
+      if(am.t==="manv"){ mv=am.k; mran=0; mon=true; mfrom=xm.t; }
+      else if(am.t==="manvStop") mv=null;
+      else if(mv&&am.t==="run"){ if(mon) mran+=xm.t-mfrom; mon=am.on; mfrom=xm.t; } }
+    if(mv&&mon) mran+=target-mfrom;
+    if(mv&&mran<10){
+      try{ S.manv(mv); if(!open) S.fast(Math.max(0,Math.round(mran*1000))); }catch(e){}
+      if(!open){ PB.simWant=mon; if(!mon&&simRunning()) el("btn-run").click(); }
+    }
   }
   PB.clock=target; pbCap(target>0?lastX:q.log[0]); pbMarks(); pbTime(); window.scrollTo(0,0);
 };
