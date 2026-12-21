@@ -6992,13 +6992,13 @@ function pbFlush(){
   var fin=function(err){ SV.busy=false; if(err&&PB.rec===rec&&PB.q) pbCap({t:PB.clock,k:"コメント",m:err}); };
   try{ updateRec(rec,fin); }catch(e){ fin(String(e&&e.message||e)); }
 }
-function bubPlace(b,c,box){
+function bubPlace(b,c,box,stack){
   var r=box.getBoundingClientRect(), bw=b.offsetWidth, bh=b.offsetHeight, vw=document.documentElement.clientWidth;
   var cx=r.left+Math.min(r.width/2,160), left=Math.max(8,Math.min(vw-bw-8,cx-bw/2));
   var up=r.top-bh-12>=4, top=up?r.top-bh-12:r.bottom+12;
   var moved=typeof c.dx==="number"&&typeof c.dy==="number";
   if(moved){ left=Math.max(4,Math.min(vw-bw-4,cx-bw/2+c.dx)); top=top+c.dy; b.classList.add("mv"); }
-  else top+=PB.bubs.length%3*14;
+  else top+=(stack||0)%3*14;
   var docH=Math.max(document.documentElement.scrollHeight,window.innerHeight);
   var ay=Math.max(4,Math.min(docH-bh-4,top+window.scrollY));
   b.style.left=(left+window.scrollX)+"px"; b.style.top=ay+"px";
@@ -7019,7 +7019,11 @@ function bubble(c,fresh){
   var fade=function(){ b.classList.add("out"); setTimeout(kill,600); };
   b._fade=function(){ if(pinned){ pinned=false; fade(); } };
   /* 操作部品は、その吹き出しを押すまで出さない（書いた直後だけは出しておく） */
-  var pin=function(){ b.classList.add("on"); if(pinned) return; pinned=true; clearTimeout(timer); b.classList.remove("out"); if(PB.playing) pbSetPlaying(false); };
+  var stack=PB.bubs.length, pos=null;
+  var pin=function(){
+    if(!b.classList.contains("on")){ b.classList.add("on");      /* 部品が出て大きさが変わるので、置き場所と基準を取り直す */
+      if(pos){ var np=bubPlace(b,c,box,stack); pos.baseL=np.baseL; pos.baseT=np.baseT; } }
+    if(pinned) return; pinned=true; clearTimeout(timer); b.classList.remove("out"); if(PB.playing) pbSetPlaying(false); };
   if(ed){
     var x=mk("button","bx","×"); x.type="button"; x.title="このコメントを消す"; b.appendChild(x);
     var bar=mk("div","bt"), em=mk("button","","◀ 0.5秒"), tl=mk("span","",""), la=mk("button","","0.5秒 ▶");
@@ -7036,7 +7040,7 @@ function bubble(c,fresh){
       var i=PB.rec.comments.indexOf(c); if(i>=0) PB.rec.comments.splice(i,1); kill(); pbMarks(); pbSave(); };
   }
   if(ed&&fresh) b.classList.add("on");
-  var pos=bubPlace(b,c,box);
+  pos=bubPlace(b,c,box,stack);
   if(ed){
     var d0=null;
     b.addEventListener("pointerdown",function(e){ if(e.target.closest("button")) return; pin();
