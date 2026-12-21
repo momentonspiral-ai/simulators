@@ -5180,13 +5180,13 @@ function epiGoals(c){
   if(T.vtN) G.push({rep:true,fix:function(){ return "報告書の「持続性VT/VF 最長持続」は "+T.vtLong+" 秒です"; },
     t:function(){ return epiNear(epiSec("vtLong"),T.vtLong); },
     m:function(){ return "報告書：持続性VT/VF の最長持続は "+T.vtLong+" 秒です（±10% まで）。記入は "+epiSaid("vtLong"," 秒"); }});
-  /* 加点：機器の誤検出を見抜く、報告の緊急度を選ぶ */
-  if(T.fakeN) G.push({rep:true,bonus:true,fix:function(){ return "「誤検出・不整脈ではない記録」は "+T.fakeN+" 件です（イベント "+T.ids.fake.join("・")+"）"; },
+  /* 機器の誤検出を見抜く、報告の緊急度を選ぶ（どちらも通常の採点項目） */
+  if(T.fakeN) G.push({rep:true,fix:function(){ return "「誤検出・不整脈ではない記録」は "+T.fakeN+" 件です（イベント "+T.ids.fake.join("・")+"）"; },
     t:function(){ return epiNum("fakeN")===T.fakeN; },
-    m:function(){ return "加点：報告書の 4 つの分類に入らない記録が "+T.fakeN+" 件あります（イベント "+T.ids.fake.join("・")+"）。"+T.fakeKinds.map(function(k){ return EPI_WHY[k]; }).join("　")+"。記入は "+epiSaid("fakeN"," 件"); }});
-  if(T.act) G.push({rep:true,bonus:true,fix:function(){ return "報告の緊急度は「"+EPI_ACT[T.act]+"」です"; },
+    m:function(){ return "報告書：4 つの分類に入らない記録が "+T.fakeN+" 件あります（イベント "+T.ids.fake.join("・")+"）。"+T.fakeKinds.map(function(k){ return EPI_WHY[k]; }).join("　")+"。記入は "+epiSaid("fakeN"," 件"); }});
+  if(T.act) G.push({rep:true,fix:function(){ return "報告の緊急度は「"+EPI_ACT[T.act]+"」です"; },
     t:function(){ return epiRep.act===T.act; },
-    m:function(){ return "加点：報告の緊急度は「"+EPI_ACT[T.act]+"」です。"+(c.epiActWhy||"")+"　選択は "+(epiRep.act?"「"+(EPI_ACT[epiActNorm(epiRep.act)]||epiRep.act)+"」":"未選択"); }});
+    m:function(){ return "報告書：報告の緊急度は「"+EPI_ACT[T.act]+"」です。"+(c.epiActWhy||"")+"　選択は "+(epiRep.act?"「"+(EPI_ACT[epiActNorm(epiRep.act)]||epiRep.act)+"」":"未選択"); }});
   return G;
 }
 var epiAns=[], epiCur=-1, EPI_PX=0.15;
