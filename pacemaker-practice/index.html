@@ -1496,6 +1496,34 @@ C({ch:3,title:"感度で症状を消してと言われる",
         "ピクッとする感覚は、感度ではなく出力側で起きていることが多いです",
         "感度で症状は消えません。測った値を添えて、先生に確認を取ってください"]}),
 
+C({ch:4,title:"心房細動で脈が遅い人（心室リード1本）",
+ pt:{name:"81歳 男性",dx:"徐脈性心房細動",dep:false,act:"自宅まわりの散歩",impl:"植込み翌日"},
+ chief:"植込み翌日。心房細動が長く続いており、心室リード1本のシングルチャンバ機器が入った。設定は植込み時の仮の値のまま。自己の脈は 40 台で不整、ふらつきとだるさがある。",
+ order:"脈は 60 を切らないようにしておいて。出力と感度は、測ってから決めてくれればいいよ",
+ batt:{v:"3.15 V",y:"9.8 年",st:""},
+ sum:{vp:"—",ap:"—",af:"—",ms:"—",hist:[0,0,0,0,0,0,0,0,0,0],prev:[["前回値","なし（新規）"]]},
+ par:{mode:"VVI",lrl:40,url:130,pav:180,sav:150,pvarp:250,pvab:60,vb:40,ctw:110,vrp:250,
+      outA:2.5,outV:5.0,pwA:0.4,pwV:0.4,sensA:0.3,sensV:5.0,vsp:false,pmt:false,ams:false,ivcp:false,rr:false},
+ /* 心房は細動。房室結節をときどき抜けてくる自己心拍が 44 前後で不整に出る。機器は心室リード1本（single） */
+ hid:{sinus:44,block:"none",pr:180,esc:0,retro:false,va:260,pAmp:0.8,rAmp:7.2,
+      aThr:9.9,vThr:0.7,zA:500,zV:640,tAmp:0.3,ffr:0.1,xk:0.1,xd:45,vxk:0.05,vxd:60,
+      af:true,afAmp:0.8,noise:0,single:true},
+ need:["vThr","rAmp","zV"],
+ goals:[{fix:function(){ return "下限レートを 60〜70 bpm にします（レートタブ）"; },
+         t:function(){return P.lrl>=60&&P.lrl<=70;},
+         m:function(){return "下限レート "+P.lrl+" bpm です。自己の脈が 40 台まで落ちて症状が出ているので、60 は切らないようにします（上げすぎると自己の脈を使えず、電池も減ります）";}},
+        {fix:function(){ return "心室出力を "+(Math.ceil(needOut(thrAt(H.vThr,P.pwV),2)*10-0.001)/10).toFixed(1)+" V あたりまで下げます（出力タブ）"; },
+         t:function(){return P.outV <= thrAt(H.vThr,P.pwV)*4 + 0.001;},
+         m:function(){return "心室出力 "+P.outV.toFixed(1)+" V は閾値の4倍を超えています。2倍あれば十分で、それ以上は電池を減らすだけです";}},
+        G_outV(),G_sensV()],
+ say:{ptOK:"はい、ふらつきが軽くなった気がします",
+      drOK:"うん、これで退院まで様子をみよう。ありがとう",
+      ptNG:"まだ少しふらふらします",
+      drNG:"脈はいくつで打ってる？ 自分の脈はちゃんと拾えてるの"},
+ hints:["この機器は心室リード1本です。決めるのは下限レート、心室の出力、心室の感度の3つです",
+        "心室の閾値とR波高値を測ってください。感度 5.0 mV で自己のR波を拾えていますか",
+        "下限は 60 前後、出力は閾値の2倍、感度はR波高値の半分より細かくします"]}),
+
 C({ch:4,title:"洞不全の人の初期設定",
  pt:{name:"68歳 女性",dx:"洞不全症候群",dep:false,act:"退院後は家事とパート",impl:"植込み翌日"},
  chief:"植込み翌日。房室伝導は正常（PR 165 ms）。失神で搬送された経緯。",
@@ -4075,13 +4103,14 @@ function draw(){
   [Y_AB,Y_VB].forEach(function(y){ cx.beginPath(); cx.moveTo(0,y+.5); cx.lineTo(W,y+.5); cx.stroke(); });
   cx.globalAlpha=.3; cx.beginPath(); cx.moveTo(0,Y_M+.5); cx.lineTo(W,Y_M+.5); cx.stroke(); cx.globalAlpha=1;
 
-  drawTrace(true,Y_AB,CO.a); drawTrace(false,Y_VB,CO.v);
+  if(!H.single) drawTrace(true,Y_AB,CO.a); drawTrace(false,Y_VB,CO.v);
 
   cx.textAlign="center";
   var lastAX={A:-999,V:-999};
   for(var j=0;j<events.length;j++){
     var ev=events[j], x=X(ev.t); if(x<-70||x>W+10) continue;
     var isA=(ev.ch==="A"), col=isA?CO.a:CO.v;
+    if(isA&&H.single) continue;
     if(ev.res==="xtalk"||ev.cause==="NZ") col=CO.al;
     if(ev.tv&&x>110&&x<W-16){
       cx.font="500 "+FS(9.5)+"px 'IBM Plex Mono',monospace"; cx.fillStyle=col; cx.globalAlpha=.95;
@@ -4103,7 +4132,7 @@ function draw(){
   drawIntervals();
   cx.textAlign="left";
   cx.font="500 "+FS(9.5)+"px 'IBM Plex Mono',monospace";
-  lane("A EGM　±"+(CLIP_A_UP/GAIN_A).toFixed(0)+" mV",Y_AL,CO.a);
+  lane(H.single?"心房リードなし（シングルチャンバ）":"A EGM　±"+(CLIP_A_UP/GAIN_A).toFixed(0)+" mV",Y_AL,CO.a);
   lane("MARKER　間隔 ms",Y_S1+14,CO.ink);
   lane("V EGM　±"+(CLIP_V_UP/GAIN_V).toFixed(0)+" mV",Y_VL,CO.v);
   drawCal();
@@ -4117,7 +4146,7 @@ function aV(mv){ return Math.min(CLIP_V_UP,mv*GAIN_V); }
 function drawIntervals(){
   var A=[],V=[],i;
   for(i=0;i<events.length;i++){ var e=events[i]; if(!e.marker) continue;
-    if(e.ch==="A") A.push(e.t); else V.push(e.t); }
+    if(e.ch==="A"){ if(!H.single) A.push(e.t); } else V.push(e.t); }
   cx.font="500 "+FS(9)+"px 'IBM Plex Mono',monospace"; cx.textAlign="center";
   function run(arr,y){
     for(var k=1;k<arr.length;k++){
@@ -4236,6 +4265,19 @@ function badges(){
 }
 
 /* ===================== 症例の読み込み ===================== */
+/* シングルチャンバ（心室リード1本）の機器：hid.single。心房側の設定・測定・波形を出さず、モードは VVI だけにする */
+function singleUI(){
+  var on=!!H.single;
+  document.body.classList.toggle("sc1",on);
+  ["outA","pwA","sensA","polA"].forEach(function(id){ var e=el(id), c=e&&e.closest(".ctl"); if(c) c.hidden=on; });
+  if(el("z-a")) el("z-a").hidden=on;
+  ["aThr","pAmp","zA"].forEach(function(k){ var r=el("r-"+k), pv=el("p-"+k), lb=document.querySelector('label[for="r-'+k+'"]');
+    [r,pv,lb].forEach(function(e){ if(e) e.hidden=on; }); });
+  [["mode","VVI"],["tThrMode","VVI"],["tAmpMode","VVI"],["tThrCh","V"],["tAmpCh","V"]].forEach(function(r){
+    var sel=el(r[0]); if(!sel) return;
+    for(var i=0;i<sel.options.length;i++){ var o=sel.options[i]; o.disabled=on&&(o.value||o.textContent)!==r[1]; }
+    if(on&&sel.id!=="mode"){ sel.value=r[1]; sel.dispatchEvent(new Event("change",{bubbles:true})); } });
+}
 function loadCase(i){
   if(TEST.on) testStop();
   ci=(i+CASES.length)%CASES.length; CASE=CASES[ci];
@@ -4249,10 +4291,11 @@ function loadCase(i){
   escNext=null; condNext=null; noiseNext=null; burstNext=null; burstLeft=0; since=0; cal={t1:null,t2:null,drag:false};
   ["r-aThr","r-vThr","r-pAmp","r-rAmp","r-zA","r-zV"].forEach(function(id){ el(id).value=""; });
   ["rw-aThr","rw-vThr"].forEach(function(id){ el(id).value="0.4"; });
+  singleUI();
   el("pt-name").textContent=CASE.pt.name;
   el("pt-facts").innerHTML="";
   var esct = H.esc>0 ? ("補充調律 "+H.esc+" bpm")
-           : (H.block==="none" ? ("自己房室伝導あり（PR "+H.pr+" ms）") : "補充調律なし");
+           : (H.single&&H.af ? ("自己心拍 "+H.sinus+" bpm 前後（不整）") : H.block==="none" ? ("自己房室伝導あり（PR "+H.pr+" ms）") : "補充調律なし");
   [CASE.pt.dx, esct, CASE.pt.impl, CASE.pt.act].forEach(function(s){
     var sp=document.createElement("span"); sp.textContent=s; el("pt-facts").appendChild(sp); });
   el("pill-case").textContent="第"+CASE.ch+"章 ／ "+CASE.id;
