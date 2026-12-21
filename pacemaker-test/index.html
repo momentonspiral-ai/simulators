@@ -519,7 +519,7 @@ footer.fine .credit{margin-top:9px;color:var(--ink-2);letter-spacing:.04em}
             <span class="epi-fl">誤検出・不整脈ではない記録<small>（ノイズ、機器が作った頻拍など）</small></span>
             <label>件数 <input type="number" min="0" step="1" data-k="fakeN" inputmode="numeric"> 件</label><span></span><span></span>
             <span class="epi-fl">報告の緊急度</span>
-            <label class="epi-wide"><select data-k="act" aria-label="報告の緊急度"><option value="">選ぶ</option><option value="obs">次回の定期チェックで報告</option><option value="day">当日中に主治医へ報告</option><option value="now">ただちに医師へ報告（緊急）</option></select></label>
+            <label class="epi-wide"><select data-k="act" aria-label="報告の緊急度"><option value="">選ぶ</option><option value="norm">通常の報告でよい</option><option value="now">ただちに医師へ報告（緊急）</option></select></label>
           </div>
           <div class="note">該当する記録がない項目は空欄のままにします。持続時間とバーデンは ±10% まで、回数と連数は一致で正解です。記録のない症例では、書かなくて構いません。</div>
         </div>
@@ -3618,7 +3618,7 @@ C({ch:12,title:"動悸のときの記録が残っている",
       {kind:"NSVT",cls:"VHR",when:"2週間前 07:12",sec:1,n:4,seed:52,cl:340},
       {kind:"AT",cls:"AHR",when:"3週間前 16:40",sec:360,seed:5},
       {kind:"SVT",cls:"VHR",when:"3週間前 09:18",sec:55,seed:64,cl:330}],
- epiBur:2, epiAct:"day", epiActWhy:"抗凝固薬を飲んでいない方に、時間単位で続く心房細動が新しく見つかっています。次回の定期チェックまで待たず、その日のうちに主治医へ伝えます。心室は数拍で止まっていて、緊急の対応は要りません。",
+ epiBur:2,
  need:[],
  report:true, ask:"心房細動が 3 時間あまりも記録されてるのか。抗凝固を始めるか検討しないとね。心室のほうは数拍で止まってるなら、次回もう一度見よう",
  goals:[{fix:function(){ return "モードスイッチをオンにします（アルゴリズムタブ）"; },
@@ -3652,7 +3652,7 @@ C({ch:12,title:"失神して運ばれてきた",
       {kind:"NSVT",cls:"VHR",when:"1週間前 21:15",sec:2,n:5,seed:83,base:{vp:true,cl:820}},
       {kind:"NSVT",cls:"VHR",when:"2週間前 05:50",sec:2,n:6,seed:91,cl:345,base:{vp:true,cl:860}},
       {kind:"AT",cls:"AHR",when:"1か月前 10:05",sec:360,seed:5,base:{vp:true,cl:830}}],
- epiAct:"now", epiActWhy:"失神の時刻に心室細動が記録され、その前から持続性の心室頻拍が続けて出ています。ペースメーカでは止められず、次に起きれば命に関わります。その場ですぐ医師に伝えます。",
+ epiActWhy:"失神の時刻に心室細動が記録され、その前から持続性の心室頻拍が続けて出ています。ペースメーカでは止められず、次に起きれば命に関わります。その場ですぐ医師に伝えます。",
  need:["vThr","zV"],
  report:true, ask:"心室頻拍と心室細動が記録されてるのか。失神の原因はそれだね。ペースメーカでは止められないから、すぐ循環器の当番に連絡して、ICD を含めて検討するよ",
  goals:[G_outV(),G_sensV(),G_outA()],
@@ -3680,7 +3680,7 @@ C({ch:12,title:"症状はないが、記録が残っている",
       {kind:"AT",cls:"AHR",when:"1か月前 15:31",sec:120,seed:104,base:{vp:true,cl:850}},
       {kind:"NSVT",cls:"VHR",when:"2か月前 02:17",sec:1,n:4,seed:105,base:{vp:true,cl:900}},
       {kind:"NSVT",cls:"VHR",when:"2か月前 19:55",sec:2,n:6,seed:106,cl:325,base:{vp:true,cl:870}}],
- epiAct:"now", epiActWhy:"6 秒で自然に止まっていて症状もありませんが、記録されているのは心室細動です。短くても、次は止まらないかもしれません。数拍の心室頻拍にまぎれた 1 件を見落とさず、その場で医師に伝えます。",
+ epiActWhy:"6 秒で自然に止まっていて症状もありませんが、記録されているのは心室細動です。短くても、次は止まらないかもしれません。数拍の心室頻拍にまぎれた 1 件を見落とさず、その場で医師に伝えます。",
  need:["vThr"],
  report:true, ask:"症状がなくても心室細動が記録されてるのか。短くても見過ごせないね。すぐ循環器に相談して、ICD への切り替えを検討するよ。よく見つけてくれた",
  goals:[G_outV(),G_sensV(),G_outA()],
@@ -5122,7 +5122,9 @@ readColors(); resize(); layout(); loadCase(0); requestAnimationFrame(frame);
    受講者はイベントごとに判定を選ぶ（epiAns）。判定は症例の goals に自動で加わる（C() を参照）。 */
 var EPI_KIND={AF:"AF（心房細動）",AT:"AT（心房頻拍）",SVT:"SVT（上室頻拍）",NSVT:"NSVT（非持続性心室頻拍）",VT:"持続性VT（心室頻拍）",VF:"VF（心室細動）",FAKE:"誤検出・不整脈ではない"};
 var EPI_ORDER=["AF","AT","SVT","NSVT","VT","VF","FAKE"];
-var EPI_ACT={obs:"次回の定期チェックで報告",day:"当日中に主治医へ報告",now:"ただちに医師へ報告（緊急）"};
+var EPI_ACT={norm:"通常の報告でよい",now:"ただちに医師へ報告（緊急）"};
+/* 以前の3択（次回の定期チェック・当日中）の記録は「通常の報告でよい」として読む */
+function epiActNorm(v){ return (v==="obs"||v==="day")?"norm":v; }
 var EPI_CLS={AHR:"心房高レート",VHR:"心室高レート",TRK:"上限レートでの追従"};
 var EPI_WHY={
   AF:"心房の間隔がばらばらで非常に速く、波の大きさも1拍ごとに変わっています。心室は不規則です。心房細動の所見です",
@@ -5146,7 +5148,7 @@ function epiTruth(c){
     else if(k==="NSVT"){ T.nsvtN++; T.nsvtRun=Math.max(T.nsvtRun,ep.n||7); T.ids.nsvt.push(n); }
     else if(k==="VT"||k==="VF"){ T.vtN++; T.vtLong=Math.max(T.vtLong,ep.sec); T.ids.vt.push(n); }
     else { T.fakeN++; T.ids.fake.push(n); if(T.fakeKinds.indexOf(k)<0) T.fakeKinds.push(k); } });
-  T.bur=c.epiBur; T.act=c.epiAct; return T; }
+  T.bur=c.epiBur; T.act=T.vtN>0?"now":""; /* 緊急度の判定は持続性VT/VFの記録があるときだけ */ return T; }
 var epiRep={};
 function epiNum(k){ var v=parseFloat(epiRep[k]); return isNaN(v)?0:v; }
 function epiSec(k,uk){ return epiNum(k)*({s:1,m:60,h:3600,d:86400}[uk?(epiRep[uk]||"m"):"s"]); }
@@ -5179,7 +5181,7 @@ function epiGoals(c){
     m:function(){ return "加点：報告書の 4 つの分類に入らない記録が "+T.fakeN+" 件あります（イベント "+T.ids.fake.join("・")+"）。"+T.fakeKinds.map(function(k){ return EPI_WHY[k]; }).join("　")+"。記入は "+epiSaid("fakeN"," 件"); }});
   if(T.act) G.push({rep:true,bonus:true,fix:function(){ return "報告の緊急度は「"+EPI_ACT[T.act]+"」です"; },
     t:function(){ return epiRep.act===T.act; },
-    m:function(){ return "加点：報告の緊急度は「"+EPI_ACT[T.act]+"」です。"+(c.epiActWhy||"")+"　選択は "+(epiRep.act?"「"+EPI_ACT[epiRep.act]+"」":"未選択"); }});
+    m:function(){ return "加点：報告の緊急度は「"+EPI_ACT[T.act]+"」です。"+(c.epiActWhy||"")+"　選択は "+(epiRep.act?"「"+(EPI_ACT[epiActNorm(epiRep.act)]||epiRep.act)+"」":"未選択"); }});
   return G;
 }
 var epiAns=[], epiCur=-1, EPI_PX=0.15;
@@ -5316,7 +5318,7 @@ function epiOpen(i){
   Array.prototype.forEach.call(el("epi-list").children,function(r,j){ r.classList.toggle("on",j===i); });
 }
 el("epi-go").addEventListener("click",function(){ var r=el("epi-rep"); if(r.scrollIntoView) r.scrollIntoView({block:"start",behavior:"smooth"}); var f=r.querySelector("input"); if(f) try{ f.focus({preventScroll:true}); }catch(e){} });
-function epiRepSet(k,v){ epiRep[k]=v; var f=el("epi-rep").querySelector('[data-k="'+k+'"]'); if(f) f.value=v; }
+function epiRepSet(k,v){ if(k==="act") v=epiActNorm(v); epiRep[k]=v; var f=el("epi-rep").querySelector('[data-k="'+k+'"]'); if(f) f.value=v; }
 el("epi-rep").addEventListener("change",function(e){ var k=e.target.getAttribute&&e.target.getAttribute("data-k"); if(k) epiRep[k]=e.target.value; });
 el("epi-rep").addEventListener("input",function(e){ var k=e.target.getAttribute&&e.target.getAttribute("data-k"); if(k) epiRep[k]=e.target.value; });
 function epiSet(i,v){ epiAns[i]=v||""; var s=el("epi-list").querySelector('select[data-i="'+i+'"]'); if(s) s.value=epiAns[i]; if(i===epiCur) el("epi-pmemo").value=epiAns[i]; }
