@@ -718,7 +718,7 @@ function showModelList(){
         it.comments.slice().sort(function(a,b2){ return a.t-b2.t; }).forEach(function(cm){ var li=mk("li");
           li.appendChild(mk("span","t",mmss(cm.t))); li.appendChild(mk("span","x",cm.text));
           var cd=mk("button","","削除"); cd.type="button";
-          cd.onclick=function(){ cd.disabled=true; var rest=it.comments.filter(function(x){ return x!==cm; });
+          cd.onclick=function(){ cd.disabled=true; var key=JSON.stringify(cm), hit=false; var rest=it.comments.filter(function(x){ if(!hit&&JSON.stringify(x)===key){ hit=true; return false; } return true; });
             modelComments(q.c.title,rest,function(err){ if(err){ note.hidden=false; note.textContent=err; cd.disabled=false; } else { it.comments=rest; li.remove(); } }); };
           li.appendChild(cd); cl.appendChild(li); });
         box.appendChild(cl); } });
