@@ -1135,6 +1135,7 @@ function loadMcq(i){
     if(done){ next(); return; }
     if(pick<0) return;
     done=true; mcqGrade(pick);
+    var cq=el("tx-certquit"); if(cq) cq.remove();     /* 回答前に開いた終了の確認は、問題数が古いので閉じる */
     if(!certSel.fb){ next(); return; }
     bs.forEach(function(x){ x.disabled=true; });
     mcqMark(bs,Q.mcq); mcqExplain(ex,Q.mcq); ex.hidden=false;
