@@ -9,6 +9,11 @@ import pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 src = (root / "pacemaker-practice" / "index.html").read_text(encoding="utf-8")
 layer = (root / "tools" / "pacemaker-test-layer.html").read_text(encoding="utf-8")
+# デバイス認定士 想定問題の問題集は別ファイルに置き、レイヤの目印の場所に差し込む
+mark = "/*@CERT_QUESTIONS@*/"
+if layer.count(mark) != 1:
+    raise SystemExit("レイヤに想定問題の差し込み位置が見つかりません")
+layer = layer.replace(mark, (root / "tools" / "cert-questions.js").read_text(encoding="utf-8"))
 
 tail = "</body></html>"
 at = src.rfind(tail)

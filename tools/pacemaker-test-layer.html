@@ -56,6 +56,23 @@ details.tx-q>.in{padding:4px 11px 12px;display:flex;flex-direction:column;gap:10
 .tx-log td:nth-child(2){white-space:nowrap;color:var(--ink-2)}
 #tx-copy{width:100%;height:150px;font:11px "IBM Plex Mono",Consolas,monospace;background:var(--panel-2);color:var(--ink);
   border:1px solid var(--line);border-radius:3px}
+/* ---- 認定士 想定問題（5択） ---- */
+body.tx-mcq #tx-ov{background:var(--bg)}   /* うしろの患者の画面は見せない */
+.tx-stem{font-size:15.5px;line-height:1.75;color:var(--ink)}
+.tx-opts{display:flex;flex-direction:column;gap:7px}
+.tx-opt{display:flex;gap:10px;align-items:baseline;text-align:left;width:100%;padding:10px 12px;font-size:14px;line-height:1.6;white-space:normal;height:auto}
+.tx-opt .k{flex:0 0 1.2em;font-weight:700;color:var(--ink-2)}
+.tx-opt .t{flex:1}
+.tx-opt.sel{outline:2px solid var(--pt);outline-offset:-1px}
+.tx-opt.ok{border-color:var(--ok);color:var(--ink)}
+.tx-opt.ok .k{color:var(--ok)}
+.tx-opt.ng{border-color:var(--alarm);color:var(--ink)}
+.tx-opt.ng .k{color:var(--alarm)}
+.tx-opt:disabled{opacity:1;cursor:default}
+.tx-sel{display:flex;flex-wrap:wrap;gap:6px}
+.tx-sel button.on{background:var(--pt);border-color:var(--pt);color:#fff}
+.tx-exp{font-size:14px;line-height:1.75;color:var(--ink);border-left:3px solid var(--alarm);padding:2px 0 2px 12px}
+.tx-exp.ok{border-left-color:var(--ok)}
 /* ---- プレイバック ---- */
 #tx-block{position:fixed;inset:0;z-index:60}
 #tx-bar{position:fixed;left:0;right:0;bottom:0;z-index:65;background:var(--panel);border-top:1px solid var(--line);
@@ -148,6 +165,7 @@ body.tx-play{padding-bottom:120px}
       <button id="tx-chal" type="button">チャレンジモード</button>
       <button id="tx-paper" type="button">論文問題</button>
       <button id="tx-rta" type="button">RTAモード</button>
+      <button id="tx-cert" type="button">デバイス認定士 想定問題</button>
       <button id="tx-shared" type="button">みんなの回答を見る</button>
       <button id="tx-admin" type="button">受験記録を見る</button>
       <a href="../" style="margin-left:auto;font-size:12px;color:var(--ink-2);align-self:center">← 一覧へ</a>
@@ -883,6 +901,7 @@ function showSharedList(){
       var td=mk("td",""); (r.marks||[]).forEach(function(m){ var sp=mk("span","tx-mark "+markCls(m),m); sp.style.cssText="min-width:0;padding:0 4px;margin:0 2px 2px 0;font-size:10.5px"; td.appendChild(sp); });
       if(r.mode==="challenge") td.appendChild(mk("span","","　チャレンジ"));
       if(r.mode==="paper") td.appendChild(mk("span","","　論文問題"));
+      if(r.mode==="cert") td.appendChild(mk("span","","　認定士 想定問題"));
       if(r.mode==="rta") td.appendChild(mk("span","","　"+rtaLabel(r.rta)));
       if(r.comments) td.appendChild(mk("span","","　コメント "+r.comments)); tr.appendChild(td);
       var t2=mk("td","n"), bt=mk("button","primary","見る"); bt.type="button";
@@ -1031,10 +1050,138 @@ var bandWant=false, bandBusy=false;
 function setBand(on){ var b=el("btn-band"); if((b.className==="on")!==on){ bandBusy=true; b.click(); bandBusy=false; } }
 setInterval(function(){ if(active&&Q) setBand(bandWant); },200);
 
+/*@CERT_QUESTIONS@*/
+/* ===================== デバイス認定士 想定問題モード =====================
+   学習指導要綱の項目から出題する。操作に関わる項目は総合演習の症例を実際に操作して答え、それ以外は5択で答える。
+   合言葉は要らない。選択肢は毎回並べ替え、記録には出した文面ごと残す（あとで問題を直しても、当時の内容で読める）。 */
+var CERT_LV={3:"◎",2:"○",1:"△"}, CERT_OPT="pmtest.cert.v1";
+var CERTOPS=[];
+CERT_OPS.forEach(function(o){ for(var i=0;i<S.cases.length;i++) if(S.cases[i].title===o[3]){ CERTOPS.push({cat:CERT_CATS[o[0]],ci:o[0],lv:o[1],item:o[2],idx:i,c:S.cases[i]}); return; }
+  if(window.console) console.warn("想定問題の症例が見つかりません："+o[3]); });
+var CERTQS=CERT_MCQ.map(function(q){ return {cat:CERT_CATS[q[1]],ci:q[1],lv:q[2],item:q[3],mcq:q}; });
+/* sel: cat=-1 は全分野、kind は mix/mcq/op、n=0 は全問、lv はこのレベル以上、fb は1問ごとに解説を出すか */
+var certSel={cat:-1,kind:"mix",n:20,lv:1,fb:true};
+(function(){ try{ var v=JSON.parse(localStorage.getItem(CERT_OPT)||"null"); if(v) for(var k in certSel) if(typeof v[k]===typeof certSel[k]) certSel[k]=v[k]; }catch(e){} })();
+function certPool(){
+  function f(q){ return (certSel.cat<0||q.ci===certSel.cat)&&q.lv>=certSel.lv; }
+  return {mcq:certSel.kind==="op"?[]:CERTQS.filter(f), op:certSel.kind==="mcq"?[]:CERTOPS.filter(f)};
+}
+/* 出題の組み立て。混合では操作問題を全体の15%ほど（最低1問）入れ、5択は分野ごとの問題数に比例して選び、全体を分野順に並べる */
+function certPick(){
+  var p=certPool(), all=p.mcq.length+p.op.length, n=certSel.n?Math.min(certSel.n,all):all;
+  var no=!p.mcq.length?n:!p.op.length?0:certSel.n?Math.max(1,Math.round(n*0.15)):p.op.length;
+  no=Math.max(n-p.mcq.length,Math.min(no,p.op.length,n));
+  function take(list,k){
+    var g={}, out=[]; rtaShuffle(list).forEach(function(q){ (g[q.ci]=g[q.ci]||[]).push(q); });
+    var ks=Object.keys(g), rest=[];
+    ks.forEach(function(c){ var x=g[c].length*k/list.length, w=Math.floor(x); out=out.concat(g[c].slice(0,w)); if(g[c].length>w) rest.push({q:g[c][w],r:x-w}); });
+    rtaShuffle(rest).sort(function(a,b){ return b.r-a.r; }).slice(0,k-out.length).forEach(function(z){ out.push(z.q); });
+    return out;
+  }
+  return take(p.mcq,n-no).concat(take(p.op,no)).sort(function(a,b){ return a.ci-b.ci||(a.mcq?0:1)-(b.mcq?0:1); });
+}
+function showCert(){
+  if(!el("tx-name").value.trim()){ el("tx-err").hidden=false; el("tx-err").className="note warn"; el("tx-err").textContent="氏名を入れてください。"; el("tx-name").focus(); return; }
+  var b=sheet("デバイス認定士 想定問題","5択 "+CERTQS.length+" 問・操作 "+CERTOPS.length+" 問");
+  b.appendChild(mk("div","note","植込み型心臓不整脈デバイス認定士の学習指導要綱の項目に沿った、自作の想定問題です（過去問ではありません）。デバイスの操作に関わる項目は実際に操作して、それ以外は5択で答えます。"));
+  var st=mk("div","note");
+  function row(label,key,opts){
+    b.appendChild(mk("div","tx-h",label)); var r=mk("div","tx-sel"), bs=[];
+    opts.forEach(function(o){ var bt=mk("button","",o[0]); bt.type="button"; bt.setAttribute("data-k",key+":"+o[1]);
+      bt.onclick=function(){ certSel[key]=o[1]; upd(); }; bs.push([bt,o[1],key]); r.appendChild(bt); });
+    btns=btns.concat(bs); b.appendChild(r);
+  }
+  var btns=[];
+  row("分野","cat",[["全分野",-1]].concat(CERT_CATS.map(function(c,i){ return [c,i]; })));
+  row("形式","kind",[["5択と操作","mix"],["5択だけ","mcq"],["操作だけ","op"]]);
+  row("要綱の必須レベル","lv",[["すべて",1],["◎と○",2],["◎だけ",3]]);
+  row("問題数","n",[["10 問",10],["20 問",20],["60 問（本番と同じ数）",60],["全問",0]]);
+  row("5択の解説","fb",[["1問ごとに見る",true],["最後にまとめて見る",false]]);
+  b.appendChild(st);
+  var br=btnrow(b,[["戻る","",closeSheet],["始める","save",function(){
+    try{ localStorage.setItem(CERT_OPT,JSON.stringify(certSel)); }catch(e){}
+    closeSheet(); startMode="cert"; start(); }]]);
+  function upd(){
+    btns.forEach(function(x){ var on=certSel[x[2]]===x[1]; x[0].className=on?"on":""; x[0].setAttribute("aria-pressed",on?"true":"false"); });
+    var p=certPool(), all=p.mcq.length+p.op.length, n=certSel.n?Math.min(certSel.n,all):all;
+    st.className="note"+(all?"":" warn"); st.id="tx-certn";
+    st.textContent=all?"この条件の問題は、5択 "+p.mcq.length+" 問、操作 "+p.op.length+" 問です。この中から "+n+" 問を出題します。":"この条件に合う問題がありません。条件を変えてください。";
+    br.lastChild.disabled=!all;
+  }
+  upd();
+}
+/* 5択の画面。シートで全面を覆うので、うしろのプログラマは操作できない */
+function loadMcq(i){
+  var q=QS[i], m=q.mcq, ord=rtaShuffle([0,1,2,3,4]), pick=-1, done=false;
+  qi=i; active=false; el("tx-pause").hidden=true;
+  if(simRunning()) el("btn-run").click();
+  Q={no:i+1,cat:q.cat,title:"［"+m[0]+"］"+q.item,kind:"mcq",t0:Date.now(),log:[],changes:0,tests:0,asked:0,diff:[]};
+  Q.mcq={id:m[0],lv:q.lv,stem:m[4],opts:ord.map(function(k){ return m[5][k]; }),ans:ord.indexOf(0),pick:-1,exp:m[6]};
+  if(m[7]) Q.mcq.src=CERT_SRC[m[7]];
+  log("出題","問 "+(i+1)+"（"+q.cat+"）を開始");
+  var b=sheet("問 "+(i+1)+" / "+QS.length,q.cat);
+  document.body.classList.add("tx-mcq");
+  b.appendChild(mk("div","tx-h","要綱の項目　"+CERT_LV[q.lv]+" "+q.item));
+  b.appendChild(mk("div","tx-stem",m[4]));
+  var box=mk("div","tx-opts"), bs=Q.mcq.opts.map(function(t,k){
+    var bt=mk("button","tx-opt"); bt.type="button"; bt.appendChild(mk("span","k","abcde".charAt(k))); bt.appendChild(mk("span","t",t));
+    bt.onclick=function(){ if(done) return; if(pick!==k) log("選択","abcde".charAt(k)+" を選択"); pick=k;
+      bs.forEach(function(x,j){ x.classList.toggle("sel",j===k); x.setAttribute("aria-pressed",j===k?"true":"false"); }); go.disabled=false; };
+    box.appendChild(bt); return bt; });
+  b.appendChild(box);
+  var ex=mk("div",""); ex.hidden=true; b.appendChild(ex);
+  var last=i===QS.length-1;
+  var rw=btnrow(b,[["ここまでで終了","",function(){ certQuit(done); }],[last?"回答を確定して終了":certSel.fb?"回答を確定":"回答を確定して次へ","save",function(){
+    if(done){ next(); return; }
+    if(pick<0) return;
+    done=true; mcqGrade(pick);
+    if(!certSel.fb){ next(); return; }
+    bs.forEach(function(x){ x.disabled=true; });
+    mcqMark(bs,Q.mcq); mcqExplain(ex,Q.mcq); ex.hidden=false;
+    go.textContent=last?"結果を見る":"次の問題へ"; go.focus();
+  }]]);
+  var go=rw.lastChild; go.disabled=true;
+  function next(){ REC.questions.push(Q); Q=null; closeSheet(); nextQ(); }
+}
+function mcqGrade(pick){
+  var m=Q.mcq, ok=pick===m.ans; m.pick=pick;
+  log("回答","abcde".charAt(pick)+" で確定");
+  Q.sec=Math.round((Date.now()-Q.t0)/1000); delete Q.t0;
+  Q.checks=[{kind:"5択",ok:ok,msg:ok?"正解です":"正解は「"+m.opts[m.ans]+"」です（回答「"+m.opts[pick]+"」）"}];
+  Q.pass=ok?1:0; Q.total=1; Q.broke=0; Q.score=ok?100:0; Q.mark=ok?"○":"×"; Q.danger=[];
+}
+function mcqMark(bs,m){ bs.forEach(function(x,k){ if(k===m.ans){ x.classList.add("ok"); x.firstChild.textContent="○"; } else if(k===m.pick){ x.classList.add("ng"); x.firstChild.textContent="×"; } }); }
+function mcqExplain(box,m){
+  box.appendChild(mk("div","tx-h",m.pick===m.ans?"正解":"不正解"));
+  box.appendChild(mk("div","tx-exp"+(m.pick===m.ans?" ok":""),m.exp));
+  if(m.src){ var s=mk("div","note"); s.style.marginTop="6px"; s.appendChild(document.createTextNode("参考　"+m.src[0]+"　"));
+    /* みんなの回答の写しも読むので、リンクにするのは https だけ */
+    if(/^https:\/\//.test(m.src[1])){ var a=mk("a","","開く"); a.href=m.src[1]; a.target="_blank"; a.rel="noopener"; s.appendChild(a); } box.appendChild(s); }
+}
+function mcqReview(inn,m){
+  inn.appendChild(mk("div","tx-stem",m.stem));
+  var box=mk("div","tx-opts"), bs=m.opts.map(function(t,k){ var x=mk("div","tx-opt"); x.appendChild(mk("span","k","abcde".charAt(k))); x.appendChild(mk("span","t",t)); box.appendChild(x); return x; });
+  mcqMark(bs,m); inn.appendChild(box); mcqExplain(inn,m);
+}
+/* 途中で終える。解き終えた問題だけで採点する（答えていない問題は数えない） */
+function certQuit(answered){
+  var b2=el("tx-body"), old=b2.querySelector("#tx-certquit"); if(old){ old.remove(); return; }
+  var n=REC.questions.length+(answered?1:0), d=mk("div","note warn"); d.id="tx-certquit";
+  d.appendChild(mk("div","",n?"回答した "+n+" 問だけで採点して終わります。残りの問題は数えません。":"まだ回答した問題がないので、記録を残さずに終わります。"));
+  btnrow(d,[["終了する","save",function(){
+    if(answered) REC.questions.push(Q);
+    Q=null; closeSheet(); document.body.classList.remove("tx-mcq");
+    if(REC.questions.length) finish(); else { REC=null; qi=-1; showStart(); } }]]).style.marginTop="6px";
+  b2.appendChild(d);
+}
+function nextQ(){ if(qi+1<QS.length) loadQ(qi+1); else finish(); }
+
 /* ===================== 出題 ===================== */
 function snapshotP(){ var P=S.par(), o={}; for(var k in PN){ o[k]=(k==="polA"||k==="polV")?(P[k]||"bi"):P[k]; } return o; }
 function loadQ(i){
   qi=i; var q=QS[i];
+  if(q.mcq){ loadMcq(i); return; }
+  document.body.classList.remove("tx-mcq");
   active=false;
   S.load(q.idx);
   el("pill-case").textContent="問 "+(i+1)+" / "+QS.length+"　"+q.cat;
@@ -1051,6 +1198,7 @@ function loadQ(i){
   var base=(q.c.goals||[]).map(function(g){ var ok=!!g.t(); return {ok:ok,msg:ok?"":g.m()}; });
   Q={no:i+1,cat:q.cat,title:q.c.title,caseId:q.c.id,t0:Date.now(),initial:snapshotP(),log:[],changes:0,tests:0,asked:0,base:base};
   if(q.gen) Q.gen=q.gen;
+  if(q.item) Q.item=q.item;
   el("tx-pause").hidden=!(REC&&!REC.mode);
   active=true;
   log("出題","問 "+(i+1)+"（"+q.cat+"）を開始："+q.c.chief+"　医師「"+q.c.order+"」");
@@ -1116,6 +1264,7 @@ function rescoreRec(rec){
   var keepQ=Q, keepA=active, changed=[];
   active=false;
   rec.questions.forEach(function(q){
+    if(q.mcq) return;     /* 5択は当時の正解で採点済み */
     var idx=caseOf(q); if(idx<0) return;
     S.load(idx); S.fast(SETTLE_MS);
     var c=S.cur();
@@ -1154,7 +1303,7 @@ function submit(){
   delete Q.t0;
   if(Q.gen) Q.title="チャレンジ："+Q.gen.mods.map(function(m){ return CH[m].label; }).join(" ＋ ");
   REC.questions.push(Q); Q=null;
-  if(qi+1<QS.length) loadQ(qi+1); else finish();
+  nextQ();
 }
 
 /* 保存ボタンは総合演習の振り返りを出さず、回答の確定として扱う */
@@ -1240,6 +1389,7 @@ function pauseNote(){
     btnrow(b,[["やめる","",closeSheet],["捨てる","",function(){ pauseClear(); closeSheet(); pauseNote(); }]]); }]]));
 }
 function finish(){
+  document.body.classList.remove("tx-mcq");
   REC.finishedAt=Date.now();
   var sum=0; REC.questions.forEach(function(q){ sum+=q.score; });
   REC.score=REC.questions.length?Math.round(sum/REC.questions.length):0;
@@ -1277,9 +1427,11 @@ function renderRecord(b,rec,opts){
     s.appendChild(mk("span","tx-mark "+markCls(q.mark),q.mark));
     s.appendChild(mk("span","","問 "+q.no+"　"+q.title));
     s.appendChild(mk("span","sp"));
-    s.appendChild(mk("span","m",q.cat+"　"+q.score+" 点　課題 "+q.pass+"/"+q.total+(q.broke?"　崩した設定 "+q.broke:"")+"　"+mmss(q.sec)+"　操作 "+q.log.length+" 件"));
+    s.appendChild(mk("span","m",q.mcq?q.cat+"　5択　"+mmss(q.sec):q.cat+"　"+q.score+" 点　課題 "+q.pass+"/"+q.total+(q.broke?"　崩した設定 "+q.broke:"")+"　"+mmss(q.sec)+"　操作 "+q.log.length+" 件"));
     d.appendChild(s);
     var inn=mk("div","in");
+    if(q.mcq){ mcqReview(inn,q.mcq); d.appendChild(inn); b.appendChild(d); return; }
+    if(q.item) inn.appendChild(mk("div","tx-h","要綱の項目　"+q.item));
     inn.appendChild(mk("div","tx-h","採点項目"));
     var ul=mk("ul","tx-chk"), okSet=0;
     q.checks.forEach(function(x){ if(x.keep){ if(x.kind==="設定") okSet++; return; }
@@ -1325,7 +1477,8 @@ function showResult(rec,fresh,back,openQ){
   if(openQ){ var dq=b.querySelectorAll("details.tx-q")[openQ-1]; if(dq){ dq.open=true; setTimeout(function(){ dq.scrollIntoView({block:"start"}); },0); } }
   var gn=mk("div","note"); gn.id="tx-ghnote"; gn.hidden=true; b.appendChild(gn);
   if(fresh&&GH.on()) ghNote("GitHub に記録を送っています…");
-  if(fresh){ var pw=mk("div","mb tx-noprint"); pw.id="tx-passbox"; pw.appendChild(mk("b","","みんなの回答の合言葉"));
+  /* 想定問題は合言葉なしで受けられるので、ここでは合言葉を出さない */
+  if(fresh&&rec.mode!=="cert"){ var pw=mk("div","mb tx-noprint"); pw.id="tx-passbox"; pw.appendChild(mk("b","","みんなの回答の合言葉"));
     var pv2=mk("div","",passWord()); pv2.id="tx-password"; pv2.style.cssText="font-size:22px;font-weight:700;letter-spacing:.2em;margin:4px 0"; pw.appendChild(pv2);
     pw.appendChild(document.createTextNode("最後までおつかれさまでした。開始画面の「みんなの回答を見る」でこの合言葉を入れると、ほかの人の操作を再生して見られます。まだ受けていない人には教えないでください。"));
     b.appendChild(pw); }
@@ -1340,6 +1493,7 @@ function showResult(rec,fresh,back,openQ){
     ["操作ログを保存（CSV）","",function(){ download(fname(rec,"csv"),logCsv([rec]),"text/csv"); }],
     ["印刷","",function(){ var ds=el("tx-body").querySelectorAll("details"); for(var i=0;i<ds.length;i++) ds[i].open=true;
        document.body.classList.add("tx-print"); window.print(); }],
+    (fresh&&rec.mode==="cert")?["もう一度、想定問題を解く","",function(){ closeSheet(); showStart(); showCert(); }]:null,
     (fresh&&rec.mode==="paper")?["別の論文問題を選ぶ","",function(){ closeSheet(); showStart(); showPaperList(); }]:null,
     back==="shared"?["みんなの回答に戻る","",showShared]:back?["一覧に戻る","",showAdmin]:["終了","",function(){ closeSheet(); showStart(); }]]);
   if(!fresh&&(back===true||(back==="shared"&&GH.on()))){
@@ -1728,7 +1882,7 @@ PB.open=function(rec,no,opts){
   el("tx-pwho").textContent=rec.name;
   el("tx-pcm").hidden=(PB.opts.back==="shared"&&!GH.on())||(!!PB.opts.model&&!rec.model);     /* 公開された回答は、鍵のない端末では見るだけ */
   var sel=el("tx-pq"); sel.innerHTML="";
-  rec.questions.forEach(function(q){ var o=mk("option","","問 "+q.no+"　"+q.title+"（"+q.score+" 点）"); o.value=String(q.no); sel.appendChild(o); });
+  rec.questions.forEach(function(q){ if(q.mcq) return; var o=mk("option","","問 "+q.no+"　"+q.title+"（"+q.score+" 点）"); o.value=String(q.no); sel.appendChild(o); });
   PB.speed=parseFloat(el("tx-pspd").value)||1;
   PB.load(no,0); pbSetPlaying(true);
   if(!PB.raf) PB.raf=requestAnimationFrame(pbFrame);
@@ -1851,6 +2005,7 @@ function begin(name){
     REC.test="ペースメーカ理解度テスト チャレンジモード"; REC.mode="challenge";
     QS=[{cat:"チャレンジ",idx:chalSlot,c:cc,gen:sp}]; }
   else if(startMode==="paper"){ REC.test="ペースメーカ理解度テスト 論文問題"; REC.mode="paper"; QS=[PAPERQS[paperPick]||PAPERQS[0]]; }
+  else if(startMode==="cert"){ REC.test="ペースメーカ理解度テスト デバイス認定士 想定問題"; REC.mode="cert"; QS=certPick(); }
   else if(startMode==="model"){ REC.test="ペースメーカ理解度テスト 模範解答"; REC.mode="model"; QS=[SETQS[modelPick]||SETQS[0]]; }
   else if(startMode==="rta"){ REC.test="ペースメーカ理解度テスト RTAモード"; REC.mode="rta"; QS=rtaShuffle(SETQS); REC.startedAt=Date.now(); }
   else QS=SETQS;
@@ -1874,12 +2029,14 @@ function begin(name){
     "チャレンジモードは、テストを最後まで解いた人向けの1問勝負です。患者の条件とトラブルが毎回ランダムに組み立てられます（入口で合言葉が要ります）。",
     "論文問題は、症例報告や総説に載った珍しいトラブルをもとにした "+PAPERQS.length+" 問から、1問ずつ選んで解きます。結果の画面に、もとになった論文の要約と、それに照らした評価が出ます（入口で合言葉が要ります）。",
     "RTAモードは、通常のテストで全問 100 点を取った人向けのタイムアタックです。同じ問題を毎回ちがう順番で解き、全問 100 点のときだけタイムが記録になります（入口で合言葉が要ります）。",
+    "デバイス認定士 想定問題は、学習指導要綱の項目に沿った問題集です。操作に関わる項目は操作して、それ以外は5択で答えます。分野や問題数を選べます（合言葉は要りません）。",
     "終わったあと、希望する人はペンネームをつけて、回答を「みんなの回答」に載せられます（任意。氏名と所属は外れます）。"];
   rules.forEach(function(r){ el("tx-rules").appendChild(mk("li","",r)); });
   el("tx-go").addEventListener("click",function(){ startMode=""; start(); });
   el("tx-chal").addEventListener("click",startChal);
   el("tx-paper").addEventListener("click",startPaper);
   el("tx-rta").addEventListener("click",startRta);
+  el("tx-cert").addEventListener("click",showCert);
   (function(){ var pb=mk("button","","テストを中断する"); pb.type="button"; pb.id="tx-pause"; pb.hidden=true; pb.addEventListener("click",pauseAsk);
     var sv=el("btn-save"); sv.parentNode.appendChild(pb); })();
   el("tx-admin").addEventListener("click",showAdmin);
@@ -1890,6 +2047,6 @@ function begin(name){
   window.addEventListener("afterprint",function(){ document.body.classList.remove("tx-print"); });
 })();
 
-window.PMTEST={ chal:{mods:CH,spec:chalSpec,make:chalNew,seed:function(v){ chalSeed=v; }}, rec:function(){ return REC; }, q:function(){ return Q; }, records:loadRecs, set:QS, pb:PB, gh:GH, rescore:rescoreRec };
+window.PMTEST={ cert:{mcq:CERTQS,ops:CERTOPS,sel:certSel,pick:certPick}, chal:{mods:CH,spec:chalSpec,make:chalNew,seed:function(v){ chalSeed=v; }}, rec:function(){ return REC; }, q:function(){ return Q; }, records:loadRecs, set:QS, pb:PB, gh:GH, rescore:rescoreRec };
 })();
 </script>
