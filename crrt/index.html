@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CRRT回路シミュレーター</title>
-<meta name="claude:search" content="CRRT（持続的腎代替療法）の回路を動く図で見るシミュレーター。血液・透析液・補充液・排液の流れを粒子で表示し、JUN-55X系の容量計量とACH-Σの重量計量の回路を切り替えられる。CHDF / CHF / CHD / ECUM、前希釈・後希釈、各流量を変えると流れ、圧、濾過比、浄化量が変わる。部品を順番にたどって役割を確認できる。CHDF circuit flow diagram, hemofilter animation.">
+<meta name="claude:search" content="CRRT（持続的腎代替療法）の回路を動く図で見るシミュレーター。血液・透析液・補充液・排液の流れを粒子で表示し、JUN-55X系の容量計量とACH-Σの重量計量の回路を切り替えられる。CHDF / CHF / CHD / ECUM、前希釈・後希釈、各流量を変えると流れ、圧、濾過比、浄化量が変わる。部品を順番にたどって役割を確認できる。敗血症性ショックに伴う急性腎障害の症例を、適応の判断から処方、治療中の管理、離脱まで通す症例モードと、圧アラームのシナリオがある。CHDF circuit flow diagram, hemofilter animation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -61,6 +61,22 @@ dt{font-size:14px;color:var(--sub)}dd{margin:0;font-weight:900;font-size:26px;li
 #info h3{margin:0;font-size:19px;font-weight:900;line-height:1.3}
 #info p{margin:4px 0 10px;min-height:6.4em;font-size:15px}
 #info .seg button{flex:1}
+#tab{margin-top:8px}#tab button{font-size:17px}
+h2 small{font-weight:500;color:var(--sub);font-size:15px;margin-left:6px}
+#sCards button{display:block;width:100%;text-align:left;margin-top:8px;padding:12px 16px}
+#sCards span{display:block;font-weight:400;font-size:15px;color:var(--sub)}
+#cBrief{margin:6px 0;font-size:15px}
+#cAct button{flex:1 1 46%}
+#sBrief,#cMsg,#sFind,#sMsg{margin:6px 0;font-size:15px}#sFind:empty,#sMsg:empty,#cMsg:empty{display:none}
+#cMsg,#sFind,#sMsg{background:var(--soft);border-radius:8px;padding:10px 14px}
+#cAlarm,#sAlarm{margin:8px 0;padding:10px 14px;border-radius:8px;background:var(--soft);font-weight:700}
+#cAlarm.on,#sAlarm.on{background:var(--head);color:#fff}
+#cRun>.seg,#sRun>.seg{margin-top:18px}
+.tr{display:grid;grid-template-columns:5.2em minmax(0,1fr) 5.6em;align-items:center;gap:8px;border-top:1.5px solid var(--line)}
+.tr b{font-size:15px}.tr output{text-align:right;font-weight:900;font-size:18px;font-variant-numeric:tabular-nums}.tr small{font-size:13px;font-weight:500;margin-left:2px}
+.tr svg{display:block;width:100%;height:46px}.tr path,.tr line{fill:none;vector-effect:non-scaling-stroke}
+#cDone,#sDone{background:var(--soft);border-radius:10px;padding:4px 16px 12px}#cDone:empty,#sDone:empty{display:none}
+#cDone p,#cDone ul,#sDone p,#sDone ul{font-size:15px;margin:6px 0}#cDone ul,#sDone ul{padding-left:0;list-style:none}#cDone h3,#sDone h3{margin:12px 0 0;font-size:16px}
 .dot{display:inline-block;width:.75em;height:.75em;border-radius:50%;margin-right:4px}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}
   #stageBox{margin-inline:-16px;border-bottom:1.5px solid var(--line)}
@@ -77,12 +93,46 @@ dt{font-size:14px;color:var(--sub)}dd{margin:0;font-weight:900;font-size:26px;li
   <svg id="over" viewBox="0 62 800 905" aria-hidden="true"></svg>
 </div></div>
 <div id="panel">
+  <div class="seg" id="tab"></div>
   <h2>装置</h2>
   <div class="seg" id="mc"></div>
   <p class="note" id="mcNote"></p>
+  <section id="cs" hidden>
+    <div id="cIntro"><h2>通し症例</h2><p class="note">敗血症性ショックに伴う急性腎障害の症例を、CRRTの適応を判断するところから、処方、治療中の管理、離脱の判断まで通します。患者の体液・電解質・循環・腎機能が時間とともに変わり、先生の判断で経過が変わります。</p><div id="cCards"></div></div>
+    <div id="cRun">
+      <h2 id="cStage"></h2>
+      <p id="cBrief"></p>
+      <p id="cAlarm" role="status"></p>
+      <h2>患者の状態 <small id="cClock"></small></h2>
+      <div id="cTrend"></div>
+      <p class="note">破線は開始時の値です。グラフを押すと、その時点の値を表示します。</p>
+      <div id="cOps"><div class="seg" id="cAct"></div><p id="cMsg" role="status"></p></div>
+      <div id="cDone"></div>
+      <div class="seg"><button id="cAgain">最初からやり直す</button><button id="cQuit">症例の説明へ</button></div>
+    </div>
+  </section>
+  <section id="scn" hidden>
+    <div id="sList"><h2>シナリオを選ぶ</h2><p class="note">運転中のCHDFで圧が変わっていきます。原因を見立て、操作して対処してください。</p><div id="sCards"></div></div>
+    <div id="sRun">
+      <h2 id="sTitle"></h2><p id="sBrief"></p>
+      <p id="sAlarm" role="status"></p>
+      <div id="sDone"></div>
+      <h2>圧の推移 <small id="sClock"></small></h2>
+      <div id="sTrend"></div>
+      <p class="note">破線は開始時の値です。縦の幅は4つとも同じ目盛りです。</p>
+      <div id="sOps">
+        <h2>確認する</h2><div class="seg" id="sChk"></div><p id="sFind" role="status"></p>
+        <h2>原因の見立て</h2><div class="seg" id="sDx"></div>
+        <h2>対処する</h2><div class="seg" id="sAct"></div><p id="sMsg" role="status"></p>
+      </div>
+      <div class="seg"><button id="sAgain">最初からやり直す</button><button id="sQuit">シナリオ一覧へ</button></div>
+    </div>
+  </section>
+  <div class="fr">
   <h2>モード</h2>
   <div class="seg" id="mode"></div>
   <p class="note" id="modeNote"></p>
+  </div>
   <div id="dilBox"><h2>補充液を入れる場所</h2><div class="seg" id="dil"></div></div>
   <h2>見る流れ</h2>
   <div class="seg" id="focus"></div>
@@ -94,12 +144,16 @@ dt{font-size:14px;color:var(--sub)}dd{margin:0;font-weight:900;font-size:26px;li
   <p class="eq" id="eq"></p>
   <dl class="nums" id="nums"></dl>
   <p class="note" id="ffNote"></p>
+  <div class="fr">
   <h2>回路をたどる</h2>
   <div id="info"><h3 id="pName"></h3><p id="pText"></p><div class="seg"><button id="prev">前の部品</button><button id="next">次の部品</button></div></div>
   <p class="note">図の部品を押しても説明が出ます。</p>
+  </div>
   <h2>この図の見かた</h2>
   <p class="note" style="margin:0">膜の拡大図：<span class="dot" style="background:var(--in)"></span>血球（膜を通らない）　<span class="dot" style="background:var(--eff)"></span>小分子（尿素など。拡散でも濾過でも抜ける）　<span class="dot" style="background:var(--mid)"></span>中分子（主に濾過で抜ける）</p>
   <p class="note" id="src"></p>
+  <p class="note" id="cNote" hidden>患者モデルは、体液の2区画（血管内・間質）、カリウム・重炭酸・乳酸・尿素の産生と除去、心拍出量と血管抵抗から決まる血圧、腎機能の回復、敗血症の重さの時間変化を、連立した常微分方程式で解いています。数値は学習用に調整した暫定の係数によるもので、特定の患者や文献の値を再現するものではありません。判断の基準も学習用の目安です。実際の適応・処方・離脱は、ガイドラインと主治医の判断に従ってください。</p>
+  <p class="note" id="sNote" hidden>シナリオの警報値、進み方の速さ、詰まりの程度は、学習用に決めた仮の値です。実際の警報設定と対応は、機種の取扱説明書と施設の手順に従ってください。</p>
   <p class="note">血液以外の流れは、見えるように実際の比より4倍速くしています。計量チャンバの増減も、動きがわかるよう速めに描いています。圧は、管の太さ・長さと血液の粘度から計算した説明用の値です（ハーゲン・ポアズイユ則。中空糸の中の血液濃縮による粘度上昇も含む）。カテーテル、フィルタ、膜の寸法は仮の値なので、実機の値や正常範囲を示すものではありません。教育用の簡略モデルのため、診療には使用しないでください。</p>
 </div>
 </main>
@@ -121,30 +175,33 @@ const SL=[ // 流量の設定項目
 const MC={
   jun:'容量計量方式。透析液・補充液・濾液をそれぞれ計量チャンバに通し、測った実流量と設定値の差からポンプを補正します。',
   ach:'重量計1台で処理量を量り、目標に合わせてポンプを補正します。透析液と補充液の両方に加温器があります。'};
-let S={mc:'jun',mode:'CHDF',dil:'post',focus:'all',run:!matchMedia('(prefers-reduced-motion: reduce)').matches,slow:false,part:0,
+let S={tab:'free',mc:'jun',mode:'CHDF',dil:'post',focus:'all',run:!matchMedia('(prefers-reduced-motion: reduce)').matches,slow:false,part:0,
   qb:100,qd:500,qs:300,net:50,hct:30,wt:60};
 
 /* 計算 */
+const F={rA:1,rV:1,c:0,stop:false}; // 脱血側・返血側の抵抗の倍率、詰まった中空糸の割合、ポンプ停止
 function calc(){
-  const m=MODES[S.mode],qd=m.d?S.qd:0,qs=m.s?S.qs:0,pre=S.dil==='pre'?qs:0;
-  const qp=S.qb*60*(1-S.hct/100),uf=qs+S.net,eff=qd+uf;
-  const ff=uf/(qp+pre),dose=eff/S.wt*(qp/(qp+pre));
+  const m=MODES[S.mode],on=F.stop?0:1,qd=m.d?S.qd*on:0,qs=m.s?S.qs*on:0,net=S.net*on,pre=S.dil==='pre'?qs:0,CVP=8;
+  if(!on)return{qb:0,qd,qs,net,uf:0,eff:0,ff:0,dose:0,acc:CVP,ret:CVP,inlet:CVP,tmp:0,fil:CVP};
   // 圧：1次元の回路網。管の抵抗はハーゲン・ポアズイユ則、粘度はヘマトクリットの指数式
-  const Q=S.qb/6e7,rbc=Q*S.hct/100,mL=v=>v/3.6e9,CVP=8;
-  const mu=h=>.0012*Math.exp(2.31*h),dp=(q,h,L,d)=>128*mu(h)*L*q/(Math.PI*d**4)/133.3;
+  const mL=v=>v/3.6e9,mu=h=>.0012*Math.exp(2.31*h),dp=(q,h,L,d)=>128*mu(h)*L*q/(Math.PI*d**4)/133.3;
   const line=(q,h)=>dp(q,h,.2,.002)+dp(q,h,1,.0035); // カテーテル片腔＋チューブ
+  // 脱血圧が−220 mmHgに達すると、ポンプは設定どおりに引けなくなる
+  const suck=line(S.qb/6e7,S.hct/100)*F.rA,qb=S.qb*Math.min(1,(CVP+220)/suck);
+  const qp=qb*60*(1-S.hct/100),uf=qs+net,eff=qd+uf,ff=uf/(qp+pre),dose=eff/S.wt*(qp/(qp+pre));
+  const Q=qb/6e7,rbc=Q*S.hct/100,live=1-F.c;
   let q=Q+mL(pre),drop=0;const N=20; // 中空糸 6000本・内径0.2 mm・長さ0.15 m
-  for(let n=0;n<N;n++){q-=mL(uf)/N;drop+=dp(q/6000,Math.min(.8,rbc/q),.15/N,.0002)}
-  const qr=Q-mL(S.net),ret=CVP+line(qr,rbc/qr),inlet=ret+drop,tmp=uf/15;
-  return{qd,qs,uf,eff,ff,dose,acc:CVP-line(Q,S.hct/100),ret,inlet,tmp,fil:(inlet+ret)/2-tmp};
+  for(let n=0;n<N;n++){q=Math.max(rbc/.8,q-mL(uf)/N);drop+=dp(q/(6000*live),rbc/q,.15/N,.0002)}
+  const qr=Q-mL(net),ret=CVP+line(qr,rbc/qr)*F.rV,inlet=ret+drop,tmp=uf/(15*live);
+  return{qb,qd,qs,net,uf,eff,ff,dose,acc:CVP-line(Q,S.hct/100)*F.rA,ret,inlet,tmp,fil:(inlet+ret)/2-tmp};
 }
 let C=calc();
 
 /* 経路。ポンプの所はローラーに沿った半円 */
 const FX=[412,426,440,454,468];
 const P=[
-  {k:'in',c:'--in',w:13,d:'M330 928H238Q228 928 228 918V870Q228 860 218 860H102Q90 860 90 848V663A38 38 0 0 1 90 587V164Q90 150 104 150H426Q440 150 440 164V206',q:()=>S.qb,blood:1},
-  {k:'out',c:'--out',w:13,d:'M440 634V676Q440 690 426 690H254Q240 690 240 704V904Q240 916 252 916H430',q:()=>S.qb,blood:1},
+  {k:'in',c:'--in',w:13,d:'M330 928H238Q228 928 228 918V870Q228 860 218 860H102Q90 860 90 848V663A38 38 0 0 1 90 587V164Q90 150 104 150H426Q440 150 440 164V206',q:()=>C.qb,blood:1},
+  {k:'out',c:'--out',w:13,d:'M440 634V676Q440 690 426 690H254Q240 690 240 704V904Q240 916 252 916H430',q:()=>C.qb,blood:1},
   {k:'dia',c:'--dia',w:9,d:'M610 358V408',q:()=>C.qd,ch:'dia'},
   {k:'dia',c:'--dia',w:9,d:'M610 462V583Q610 595 598 595H569A24 24 0 0 1 521 595H482',q:()=>C.qd},
   {k:'rep',c:'--rep',w:9,d:'M290 285V408',q:()=>C.qs,ch:'rep'},
@@ -153,7 +210,7 @@ const P=[
   {k:'rep',c:'--rep',w:9,d:'M290 578V684',q:()=>S.dil==='post'?C.qs:0},
   {k:'eff',c:'--eff',w:9,d:'M482 245H718Q730 245 730 257V286A24 24 0 0 1 730 334V408',q:()=>C.eff},
   {k:'eff',c:'--eff',w:9,d:'M730 462V752',q:()=>C.eff,ch:'eff'},
-  ...FX.map(x=>({k:'blood',c:'--in',c2:'--out',w:0,r:2.6,gap:15,d:`M440 206Q${x} 212 ${x} 226V614Q${x} 628 440 634`,q:()=>S.qb,blood:1})),
+  ...FX.map((x,i)=>({k:'blood',c:'--in',c2:'--out',w:0,r:2.6,gap:15,d:`M440 206Q${x} 212 ${x} 226V614Q${x} 628 440 634`,q:()=>F.c*5>[2,0,4,1,3][i]+.6?0:C.qb,blood:1})),
   ...[419,433,447,461,475].map(x=>({k:'dia',c:'--dia',c2:'--eff',w:0,r:2.2,gap:19,d:`M482 595H${x}V245H482`,q:()=>C.qd})),
   ...[[412,310],[426,450],[440,370],[454,540],[468,500]].map(([x,y])=>({k:'eff',c:'--eff',w:0,r:2.2,gap:24,d:`M${x} ${y}H${x+7}V245H482`,q:()=>C.uf}))
 ];
@@ -198,7 +255,7 @@ $('under').innerHTML=
  +`<g data-m="ach"><path d="M262 393H758" stroke="var(--ink)" stroke-width="5" stroke-dasharray="3 5"/></g>`
  +P.filter(p=>p.w).map((p,i)=>`<path data-t="${i}" data-k="${p.k}" d="${p.d}" fill="none" stroke="var(${p.c})" stroke-width="${p.w+5}" opacity=".55"/><path data-t="${i}" data-k="${p.k}" d="${p.d}" fill="none" stroke="var(--tube)" stroke-width="${p.w}"/>`).join('')
  +`<rect x="398" y="214" width="84" height="412" rx="10" fill="var(--bg)" stroke="var(--sub)" stroke-width="3"/><path d="M402 216Q440 178 478 216zM402 624Q440 662 478 624z" fill="var(--in)"/>`
- +FX.map(x=>`<path d="M${x} 224V616" stroke="var(--out)" stroke-width="7" opacity=".2"/>`).join('')
+ +FX.map(x=>`<path d="M${x} 224V616" stroke="var(--out)" stroke-width="7" opacity=".2"/><path class="clog" d="M${x} 224V616" stroke="#3a0a14" stroke-width="7" opacity="0"/>`).join('')
  +bag('dia',610,268,'--dia','透析液')+bag('rep',290,195,'--rep','補充液')+bag('eff',730,752,'--eff','排液')
  +cham(240,750)+`<g data-m="jun">${cham(330,150,-18)}</g>`
  +['rep',290,'dia',610,'eff',730].map((n,i,a)=>i%2?'':mch(n,a[i+1])).join('')
@@ -238,7 +295,7 @@ const lens=[];
 const spawn=(m,init)=>Object.assign(m,{x:470+Math.random()*58,y:init?705+Math.random()*165:700-Math.random()*20,s:0});
 for(let i=0;i<40;i++)lens.push(spawn({t:i<8?'r':i<30?'s':'m'},1));
 function stepLens(dt){
-  const v=20+S.qb*.25;
+  if(!C.qb)return;const v=20+C.qb*.25;
   for(const m of lens){
     if(m.s===0){m.y+=v*dt;
       const rate=m.t==='r'?0:m.t==='s'?(C.qd+C.uf)/1000:(C.uf+.12*C.qd)/1000;
@@ -289,8 +346,8 @@ function tick(t){
   if(S.run){
     for(const p of P)p.o+=(p.ch?(M[p.ch].o?120:0):p.blood?p.q():p.q()/60*4)*dt;
     stepM(dt);
-    vein+=60*dt;stepLens(dt);
-    const R={in:[S.qb/38,90,625],rep:[C.qs/15/24,290,500],dia:[C.qd/15/24,545,595],eff:[C.eff/15/24,730,310]};
+    vein+=60*dt;stepLens(dt);stepX(dt);stepK(dt);
+    const R={in:[C.qb/38,90,625],rep:[C.qs/15/24,290,500],dia:[C.qd/15/24,545,595],eff:[C.eff/15/24,730,310]};
     for(const n in R){ang[n]=(ang[n]+R[n][0]*dt*57.3)%360;$('p_'+n).setAttribute('transform',`rotate(${ang[n]} ${R[n][1]} ${R[n][2]})`)}
     draw();
   }
@@ -300,6 +357,7 @@ function tick(t){
 /* 操作部 */
 const f0=v=>Math.round(v).toLocaleString('ja-JP'),sg=v=>(v<0?'−':'')+Math.abs(Math.round(v));
 const seg=(id,o,cur,fn)=>{$(id).innerHTML=Object.entries(o).map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b){fn(b.dataset.v);ui()}}};
+seg('tab',{free:'自由に動かす',cs:'通し症例',scn:'圧のシナリオ'},0,v=>{if(v!==S.tab){quit();cQuit();S.tab=v}});
 seg('mc',{jun:'JUN-55X系',ach:'ACH-Σ'},0,v=>{const n=PARTS[S.part]?.[0];S.mc=v;S.part=Math.max(0,parts().findIndex(p=>p[0]===n))});
 seg('mode',{CHDF:'CHDF',CHF:'CHF',CHD:'CHD',ECUM:'ECUM'},0,v=>S.mode=v);
 seg('dil',{pre:'前希釈',post:'後希釈'},0,v=>S.dil=v);
@@ -311,28 +369,285 @@ const parts=()=>PARTS=ALL.filter(p=>!p[5]||p[5]===S.mc);
 const go=n=>{S.part=(n+PARTS.length)%PARTS.length;ui()};
 $('prev').onclick=()=>go(S.part-1);$('next').onclick=()=>go(S.part+1);
 $('over').onclick=e=>{const p=e.target.dataset?.p;if(p!=null)go(PARTS.indexOf(ALL[p]))};
+/* シナリオ */
+const PTS=[['inlet','入口圧'],['ret','返血圧'],['fil','濾過圧'],['tmp','TMP']];
+const DX={acc:'脱血不良',ret:'返血側の閉塞',clot:'フィルタの凝固',off:'回路外れ'};
+const LIM={acc:-120,ret:150,inlet:200,tmp:200};
+const SC=[
+ {t:'体位変換のあとで',b:'60歳代、敗血症性ショックに伴う急性腎障害。右大腿静脈にカテーテルを留置しています。体位変換が終わって数分後です。',dx:'acc',part:'脱血側カテーテル',
+  set:{qb:100,qd:500,qs:300,net:50,dil:'post',hct:30,wt:60},sec:5,
+  step(x,d){if(x.r>6&&!x.fixed)F.rA=Math.min(18,F.rA+.55*d)},
+  chk:{access:x=>x.fixed?'右股関節は伸び、刺入部の折れはなくなっています。':'右股関節が深く曲がり、カテーテルの刺入部付近が折れています。出血や腫れはありません。',aline:x=>x.fixed?'脱血側のチューブに折れや震えはありません。':'脱血側のチューブが小刻みに震えています。チューブ自体に折れはありません。'},
+  why:'脱血側の抵抗が上がると、脱血圧が強い陰圧になります。引ける血液が減るため、ポンプの表示が100 mL/minのままでも実際の血流は落ち、入口圧と返血圧はそろって下がります。',
+  tip:'血流量を下げると陰圧はやわらぎますが、折れは残ります。まず患者の体位と刺入部から回路をたどります。'},
+ {t:'清拭のあとで',b:'70歳代、心臓手術後の急性腎障害。右内頸静脈にカテーテルを留置しています。清拭とシーツ交換が終わったところです。',dx:'ret',part:'返血側カテーテル',
+  set:{qb:100,qd:500,qs:300,net:50,dil:'post',hct:30,wt:55},sec:5,
+  step(x,d){if(x.r>6&&!x.fixed)F.rV=Math.min(9,F.rV+.24*d)},
+  chk:{vline:x=>x.fixed?'返血側のチューブはまっすぐに戻っています。':'返血側のチューブが患者の肩の下敷きになり、折れています。',chamber:x=>x.fixed?'液面は安定し、血栓は見えません。':'液面が押し上げられています。血栓は見えません。'},
+  why:'返血チャンバより先が狭くなると、返血圧が上がります。その圧は手前にも伝わるので、入口圧と濾過圧も同じくらい上がります。入口圧と返血圧の差とTMPはほとんど変わりません。',
+  tip:'原因が残ったまま血液ポンプを再開すると、すぐにまた圧が上がります。折れを直してから再開します。'},
+ {t:'開始から36時間',b:'50歳代、急性膵炎に伴う急性腎障害。後希釈CHDFを同じ回路で36時間続けています。血流量は80 mL/minです。',dx:'clot',part:'ヘモフィルタ',
+  set:{qb:80,qd:500,qs:900,net:50,dil:'post',hct:36,wt:70},sec:600,
+  step(x,d){F.c=Math.min(.97,F.c+.0125*d*(C.ff/.3)**1.5*(x.anti?.6:1)*(F.stop?2:1))},init(){F.c=.08},
+  chk:{filter:()=>F.c<.25?'中空糸に黒ずみが数本あります。':F.c<.6?'中空糸に黒い筋が増えています。生理食塩液を流しても残ります。':'中空糸の大部分が黒くなり、生理食塩液が流れにくくなっています。',lab:()=>'ACTが目標より短くなっています。'},
+  why:'フィルタの中が詰まると、入口圧だけが上がり、返血圧はほとんど変わりません。通れる膜が減るのでTMPが上がり、濾過圧は下がります。この回路は濾過比が高く、中で血液が濃くなっていました。',
+  tip:'濾過比を下げる方法には、血流量を上げる、補充液を減らす、前希釈にする、があります。完全に詰まると血液を返せないので、その前に返血して交換します。'}];
+const CHK={access:['患者と刺入部','脱血側カテーテル','刺入部に出血、腫れ、折れはありません。体位にも問題はありません。'],aline:['脱血側の回路','血液ポンプ','脱血側のチューブに折れや震えはありません。'],
+  filter:['フィルタ','ヘモフィルタ','中空糸に目立つ黒ずみはありません。'],chamber:['返血チャンバ','返血チャンバと返血圧','液面は安定し、血栓は見えません。'],vline:['返血側の回路','返血側カテーテル','返血側のチューブに折れや外れはありません。'],lab:['凝固の検査値','抗凝固薬の注入','ACTは目標の範囲に入っています。']};
+const ACT={pos:'体位と脱血側の折れを直す',vfix:'返血側の折れを直す',pump:'血液ポンプを止める',anti:'抗凝固薬の調整を医師に相談',swap:'返血して回路を交換'};
+let X=null,K=null,acc4=0,acc5=0;
+const clock=x=>{const v=Math.floor(x.r*x.c.sec/60);return v<60?`${v}分${String(Math.floor(x.r*x.c.sec%60)).padStart(2,'0')}秒`:`${Math.floor(v/60)}時間${String(v%60).padStart(2,'0')}分`};
+const note=t=>X.log.push([clock(X),t]);
+function begin(i){
+  const keep=X?X.keep:{...S};Object.assign(F,{rA:1,rV:1,c:0,stop:false});
+  const c=SC[i];Object.assign(S,c.set,{mode:'CHDF',focus:'all',run:true});c.init?.();C=calc();
+  X={i,c,keep,r:0,log:[],hist:[],base:{...C},alarm:'',first:null,low:0,ok:0,fixed:false,anti:false,dx:null,dx1:null,done:null};
+  $('sTitle').textContent=c.t;$('sBrief').textContent=c.b;$('sFind').textContent=$('sMsg').textContent='';$('sDone').innerHTML='';$('sOps').hidden=false;
+  record();ui();$('panel').scrollIntoView({block:innerWidth>860?'nearest':'start'});
+}
+function quit(){if(!X)return;const k=X.keep,mc=S.mc;X=null;Object.assign(F,{rA:1,rV:1,c:0,stop:false});Object.assign(S,k,{mc})}
+function record(){X.hist.push({r:X.r,acc:C.acc,inlet:C.inlet,ret:C.ret,fil:C.fil,tmp:C.tmp});if(X.hist.length>900)X.hist=X.hist.filter((_,i)=>i%2===0||i===X.hist.length-1)}
+function judge(){ // 警報。上限を超えた圧では装置が血液ポンプを止める
+  const v=S.mc==='ach'?'静脈圧':'返血圧';let a='';
+  if(C.ret>LIM.ret)a=v+' 上限警報。血液ポンプが自動停止しました';
+  else if(C.inlet>LIM.inlet)a='入口圧 上限警報。血液ポンプが自動停止しました';
+  if(a){F.stop=true;C=calc()}
+  else if(F.stop)a=X.alarm||'血液ポンプ停止中';
+  else if(C.acc<LIM.acc)a=S.mc==='ach'?'脱血圧 下限警報':'脱血不良警報';
+  else if(C.tmp>LIM.tmp)a='TMP 上限警報';
+  if(a&&a!==X.alarm){note(a);if(a.includes('警報'))X.first??=X.r}
+  X.alarm=a;
+}
+function stepX(d){
+  if(!X||X.done)return;
+  X.r+=d;X.c.step(X,d);acc4+=d;if(acc4<.25)return;const e=acc4;acc4=0;
+  C=calc();record();judge();
+  X.low=F.stop||C.qb<S.qb*.7?X.low+e:0;
+  X.ok=X.fixed&&!F.stop&&!X.alarm?X.ok+e:0;
+  if(X.low>(X.c.dx==='clot'?30:100))finish('lost');
+  else if(X.ok>5)finish('ok');
+  else if(X.c.dx==='clot'&&X.r>=144)finish('kept');
+  ui();
+}
+const setMsg=t=>$('sMsg').textContent=t;
+function act(k){
+  if(!X||X.done)return;
+  if(k==='pump'){F.stop=!F.stop;X.alarm='';note(F.stop?'血液ポンプを止めた':'血液ポンプを再開した');setMsg(F.stop?'血液ポンプを止めました。ほかのポンプも止まります。止めている間は回路の中の血液が固まりやすくなります。':'血液ポンプを再開しました。');C=calc();judge();return ui()}
+  if(!X.dx)return setMsg('先に「原因の見立て」を選んでください。血液ポンプはいつでも止められます。');
+  note(ACT[k]);const d=X.c.dx;
+  if(k==='pos'||k==='vfix'){
+    if(k===(d==='acc'?'pos':d==='ret'?'vfix':'')){X.fixed=true;F.rA=F.rV=1;setMsg(F.stop?'折れを直しました。血液ポンプを再開してください。':'折れを直しました。圧が戻るか見てください。')}
+    else setMsg(k==='pos'?'体位と脱血側の回路を整えましたが、圧は変わりません。':'返血側の回路を整えましたが、圧は変わりません。')}
+  if(k==='anti'){if(d==='clot'){X.anti=true;setMsg('検査値を伝え、医師の指示で抗凝固薬を調整しました。すでに詰まった中空糸は元に戻りません。')}else setMsg('検査値は目標の範囲です。調整はせず経過を見ることになりました。')}
+  if(k==='swap')finish(d==='clot'?'swap':'waste');
+  C=calc();ui();
+}
+const RES={ok:['治療を続けられました','原因を取り除き、圧が元に戻りました。'],kept:['設定の見直しで回路を持たせました','24時間、完全に詰まらせずに治療を続けました。'],
+  swap:['血液を返して交換できました','完全に詰まる前に返血し、新しい回路に替えました。'],early:['まだ使える回路を交換しました','詰まりは軽い段階でした。圧の変化を見ながら、濾過比を下げて延ばす余地がありました。'],
+  waste:['交換しなくても直せました','回路は詰まっていませんでした。原因を直せば、そのまま続けられる状態でした。'],lost:['回路が凝固しました','血流の低下か停止が長引き、回路の中の血液が固まりました。血液を返せていません。']};
+function finish(k){
+  if(k==='swap'&&F.c<.3)k='early';X.done=k;const c=X.c,[h,t]=RES[k],hit=X.dx1===c.dx;F.stop=k!=='ok'&&k!=='kept';C=calc();
+  note('終了：'+h);$('sOps').hidden=true;
+  $('sDone').innerHTML=`<h2>${h}</h2><p>${t}</p><h3>原因は「${DX[c.dx]}」</h3><p>${X.dx1?`最初の見立ては「${DX[X.dx1]}」で、${hit?'合っていました。':X.dx===c.dx?'途中で正しく見直しています。':'原因とは違いました。'}`:'見立ては選ばれていません。'}</p><p>${c.why}</p><h3>対処のポイント</h3><p>${c.tip}</p><h3>経過</h3><ul>${X.log.map(l=>`<li>${l[0]}　${l[1]}</li>`).join('')}</ul>`;
+  S.part=Math.max(0,PARTS.findIndex(p=>p[0]===c.part));
+  setTimeout(()=>$('sDone').scrollIntoView({block:innerWidth>860?'center':'nearest'}),50);
+}
+const rows=()=>S.mc==='ach'?[['acc','脱血圧'],...PTS.map(p=>p[0]==='ret'?['ret','静脈圧']:p)]:PTS;
+let rowKey='',hov=null;
+function uiX(){
+  const x=X,R=rows(),a=$('sAlarm');a.textContent=x.done?'シナリオ終了':x.alarm||'警報は出ていません';a.classList.toggle('on',!x.done&&!!x.alarm);
+  $('sClock').textContent='経過 '+clock(x)+(x.c.sec>60?'（1秒で10分進みます）':'（1秒で5秒進みます）');
+  if(rowKey!==S.mc){rowKey=S.mc;$('sTrend').innerHTML=R.map(([k,n])=>`<div class="tr"><b>${n}</b><svg viewBox="0 0 100 46" preserveAspectRatio="none" role="img" aria-label="${n}の推移"><line x1="0" x2="100" y1="23" y2="23" stroke="var(--sub)" stroke-width="1" stroke-dasharray="4 4"/><path id="h_${k}" stroke="var(--out)" stroke-width="2" stroke-linejoin="round"/><line id="x_${k}" y1="0" y2="46" stroke="var(--ink)" stroke-width="1"/></svg><output id="n_${k}"></output></div>`).join('')}
+  let span=30;for(const h of x.hist)for(const[k]of R)span=Math.max(span,Math.abs(h[k]-x.base[k]));
+  const T=Math.max(20,x.r),px=h=>h.r/T*100,at=hov==null?x.hist.at(-1):x.hist.reduce((p,h)=>Math.abs(px(h)-hov)<Math.abs(px(p)-hov)?h:p);
+  for(const[k]of R){$('h_'+k).setAttribute('d','M'+x.hist.map(h=>px(h).toFixed(2)+' '+(23-(h[k]-x.base[k])/span*21).toFixed(1)).join('L'));
+    const l=$('x_'+k);l.setAttribute('x1',px(at));l.setAttribute('x2',px(at));l.style.display=hov==null?'none':'';
+    $('n_'+k).innerHTML=sg(at[k])+'<small>mmHg</small>'}
+  for(const b of $('sDx').children)b.setAttribute('aria-pressed',b.dataset.v===x.dx);
+  $('sAct').querySelector('[data-v=pump]').textContent=F.stop?'血液ポンプを再開する':ACT.pump;
+}
+$('sTrend').onpointermove=e=>{if(!X)return;const b=$('sTrend').querySelector('svg').getBoundingClientRect();hov=Math.max(0,Math.min(100,(e.clientX-b.left)/b.width*100));uiX()};
+$('sTrend').onpointerleave=()=>{hov=null;if(X)uiX()};
+$('sCards').innerHTML=SC.map((c,i)=>`<button data-i="${i}">${c.t}<span>${c.b}</span></button>`).join('');
+$('sCards').onclick=e=>{const b=e.target.closest('button');if(b)begin(+b.dataset.i)};
+$('sAgain').onclick=()=>begin(X.i);$('sQuit').onclick=()=>{quit();ui()};
+seg('sChk',Object.fromEntries(Object.entries(CHK).map(([k,v])=>[k,v[0]])),0,k=>{if(!X)return;const c=CHK[k],t=X.c.chk[k]?.(X)||c[2];$('sFind').textContent=t;note('確認：'+c[0]);S.part=Math.max(0,PARTS.findIndex(p=>p[0]===c[1]))});
+seg('sDx',DX,0,k=>{if(!X)return;X.dx=k;X.dx1??=k;note('見立て：'+DX[k])});
+seg('sAct',ACT,0,act);
+
+/* 通し症例の患者モデル。教育用の簡略モデルで、係数は学習用に調整した暫定値 */
+const CP=(v,a,b)=>Math.max(a,Math.min(b,v));
+const PT0={t:0,wt:62,sev:1,rec:.02,nad:.25,vp:3.1,vi:13.4,rbc:1.33,map:0,
+  k:6.4,hco3:14,lac:5.6,bun:52,uo:6,fluid:100,kd:2};
+const hct=p=>p.rbc/(p.rbc+p.vp)*100;
+function stepPt(p,h,cl,net){
+  const kd=p.kd;   // 補充液・透析液のカリウム濃度 mEq/L
+  p.t+=h;
+  p.sev=Math.max(.05,p.sev-h*.02*p.sev*(p.map>=65?1.3:.5));
+  const co=5.2*CP(p.vp/3.1,.35,1.25)*(1+.35*p.sev);       // 心拍出量 L/min
+  p.map=13.1*co*(1-.5*p.sev)*(1+1.35*p.nad);              // 平均血圧 mmHg
+  p.rec=CP(p.rec+h*(p.map>=65?.022*(1-p.sev):-.01),0,1);  // 腎機能の回復
+  p.uo=Math.max(0,430*p.rec*(1-.6*p.sev)*CP(p.vp/3.1,.3,1.3)); // 尿量 mL/h
+  const Vk=.4*p.wt,Vb=.5*p.wt,Vu=.6*p.wt,u=p.uo/1000;
+  p.k=Math.max(2.2,p.k+h*((2.0*p.sev-cl*(p.k-kd)-u*p.k)/Vk+.04*Math.max(0,15-p.hco3)-.03*Math.max(0,p.hco3-14))); // 補充液 K 2 mEq/L。アシドーシスで細胞外へ、補正で細胞内へ
+  p.hco3=CP(p.hco3+h*(cl*(35-p.hco3)-9*p.sev+6*p.rec-u*p.hco3)/Vb,5,34); // 補充液 HCO₃ 35 mEq/L
+  p.lac=Math.max(.5,p.lac+h*(.9*p.sev+.045*Math.max(0,65-p.map)-p.lac*(.35*(1-.3*p.sev)+cl/Vb)));
+  p.bun=Math.max(5,p.bun+h*(26-(cl+u*1.2)*p.bun)/Vu);
+  const J=CP(.3*(p.vi-11.5),0,1.2),leak=.3*p.sev;          // プラズマリフィリングと血管透過性
+  p.vp=Math.max(1.6,p.vp+h*((p.fluid-p.uo-net)/1000+J-leak));
+  p.vi=Math.max(9,p.vi+h*(leak-J));
+}
+const over=p=>p.vp+p.vi-14.6;
+const CROW=[['map','平均血圧','mmHg',0],['uo','尿量','mL/h',0],['k','K','mEq/L',1],['hco3','HCO₃⁻','mEq/L',0],
+  ['lac','乳酸','mmol/L',1],['bun','BUN','mg/dL',0],['ov','体液過剰','L',1],['ht','Hct','%',0]];
+const CACT={
+  start:'CRRTを今すぐ開始する',diur:'利尿薬を使って様子を見る',wait:'適応なし。経過を見る',
+  run:'この処方で開始する',
+  nadUp:'昇圧薬を増やす',nadDn:'昇圧薬を減らす',pos:'体位と脱血側の折れを直す',swap:'返血して回路を交換',kfluid:'カリウム入りの液に変える',wean:'離脱を検討する',
+  stop:'CRRTを中止する',keep:'まだ続ける'};
+const CST=[['適応を判断する','乏尿が続き、高カリウム血症と代謝性アシドーシスがあります。CRRTを始めますか。'],
+  ['処方を決める','モード、流量、補充液の入れ方、除水量を決めます。濾過比が25%を超えないようにします。'],
+  ['治療中の管理','血圧、尿量、検査値を見ながら、除水量と昇圧薬を調整します。回路のトラブルにも対応します。'],
+  ['離脱を判断する','尿が出始めました。CRRTを中止できるか判断します。'],
+  ['振り返り','']];
+function cBegin(){
+  Object.assign(F,{rA:1,rV:1,c:0,stop:false});
+  const keep=K?K.keep:{...S};
+  Object.assign(S,{mode:'CHDF',dil:'post',qb:100,qd:500,qs:300,net:0,wt:PT0.wt,focus:'all',run:true});
+  const p={...PT0};p.map=62;S.hct=hct(p);C=calc();
+  K={keep,p,st:0,hist:[],base:null,log:[],msg:'',alarm:'',done:null,ev:0,evfix:false,late:0,wean:0,
+     mark:{delay:0,ffHigh:0,hypo:0,lowk:0,ovEnd:0,dxEv:0,early:0}};
+  K.base=snapK();cRecord();
+  $('cMsg').textContent='';$('cDone').innerHTML='';$('cOps').hidden=false;
+  ui();$('panel').scrollIntoView({block:innerWidth>860?'nearest':'start'});
+}
+function cQuit(){if(!K)return;const k=K.keep,mc=S.mc;K=null;Object.assign(F,{rA:1,rV:1,c:0,stop:false});Object.assign(S,k,{mc})}
+const snapK=()=>{const p=K.p;return{t:p.t,map:p.map,uo:p.uo,k:p.k,hco3:p.hco3,lac:p.lac,bun:p.bun,ov:over(p),ht:hct(p)}};
+function cRecord(){K.hist.push(snapK());if(K.hist.length>900)K.hist=K.hist.filter((_,i)=>i%2===0||i===K.hist.length-1)}
+const cClock=()=>{const h=K.p.t;return h<1?`${Math.round(h*60)}分`:`${Math.floor(h)}時間${String(Math.round(h%60*60%60)).padStart(2,'0')}分`};
+const cNote=t=>K.log.push([cClock(),t]);
+function cAlarm(){
+  const p=K.p;let a='';
+  if(p.k<3.5)a='低カリウム血症（K '+p.k.toFixed(1)+'）。補充液のカリウムを上げられます';
+  else if(p.map>=92&&p.nad>0)a='血圧が高めです。昇圧薬を減らせます';
+  if(p.k>=6.5)a='高カリウム血症（K '+p.k.toFixed(1)+'）。不整脈の危険があります';
+  else if(p.map<60)a='血圧低下（平均血圧 '+Math.round(p.map)+' mmHg）';
+  else if(F.stop)a='血液ポンプ停止中';
+  else if(C.acc<LIM.acc)a=S.mc==='ach'?'脱血圧 下限警報':'脱血不良警報';
+  else if(C.ff>.25)a='濾過比が25%を超えています。フィルタが詰まりやすくなります';
+  else if(C.tmp>LIM.tmp)a='TMP 上限警報';
+  if(a&&a!==K.alarm)cNote(a);
+  K.alarm=a;
+}
+function stepK(d){
+  if(!K||K.done||K.st===4)return;
+  acc5+=d;if(acc5<.2)return;const e=acc5;acc5=0;
+  const h=e*(K.st===0?.05:.25);            // 1秒 ≒ 適応15分 / 治療中75分
+  const on=K.st>=2&&!F.stop,cl=on?C.eff/1000*(S.dil==='pre'?(S.qb*60*(1-S.hct/100))/(S.qb*60*(1-S.hct/100)+C.qs):1):0;
+  stepPt(K.p,h,cl,on?C.net:0);
+  if(on){F.c=Math.min(.97,F.c+h*.028*(C.ff/.25)**1.5);
+    if(K.p.t>10&&!K.evfix){K.ev=1;F.rA=Math.min(16,F.rA+h*2.2)}
+    if(K.p.vp<2.4)F.rA=Math.max(F.rA,1+(2.4-K.p.vp)*5)}  // 血管内が減ると脱血しにくくなる
+  S.hct=CP(hct(K.p),20,55);C=calc();cRecord();cAlarm();
+  if(K.st===0){K.mark.delay=K.p.t;if(K.p.k>=7.0)return cFinish('arr')}
+  if(K.st>=2){
+    if(C.ff>.25)K.mark.ffHigh+=h;
+    if(K.p.map<60)K.mark.hypo+=h;
+    if(K.p.k<3.5)K.mark.lowk+=h;
+    if(F.stop||C.qb<S.qb*.7)K.late+=h;else K.late=0;
+    if(K.late>1.5)return cFinish('clotted');
+    if(K.st===2&&K.p.uo>=17&&K.p.k<5.5&&K.p.lac<2.2)K.st=3,cNote('尿量が回復（離脱の判断へ）');
+    if(K.p.t>60)return cFinish('long');
+  }
+  ui();
+}
+function cAct(k){
+  if(!K||K.done)return;$('cMsg').textContent='';const p=K.p,m=t=>$('cMsg').textContent=t;cNote(CACT[k]);
+  if(k==='start'){K.st=1;return m('適応ありと判断しました。処方を決めます。'),ui()}
+  if(k==='diur'){p.fluid+=0;p.k+=.25;return m('利尿薬を投与しましたが、尿量は増えません。カリウムはさらに上がっています。'),ui()}
+  if(k==='wait'){p.k+=.4;return m('経過を見る間にカリウムが上がりました。心電図に注意が必要です。'),ui()}
+  if(k==='run'){if(C.ff>.25)return m('このままでは濾過比が25%を超えます。血流量を上げるか、補充液を減らすか、前希釈にしてください。');
+    K.st=2;K.mark.dxEv=0;return m('CRRTを開始しました。血圧と尿量、検査値を見ながら調整してください。'),ui()}
+  if(k==='nadUp'){p.nad=Math.min(.6,p.nad+.05);return m('昇圧薬を増やしました（'+p.nad.toFixed(2)+' µg/kg/min 相当）。'),ui()}
+  if(k==='nadDn'){p.nad=Math.max(0,p.nad-.05);return m('昇圧薬を減らしました（'+p.nad.toFixed(2)+' µg/kg/min 相当）。'),ui()}
+  if(k==='kfluid'){p.kd=p.kd>3?2:4;return m(p.kd>3?'カリウム 4 mEq/L の液に変えました。':'カリウム 2 mEq/L の液に戻しました。'),ui()}
+  if(k==='pos'){if(K.ev){K.evfix=true;K.ev=0;F.rA=1;K.mark.dxEv=1;m('体位と脱血側の折れを直しました。脱血圧が戻ります。')}else m('体位と回路を整えましたが、脱血圧は変わりません。');return ui()}
+  if(k==='swap'){if(F.c<.3)return m('フィルタはまだ使えます。交換せずに続けられます。');F.c=0;F.stop=false;K.late=0;return m('返血して新しい回路に替えました。'),ui()}
+  if(k==='wean'){K.st=3;return m('離脱の判断に進みます。'),ui()}
+  if(k==='keep'){K.wean++;return m('CRRTを続けます。'),ui()}
+  if(k==='stop')return cFinish('stop');
+}
+const CRES={stop:['CRRTを離脱できました','尿量が戻り、電解質と酸塩基も落ち着いた状態で中止できました。'],
+  early:['離脱が早すぎました','中止の時点で尿量か検査値が戻りきっておらず、再開が必要になります。'],
+  arr:['カリウムが危険な値になりました','開始を待つ間に高カリウム血症が進みました。'],
+  clotted:['回路が凝固しました','血流の低下か停止が長引き、回路の中の血液が固まりました。'],
+  long:['治療が長引いています','60時間が過ぎました。経過をここで区切ります。']};
+function cFinish(k){
+  const p=K.p;
+  if(k==='stop'&&(p.uo<17||p.k>=5.5||p.lac>=2.2||p.map<65))k='early';
+  K.done=k;const[h,t]=CRES[k];cNote('終了：'+h);$('cOps').hidden=true;F.stop=true;C=calc();
+  const items=[
+    ['適応の判断',K.mark.delay<=3,'高カリウム血症と乏尿がそろった時点で開始しました。','開始まで'+K.mark.delay.toFixed(1)+'時間かかりました。その間にカリウムが上がっています。'],
+    ['処方（濾過比）',K.mark.ffHigh<1,'濾過比を25%以下に保てました。','濾過比が25%を超えていた時間が'+K.mark.ffHigh.toFixed(1)+'時間ありました。フィルタが詰まりやすくなります。'],
+    ['除水と血圧',K.mark.hypo<2,'平均血圧を保ったまま除水できました。','平均血圧が60 mmHg未満だった時間が'+K.mark.hypo.toFixed(1)+'時間ありました。除水量を下げるか、昇圧薬の調整が必要でした。'],
+    ['カリウム',K.mark.lowk<1,'カリウムを3.5〜5.5 mEq/Lの範囲に保てました。','カリウムが3.5 mEq/L未満だった時間が'+K.mark.lowk.toFixed(1)+'時間ありました。補充液のカリウムを上げる調整ができました。'],
+    ['トラブル対応',!K.evfix?null:true,'脱血不良に気づいて体位と回路を直しました。',''],
+    ['離脱',k==='stop'||k==='early'?k==='stop':null,`尿量 ${Math.round(p.uo*24)} mL/日、K ${p.k.toFixed(1)}、乳酸 ${p.lac.toFixed(1)} で中止しました。`,`中止の目安（尿量400 mL/日以上、K 5.5未満、乳酸2.2未満、平均血圧65以上）に届いていません。`]];
+  $('cDone').innerHTML=`<h2>${h}</h2><p>${t}</p><h3>振り返り</h3><ul>${items.filter(i=>i[1]!==null).map(i=>`<li>${i[1]?'○':'△'}　<b>${i[0]}</b>　${i[1]?i[2]:i[3]}</li>`).join('')}</ul><h3>経過</h3><ul>${K.log.map(l=>`<li>${l[0]}　${l[1]}</li>`).join('')}</ul>`;
+  K.st=4;ui();setTimeout(()=>$('cDone').scrollIntoView({block:innerWidth>860?'center':'nearest'}),50);
+}
+let cKey='',cHov=null;
+function uiK(){
+  const p=K.p,[t,b]=CST[K.st];
+  $('cStage').textContent=K.done?'結果':t;$('cBrief').textContent=K.done?'':b;
+  const a=$('cAlarm');a.textContent=K.done?'症例終了':K.alarm||'警報は出ていません';a.classList.toggle('on',!K.done&&!!K.alarm);
+  $('cClock').textContent='経過 '+cClock();
+  if(cKey!=='1'){cKey='1';$('cTrend').innerHTML=CROW.map(([k,n,u])=>`<div class="tr"><b>${n}</b><svg viewBox="0 0 100 46" preserveAspectRatio="none" role="img" aria-label="${n}の推移"><line x1="0" x2="100" y1="23" y2="23" stroke="var(--sub)" stroke-width="1" stroke-dasharray="4 4"/><path id="ch_${k}" stroke="var(--out)" stroke-width="2" stroke-linejoin="round"/><line id="cx_${k}" y1="0" y2="46" stroke="var(--ink)" stroke-width="1"/></svg><output id="cn_${k}"></output></div>`).join('')}
+  const T=Math.max(2,p.t),px=h=>h.t/T*100,at=cHov==null?K.hist.at(-1):K.hist.reduce((q,h)=>Math.abs(px(h)-cHov)<Math.abs(px(q)-cHov)?h:q);
+  for(const[k,n,u,d]of CROW){
+    let sp=1e-6;for(const h of K.hist)sp=Math.max(sp,Math.abs(h[k]-K.base[k]));
+    $('ch_'+k).setAttribute('d','M'+K.hist.map(h=>px(h).toFixed(2)+' '+(23-(h[k]-K.base[k])/sp*20).toFixed(1)).join('L'));
+    const l=$('cx_'+k);l.setAttribute('x1',px(at));l.setAttribute('x2',px(at));l.style.display=cHov==null?'none':'';
+    $('cn_'+k).innerHTML=at[k].toFixed(d)+'<small>'+u+'</small>'}
+  const mg=['nadUp','nadDn','kfluid','pos','swap'];
+  const show=K.st===0?['start','diur','wait']:K.st===1?['run']:K.st===2?[...mg,'wean']:[...mg,'stop','keep'];
+  $('cAct').innerHTML=show.map(k=>`<button data-v="${k}">${CACT[k]}</button>`).join('');
+}
+$('cTrend').onpointermove=e=>{if(!K)return;const b=$('cTrend').querySelector('svg').getBoundingClientRect();cHov=CP((e.clientX-b.left)/b.width*100,0,100);uiK()};
+$('cTrend').onpointerleave=()=>{cHov=null;if(K)uiK()};
+$('cCards').innerHTML='<button data-i="0">敗血症性ショックに伴う急性腎障害<span>60歳代。腹腔内感染による敗血症性ショックで、昇圧薬を使用中。12時間の尿量が50 mLで、K 6.4 mEq/L、HCO₃⁻ 14 mEq/L、乳酸 5.6 mmol/L、BUN 52 mg/dL、体液過剰 約1.9 L。</span></button>';
+$('cCards').onclick=e=>{if(e.target.closest('button'))cBegin()};
+$('cAct').onclick=e=>{const b=e.target.closest('button');if(b)cAct(b.dataset.v)};
+$('cAgain').onclick=()=>cBegin();$('cQuit').onclick=()=>{cQuit();ui()};
+
 function ui(){
   C=calc();parts();const m=MODES[S.mode];$('mcNote').textContent=MC[S.mc];
   document.querySelectorAll('#stage [data-m]').forEach(e=>e.style.display=e.dataset.m===S.mc?'':'none');
-  for(const[id,v]of[['mc',S.mc],['mode',S.mode],['dil',S.dil],['focus',S.focus]])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===v);
+  for(const[id,v]of[['tab',S.tab],['mc',S.mc],['mode',S.mode],['dil',S.dil],['focus',S.focus]])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===v);
   const[bp,bs]=$('play').children;bp.textContent=S.run?'止める':'動かす';bs.setAttribute('aria-pressed',S.slow);
   $('modeNote').textContent=m.n;$('dilBox').hidden=!m.s;
   for(const s of SL){const off=s.k==='qd'&&!m.d||s.k==='qs'&&!m.s,i=$('i_'+s.k);i.value=S[s.k];i.disabled=off;$('r_'+s.k).classList.toggle('off',off);
     $('o_'+s.k).innerHTML=off?'使わない':f0(S[s.k])+`<small>${s.u}</small>`}
+  const sc=S.tab==='scn',cs=S.tab==='cs';$('scn').hidden=!sc;$('sNote').hidden=!sc;$('sList').hidden=!!X;$('sRun').hidden=!X;
+  $('cs').hidden=!cs;$('cNote').hidden=!cs;$('cIntro').hidden=!!K;$('cRun').hidden=!K;
+  document.querySelectorAll('.fr').forEach(e=>e.hidden=sc||cs);for(const k of['hct','wt'])$('r_'+k).hidden=sc||cs;
+  if(cs)for(const k of['qb','qd','qs','net'])$('r_'+k).hidden=!K||K.st<1;
+  if(X)uiX();if(K)uiK();
   const tot=C.eff||1;
-  $('bar').innerHTML=[[C.qd,'--dia'],[C.qs,'--rep'],[S.net,'--eff']].map(([v,c])=>`<i style="width:${v/tot*100}%;background:var(${c})"></i>`).join('');
-  $('eq').innerHTML=`<span class="dot" style="background:var(--dia)"></span>透析液 ${f0(C.qd)} ＋ <span class="dot" style="background:var(--rep)"></span>補充液 ${f0(C.qs)} ＋ <span class="dot" style="background:var(--eff)"></span>除水 ${f0(S.net)} ＝ <b>排液 ${f0(C.eff)} mL/h</b>`;
+  $('bar').innerHTML=[[C.qd,'--dia'],[C.qs,'--rep'],[C.net,'--eff']].map(([v,c])=>`<i style="width:${v/tot*100}%;background:var(${c})"></i>`).join('');
+  $('eq').innerHTML=`<span class="dot" style="background:var(--dia)"></span>透析液 ${f0(C.qd)} ＋ <span class="dot" style="background:var(--rep)"></span>補充液 ${f0(C.qs)} ＋ <span class="dot" style="background:var(--eff)"></span>除水 ${f0(C.net)} ＝ <b>排液 ${f0(C.eff)} mL/h</b>`;
   $('nums').innerHTML=[['浄化量',C.dose.toFixed(1),'mL/kg/h'],['濾過比 FF',(C.ff*100).toFixed(1),'%'],['TMP',f0(C.tmp),'mmHg'],['1日の排液',(C.eff*24/1000).toFixed(1),'L']].map(([a,b,c])=>`<div><dt>${a}</dt><dd${a[0]==='濾'&&C.ff>.25?' class="warn"':''}>${b}<small>${c}</small></dd></div>`).join('');
   $('ffNote').innerHTML=(C.ff>.25?'<span class="warn">濾過比が25%を超えました。</span>':'')+'濾過比は、フィルタに入った血漿のうち濾過で抜いた割合です。20〜25%を超えると血液が濃縮し、フィルタが凝固しやすくなるとされます。'+(m.s&&S.dil==='pre'?'浄化量は前希釈で薄まる分を差し引いています。':'');
   const mm=(i,v)=>$(i).textContent=sg(v)+' mmHg';
-  $('l_qb').textContent=S.qb+' mL/min';$('l_acc').textContent=sg(C.acc);mm('l_in',C.inlet);mm('l_ret',C.ret);mm('l_fil',C.fil);
-  $('b_dia').textContent=C.qd?f0(C.qd)+' mL/h':'なし';$('b_rep').textContent=C.qs?f0(C.qs)+' mL/h':'なし';$('b_eff').textContent=C.eff?f0(C.eff)+' mL/h':'なし';
-  const on={in:1,out:1,dia:C.qd>0,rep:C.qs>0,eff:C.eff>0};
-  document.querySelectorAll('#stage [data-k]').forEach(e=>{const t=e.dataset.t,n=e.dataset.k;e.classList.toggle('dim',!lit(n)||!(t?P[t].q()>0:on[n]))});
+  $('l_qb').textContent=F.stop?'停止':S.qb+' mL/min';$('l_acc').textContent=sg(C.acc);mm('l_in',C.inlet);mm('l_ret',C.ret);mm('l_fil',C.fil);
+  document.querySelectorAll('.clog').forEach((e,i)=>e.setAttribute('opacity',Math.max(0,Math.min(.85,F.c*5-[2,0,4,1,3][i]))));
+  for(const[k,v,u]of[['dia',C.qd,m.d],['rep',C.qs,m.s],['eff',C.eff,1]])$('b_'+k).textContent=v?f0(v)+' mL/h':u&&F.stop?'停止':'なし';
+  const on={in:1,out:1,dia:m.d,rep:m.s,eff:1};
+  document.querySelectorAll('#stage [data-k]').forEach(e=>{const t=e.dataset.t,n=e.dataset.k;e.classList.toggle('dim',!lit(n)||!(t&&!F.stop&&!P[t].blood?P[t].q()>0:on[n]))});
   $('src').textContent=S.mc==='jun'?'JUN-55X系の図は、同系統とみられる東レ・メディカル 55X-Ⅱの公開情報（容量計量方式、計量チャンバによる流量補正、脱血不良検知器）に合わせました。入口圧チャンバは実機の情報に基づきます。弁の位置とほかの圧の測定点、抗凝固薬の注入位置は一般的な構成からの推定です。':'ACH-Σの図は、添付文書と製品ページ（重量計1台、補液・透析液・ろ過の各弁、2つの加温器、脱血圧・入口圧・静脈圧・ろ過圧）に合わせました。部品のつながる順番と弁の動く順序は推定です。';
   const p=PARTS[S.part];$('pName').textContent=p[0];$('pText').textContent=p[4];
   const r=$('ring');r.setAttribute('cx',p[1]);r.setAttribute('cy',p[2]);r.setAttribute('r',p[3]+4);
-  drawM();draw();window.claude?.hot?.snapshot?.(()=>S);
+  drawM();draw();window.claude?.hot?.snapshot?.(()=>X?{...X.keep,tab:'scn'}:K?{...K.keep,tab:'cs'}:S);
 }
 function start(d){Object.assign(S,d||{});size();ui();
   const ro=new ResizeObserver(size);ro.observe($('stage'));
