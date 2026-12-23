@@ -528,6 +528,10 @@ const cClock=()=>{const h=K.p.t;return h<1?`${Math.round(h*60)}分`:`${Math.floo
 const cNote=t=>K.log.push([cClock(),t]);
 function cAlarm(){
   const p=K.p;let a='';
+  // 圧の上限を超えると装置が血液ポンプを止める（圧シナリオと同じ扱い）
+  if(C.ret>LIM.ret)a=(S.mc==='ach'?'静脈圧':'返血圧')+' 上限警報。血液ポンプが自動停止しました';
+  else if(C.inlet>LIM.inlet)a='入口圧 上限警報。血液ポンプが自動停止しました';
+  if(a){F.stop=true;C=calc();if(a!==K.alarm)cNote(a);return K.alarm=a}
   if(p.k<3.5)a='低カリウム血症（K '+p.k.toFixed(1)+'）。補充液のカリウムを上げられます';
   else if(p.map>=92&&p.nad>0)a='血圧が高めです。昇圧薬を減らせます';
   if(p.k>=6.5)a='高カリウム血症（K '+p.k.toFixed(1)+'）。不整脈の危険があります';
@@ -545,11 +549,11 @@ function stepK(d){
   const h=e*(K.st===0?.05:.25);            // 1秒 ≒ 適応15分 / 治療中75分
   const on=K.st>=2&&!F.stop,cl=on?C.eff/1000*(S.dil==='pre'?(S.qb*60*(1-S.hct/100))/(S.qb*60*(1-S.hct/100)+C.qs):1):0;
   stepPt(K.p,h,cl,on?C.net:0);
-  if(on){F.c=Math.min(.97,F.c+h*.028*(C.ff/.25)**1.5);
+  if(on){F.c=Math.min(.99,F.c+h*.05*(C.ff/.25)**1.5);  // 濾過比25%で約20時間で詰まる目安
     if(K.p.t>10&&!K.evfix){K.ev=1;F.rA=Math.min(16,F.rA+h*2.2)}
     if(K.p.vp<2.4)F.rA=Math.max(F.rA,1+(2.4-K.p.vp)*5)}  // 血管内が減ると脱血しにくくなる
   S.hct=CP(hct(K.p),20,55);C=calc();cRecord();cAlarm();
-  if(K.st===0){K.mark.delay=K.p.t;if(K.p.k>=7.0)return cFinish('arr')}
+  if(K.st<2){K.mark.delay=K.p.t;if(K.p.k>=7.0)return cFinish('arr')}
   if(K.st>=2){
     if(C.ff>.25)K.mark.ffHigh+=h;
     if(K.p.map<60)K.mark.hypo+=h;
@@ -631,7 +635,7 @@ function ui(){
   const sc=S.tab==='scn',cs=S.tab==='cs';$('scn').hidden=!sc;$('sNote').hidden=!sc;$('sList').hidden=!!X;$('sRun').hidden=!X;
   $('cs').hidden=!cs;$('cNote').hidden=!cs;$('cIntro').hidden=!!K;$('cRun').hidden=!K;
   document.querySelectorAll('.fr').forEach(e=>e.hidden=sc||cs);for(const k of['hct','wt'])$('r_'+k).hidden=sc||cs;
-  if(cs)for(const k of['qb','qd','qs','net'])$('r_'+k).hidden=!K||K.st<1;
+  for(const k of['qb','qd','qs','net'])$('r_'+k).hidden=cs&&(!K||K.st<1);
   if(X)uiX();if(K)uiK();
   const tot=C.eff||1;
   $('bar').innerHTML=[[C.qd,'--dia'],[C.qs,'--rep'],[C.net,'--eff']].map(([v,c])=>`<i style="width:${v/tot*100}%;background:var(${c})"></i>`).join('');
