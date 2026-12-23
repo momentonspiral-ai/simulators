@@ -70,8 +70,9 @@ h2 small{font-weight:500;color:var(--sub);font-size:15px;margin-left:6px}
 #sCards button,#cCards button,#zCards button{display:block;width:100%;text-align:left;margin-top:8px;padding:12px 16px}
 #sCards span,#cCards span,#zCards span{display:block;font-weight:400;font-size:15px;color:var(--sub)}
 #cBrief,#zText{margin:6px 0;font-size:15px}
-#zOpts{flex-direction:column}#zOpts button{text-align:left;padding:10px 14px}#zOpts button.ok{border-color:var(--head);box-shadow:inset 0 0 0 1px var(--head)}#zOpts button.ng{opacity:.55}
-#zFb{background:var(--soft);border-radius:8px;padding:10px 14px;font-size:15px}#zRun>.seg:last-child{margin-top:18px}#zDone{background:var(--soft);border-radius:10px;padding:4px 16px 12px}#zDone:empty{display:none}#zDone p,#zDone li{font-size:15px;margin:6px 0}#zDone h3{margin:12px 0 0;font-size:16px}#zDone ul{padding-left:1.2em}
+#zOpts,#eOpts{flex-direction:column}:is(#zOpts,#eOpts) button{text-align:left;padding:10px 14px}:is(#zOpts,#eOpts) button.ok{border-color:var(--head);box-shadow:inset 0 0 0 1px var(--head)}:is(#zOpts,#eOpts) button.ng{opacity:.55}
+#cEpi{border:2px solid var(--head);border-radius:10px;padding:2px 16px 14px;margin:12px 0}#cEpi h3{margin:12px 0 0;font-size:17px}#eText{font-size:15px;margin:6px 0 10px}#eRef{font-size:13px}#cCards i,#zCards i{font-style:normal;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:99px;padding:1px 10px;margin-left:8px;vertical-align:2px}
+#zFb,#eFb{background:var(--soft);border-radius:8px;padding:10px 14px;font-size:15px}#zRun>.seg:last-child{margin-top:18px}#zDone{background:var(--soft);border-radius:10px;padding:4px 16px 12px}#zDone:empty{display:none}#zDone p,#zDone li{font-size:15px;margin:6px 0}#zDone h3{margin:12px 0 0;font-size:16px}#zDone ul{padding-left:1.2em}
 #cAct button{flex:1 1 46%}
 #sBrief,#cMsg,#sFind,#sMsg{margin:6px 0;font-size:15px}#sFind:empty,#sMsg:empty,#cMsg:empty{display:none}
 #cMsg,#sFind,#sMsg{background:var(--soft);border-radius:8px;padding:10px 14px}
@@ -104,7 +105,7 @@ h2 small{font-weight:500;color:var(--sub);font-size:15px;margin-left:6px}
   <div class="seg" id="mc"></div>
   <p class="note" id="mcNote"></p>
   <section id="cs" hidden>
-    <div id="cIntro"><h2>通し症例</h2><p class="note">敗血症性ショックに伴う急性腎障害の症例を、CRRTの適応を判断するところから、処方、治療中の管理、離脱の判断まで通します。患者の体液・電解質・循環・腎機能が時間とともに変わり、先生の判断で経過が変わります。</p><div id="cCards"></div><h2>症例問題</h2><p class="note">場面ごとに、選ぶか、回路を実際に設定して答えます。図と圧は、その場面の状態に変わります。</p><div id="zCards"></div></div>
+    <div id="cIntro"><h2>症例ラウンド</h2><p class="note">症例を1人受け持ち、適応の判断から、処方、治療中の管理、離脱までを通します。患者の体液・電解質・循環・腎機能は時間とともに変わり、先生の判断で経過が変わります。途中で、症例報告や研究にもとづく場面が出ます。</p><div id="cCards"></div><div id="zCards"></div></div>
     <div id="zRun" hidden><h2 id="zHead"></h2><p id="zText"></p><div class="seg" id="zOpts"></div><p id="zFb" role="status" hidden></p><div id="zDone"></div><div class="seg"><button id="zNext" hidden>次の場面へ</button><button id="zQuit">症例の一覧へ</button></div></div>
     <div id="cRun">
       <h2 id="cStage"></h2>
@@ -113,9 +114,10 @@ h2 small{font-weight:500;color:var(--sub);font-size:15px;margin-left:6px}
       <h2>患者の状態 <small id="cClock"></small></h2>
       <div id="cTrend"></div>
       <p class="note">破線は開始時の値です。グラフを押すと、その時点の値を表示します。</p>
+      <div id="cEpi" hidden><h3 id="eHead"></h3><p id="eText"></p><div class="seg" id="eOpts"></div><p id="eFb" role="status" hidden></p><p class="note" id="eRef"></p><div class="seg"><button id="eGo" hidden>治療に戻る</button></div></div>
       <div id="cOps"><div class="seg" id="cAct"></div><p id="cMsg" role="status"></p></div>
       <div id="cDone"></div>
-      <div class="seg"><button id="cAgain">最初からやり直す</button><button id="cQuit">症例の説明へ</button></div>
+      <div class="seg"><button id="cAgain">最初からやり直す</button><button id="cQuit">症例の一覧へ</button></div>
     </div>
   </section>
   <section id="scn" hidden>
@@ -160,7 +162,7 @@ h2 small{font-weight:500;color:var(--sub);font-size:15px;margin-left:6px}
   <h2>この図の見かた</h2>
   <p class="note" style="margin:0" id="lensLg"></p>
   <p class="note" id="src"></p>
-  <p class="note" id="cNote" hidden>患者モデルは、体液の2区画（血管内・間質）、カリウム・重炭酸・乳酸・尿素の産生と除去、心拍出量と血管抵抗から決まる血圧、腎機能の回復、敗血症の重さの時間変化を、連立した常微分方程式で解いています。数値は学習用に調整した暫定の係数によるもので、特定の患者や文献の値を再現するものではありません。判断の基準も学習用の目安です。実際の適応・処方・離脱は、ガイドラインと主治医の判断に従ってください。</p>
+  <p class="note" id="cNote" hidden>患者モデルは、体液の2区画（血管内・間質）、カリウム・重炭酸・乳酸・尿素の産生と除去、心拍出量と血管抵抗から決まる血圧、腎機能の回復、敗血症の重さの時間変化を、連立した常微分方程式で解いています。数値は学習用に調整した暫定の係数によるもので、特定の患者や文献の値を再現するものではありません。判断の基準も学習用の目安です。実際の適応・処方・離脱は、ガイドラインと主治医の判断に従ってください。途中の場面は、症例報告や研究をもとにしています。もとにした文献は、場面ごとと結果の画面に出ます。数値や経過は報告のものを使い、患者像は学習用に組み直しています。</p>
   <p class="note" id="sNote" hidden>シナリオの警報値、進み方の速さ、詰まりの程度は、学習用に決めた仮の値です。実際の警報設定と対応は、機種の取扱説明書と施設の手順に従ってください。</p>
   <p class="note">血液以外の流れは、見えるように実際の比より4倍速くしています。計量チャンバの増減も、動きがわかるよう速めに描いています。圧は、管の太さ・長さと血液の粘度から計算した説明用の値です（ハーゲン・ポアズイユ則。中空糸の中の血液濃縮による粘度上昇も含む）。カテーテル、フィルタ、膜の寸法は仮の値なので、実機の値や正常範囲を示すものではありません。教育用の簡略モデルのため、診療には使用しないでください。</p>
 </div>
@@ -193,7 +195,7 @@ const FSER=[
  ['レナサポートPS','川澄化学工業','ポリスルホン',0,220,'b',[['PS-03CF',.3,26],['PS-07CF',.7,52],['PS-10CF',1,74],['PS-13CF',1.3,97]]]];
 const FLT=[null];for(const[n,mk,mat,ads,d,src,ts]of FSER)for(const[t,a,v]of ts)FLT.push({n,mk,mat,ads,d,src,t,a,v,sp:n==='セプザイリス'});
 // 療法が持続緩徐式血液濾過で、自由操作のときだけ、選んだ濾過器が計算に効く
-const flt=()=>(S.tab==='free'||Z)&&th()==='crrt'?FLT[S.flt]:null;
+const flt=()=>(S.tab==='free'||Z||K)&&th()==='crrt'?FLT[S.flt]:null;
 const cat=x=>x.sp?['特殊型','27,400']:x.a<=.4?['標準型・超低体重患者用','21,400']:['標準型・一般用','27,000'];
 const TH={ // 療法ごとに、たどらない部品と、説明の差し替え
  crrt:{hide:[],ov:{}},
@@ -412,7 +414,7 @@ function tick(t){
 /* 操作部 */
 const f0=v=>Math.round(v).toLocaleString('ja-JP'),sg=v=>(v<0?'−':'')+Math.abs(Math.round(v));
 const seg=(id,o,cur,fn)=>{$(id).innerHTML=Object.entries(o).map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b){fn(b.dataset.v);ui()}}};
-seg('tab',{free:'自由に動かす',cs:'症例',scn:'圧のシナリオ'},0,v=>{if(v!==S.tab){quit();cQuit();zQuit();S.tab=v}});
+seg('tab',{free:'自由に動かす',cs:'症例ラウンド',scn:'圧のシナリオ'},0,v=>{if(v!==S.tab){quit();cQuit();zQuit();S.tab=v}});
 seg('mc',{jun:'JUN-55X系',ach:'ACH-Σ'},0,v=>{const n=PARTS[S.part]?.[0];S.mc=v;S.part=Math.max(0,parts().findIndex(p=>p[0]===n))});
 seg('mode',{CHDF:'CHDF',CHF:'CHF',CHD:'CHD',ECUM:'ECUM',PMX:'PMX-DHP',PE:'血漿交換'},0,v=>{const n=PARTS[S.part]?.[0];S.mode=v;S.part=Math.max(0,parts().findIndex(p=>p[0]===n))});
 $('flt').innerHTML='<option value="0">指定なし（説明用の仮の濾過器）</option>'+FSER.map(g=>`<optgroup label="${g[0]}（${g[1]}）">${g[6].map(t=>{const i=FLT.findIndex(x=>x&&x.t===t[0]);return`<option value="${i}">${t[0]}　${t[1].toFixed(1)} m²</option>`}).join('')}</optgroup>`).join('');
@@ -543,18 +545,21 @@ function stepPt(p,h,cl,net){
   p.sev=Math.max(.05,p.sev-h*.02*p.sev*(p.map>=65?1.3:.5));
   const co=5.2*CP(p.vp/3.1,.35,1.25)*(1+.35*p.sev);       // 心拍出量 L/min
   p.map=13.1*co*(1-.5*p.sev)*(1+1.35*p.nad);              // 平均血圧 mmHg
-  p.rec=CP(p.rec+h*(p.map>=65?.022*(1-p.sev):-.01),0,1);  // 腎機能の回復
+  p.rec=CP(p.rec+h*(p.map>=65?.022*(1-p.sev)*(p.rr??1):-.01),0,1);  // 腎機能の回復
   p.uo=Math.max(0,430*p.rec*(1-.6*p.sev)*CP(p.vp/3.1,.3,1.3)); // 尿量 mL/h
   const Vk=.4*p.wt,Vb=.5*p.wt,Vu=.6*p.wt,u=p.uo/1000;
-  const h0=p.hco3;
-  p.hco3=CP(p.hco3+h*(cl*(35-p.hco3)-9*p.sev+6*p.rec-u*p.hco3)/Vb,5,34); // 補充液 HCO₃ 35 mEq/L
+  const h0=p.hco3,mt=p.met||0; // mt：メトホルミンの残り（1＝来院時）。乳酸の産生を増やし、代謝を止める
+  if(mt)p.met=Math.max(0,mt-h*mt*(cl/p.wt+.004));
+  if(p.na!=null)p.na+=h*cl*(p.nf-p.na)/Vu; // 血清Naは、液のNa濃度に向かって近づく
+  p.hco3=CP(p.hco3+h*(cl*(35-p.hco3)-9*p.sev-22*mt+6*p.rec-u*p.hco3)/Vb,1,34); // 補充液 HCO₃ 35 mEq/L
   // カリウム：産生（異化・細胞からの放出）、CRRTと尿での除去、酸塩基の変化に伴う細胞内外の移動（HCO₃⁻ が10上がると約0.6下がる）
   p.k=Math.max(2,p.k+h*(.4+1.4*p.sev-cl*(p.k-kd)-u*p.k*4)/Vk-.06*(p.hco3-h0));
-  p.lac=Math.max(.5,p.lac+h*(.9*p.sev+.045*Math.max(0,65-p.map)-p.lac*(.35*(1-.3*p.sev)+cl/Vb)));
+  p.lac=Math.max(.5,p.lac+h*(.9*p.sev+1.6*mt+.045*Math.max(0,65-p.map)-p.lac*(.35*(1-.3*p.sev)*(1-.85*mt)+cl/Vb)));
   p.bun=Math.max(5,p.bun+h*(26-(cl+u*1.2)*p.bun)/Vu);
-  const J=CP(.3*(p.vi-11.5),0,1.2),leak=.3*p.sev;          // プラズマリフィリングと血管透過性
-  p.vp=Math.max(1.6,p.vp+h*((p.fluid-p.uo-net)/1000+J-leak));
-  p.vi=Math.max(9,p.vi+h*(leak-J));
+  // 血管内と間質のあいだの水の移動：間質が多いほど血管内に戻り（プラズマリフィリング）、敗血症が重いほど漏れる。その釣り合いの量に向かって動く
+  const vpT=3.1+.12*(p.vi-11.5)-.5*p.sev,J=CP(.35*(vpT-p.vp),-1.2,1.2);
+  p.vp=Math.max(1.6,p.vp+h*((p.fluid-p.uo-net)/1000+J));
+  p.vi=Math.max(9,p.vi-h*J);
 }
 const over=p=>p.vp+p.vi-14.6;
 const CROW=[['map','平均血圧','mmHg',0],['uo','尿量','mL/h',0],['k','K','mEq/L',1],['hco3','HCO₃⁻','mEq/L',0],
@@ -563,25 +568,105 @@ const CACT={
   start:'CRRTを今すぐ開始する',diur:'利尿薬を使って様子を見る',wait:'適応なし。経過を見る',
   run:'この処方で開始する',
   nadUp:'昇圧薬を増やす',nadDn:'昇圧薬を減らす',pos:'体位と脱血側の折れを直す',swap:'返血して回路を交換',kfluid:'カリウム入りの液に変える',wean:'離脱を検討する',
-  stop:'CRRTを中止する',keep:'まだ続ける'};
-const CST=[['適応を判断する','乏尿が続き、高カリウム血症と代謝性アシドーシスがあります。CRRTを始めますか。'],
+  stop:'CRRTを中止する',keep:'まだ続ける',naDn:'液のNaを下げる',naUp:'液のNaを上げる'};
+const CST=[['適応を判断する',''],
   ['処方を決める','モード、流量、補充液の入れ方、除水量を決めます。濾過比が25%を超えないようにします。'],
   ['治療中の管理','血圧、尿量、検査値を見ながら、除水量と昇圧薬を調整します。回路のトラブルにも対応します。'],
   ['離脱を判断する','尿が出始めました。CRRTを中止できるか判断します。'],
   ['振り返り','']];
-function cBegin(){
+/* 文献にもとづく場面。at：治療開始からの時間、'rx'＝処方を決める前、'run'＝開始の直前、'wean'＝離脱の判断に入ったとき */
+const REF={
+ abx:'Beumier M, et al. β-lactam antibiotic concentrations during continuous renal replacement therapy. Crit Care 2014;18:R105.',
+ temp:'Morsch CMF, et al. Hypothermia related to continuous renal replacement therapy: incidence and associated factors. Rev Bras Ter Intensiva 2021.',
+ phos:'Demirjian S, et al. Hypophosphatemia during continuous hemodialysis is associated with prolonged respiratory failure in patients with acute kidney injury. Nephrol Dial Transplant 2011;26:3508-14.／Broman M, et al. Acta Anaesthesiol Scand 2011;55:39-45.',
+ acei:'Anaphylactoid reactions with AN69 membrane and ACE inhibitors（症例報告）. Clin Nephrol 2000;53:486-8.／セプザイリス 添付文書',
+ sep:'セプザイリス 添付文書／日本版敗血症診療ガイドライン2024',
+ hit:'Slowinski T, et al. Recurrent early filter clotting in regional citrate anticoagulated continuous venovenous hemodialysis due to undetected antibodies to heparin-platelet factor 4 complexes. Crit Care 2010;14(Suppl 1):P517.',
+ nm:'加茂歩美ほか．メシル酸ナファモスタット特異的IgE抗体陽性の血液透析患者の1例．日本急性血液浄化学会雑誌 2013;4:168-71.',
+ eka:'Chen EJ, et al. A Case of Euglycemic Ketoacidosis Secondary to Continuous Renal Replacement Therapy. Case Rep Crit Care 2025.',
+ na:'Akatsuka M, et al. Continuous Kidney Replacement Therapy With Adjusted Dialysate Sodium Concentration for Severe Hyponatremia in Beer Potomania: A Case Report. Cureus 2024.',
+ mala:'Kinoshita H, et al. A patient with metformin-associated lactic acidosis successfully treated with continuous renal replacement therapy: a case report. J Med Case Rep 2019;13:371.'};
+const EP={
+ abx:{at:3,h:'抗菌薬の投与量',t:'開始3時間。薬剤師から、メロペネムの量を相談されました。腎機能が悪いので、無尿の患者と同じ量まで減らす予定だそうです。CRRT中であることを踏まえて、どう伝えますか。',o:[
+  ['CRRTでも抗菌薬は除去される。はじめは減らしすぎず、浄化量に合わせて調整し、できれば血中濃度を測る',1,'CRRT中の敗血症患者50例の検討では、β-ラクタム系の濃度は患者ごとに大きくばらつき、薬のクリアランスは浄化量とともに増えました。著者らは、はじめは不足を避け、その後すみやかに減量し、血中濃度の測定を考えるよう述べています。'],
+  ['腎不全なので、無尿の患者と同じ量でよい',0,'CRRTは抗菌薬も除去します。無尿の量では足りなくなるおそれがあります。はじめは減らしすぎず、浄化量に合わせて調整します。'],
+  ['CRRTで抜けるぶんを見込んで、通常の2倍にする',0,'過量になります。CRRT中の50例の検討では、約半数の検体で濃度が高すぎました。浄化量に合わせて調整し、できれば血中濃度を測ります。']]},
+ temp:{at:7,h:'体温の低下',t:'開始7時間。体温が36.4℃から34.9℃に下がりました。悪寒はなく、血圧は変わりません。',o:[
+  ['加温器の設定と作動を確かめ、ブランケットなどで保温する。発熱が隠れることを共有する',1,'186例の前向き研究では、CRRT開始から48時間以内に約半数（98例）が35℃以下になり、最初の低体温までの中央値は6〜8時間でした。体外に出た血液と液で熱が奪われます。感染による発熱が隠れることにも注意します。'],
+  ['敗血症が良くなった徴候と考え、そのままにする',0,'CRRTによる熱の喪失です。開始から48時間以内に約半数が35℃以下になったという報告があります。加温と保温で対応します。'],
+  ['熱の喪失を減らすため、血液流量を50 mL/minに下げる',0,'流量を下げると、回路の中で冷える時間が延び、凝固もしやすくなります。加温器の確認と保温で対応します。']]},
+ phos:{at:26,h:'人工呼吸器から離脱できない',t:'開始26時間。人工呼吸器からの離脱が進みません。血清リンが1.4 mg/dLでした（開始時は5.8 mg/dL）。',o:[
+  ['CRRTによるリンの除去を考え、医師に報告してリンの補充を受ける',1,'リンを含まない液でCRRTを続けると、低リン血症がよく起こります（ある報告では14例中11例）。CRRT中の低リン血症は、呼吸不全が長引くことと関連すると報告されています。'],
+  ['腎不全ではリンは上がるはずなので、検査の誤りと考える',0,'CRRTはリンをよく除去します。リンを含まない液では、低リン血症がよく起こります。呼吸筋の力が落ち、呼吸不全が長引くことと関連します。'],
+  ['リンをこれ以上下げないよう、CRRTを中止する',0,'適応が残っているあいだは中止できません。リンの補充で対応します。']]},
+ acei:{at:'run',h:'開始前の確認',t:'セプザイリスを組みました。開始の前に、内服薬で特に確かめておくものはどれですか。',o:[
+  ['ACE阻害薬',1,'AN69膜での持続血液濾過中に、ACE阻害薬を内服していた患者がアナフィラキシー様反応を起こした報告があります。陰性に荷電した膜でブラジキニンが作られ、ACE阻害薬でその分解が遅れるためです。添付文書も併用に注意を求めています。'],
+  ['プロトンポンプ阻害薬',0,'この膜で特に問題になるのはACE阻害薬です。膜で作られたブラジキニンの分解が遅れ、血圧低下などのアナフィラキシー様反応を起こした報告があります。'],
+  ['スタチン',0,'この膜で特に問題になるのはACE阻害薬です。膜で作られたブラジキニンの分解が遅れ、血圧低下などのアナフィラキシー様反応を起こした報告があります。']]},
+ x24:{ref:'sep',at:20,h:'フィルタの交換',t:'開始20時間。入口圧とTMPが、ゆっくり上がってきました。返血圧は変わりません。',pre:()=>{F.c=Math.max(F.c,.5)},o:[
+  ['圧の推移を見ながら、返血できるうちに計画的にフィルタを交換する',1,'この膜は24時間が交換の目安です。吸着は頭打ちになり、凝固も進みます。回路の血液を返せるうちに交換します。操作の「返血して回路を交換」で替えられます。'],
+  ['警報で止まるまで使い切る',0,'凝固で止まると、回路の中の血液を返せなくなります。24時間を目安に、計画的に交換します。'],
+  ['補充液を前希釈に切り替えて、72時間使う',0,'前希釈は凝固を遅らせますが、この膜の交換の目安は24時間です。計画的に交換します。']]},
+ eff:{ref:'sep',at:'wean',h:'膜の効果の見かた',t:'昇圧薬が減り、尿が出始めました。この膜の効果について、適切な説明はどれですか。',o:[
+  ['サイトカインは吸着するが、予後を改善するかは確立していない。腎代替療法としての管理が基本である',1,'膜の選択で予後が変わるかは、まだはっきりしていません。適応、浄化量、除水、循環の管理が基本です。'],
+  ['昇圧薬が減ったのは、膜の吸着の効果だと言い切れる',0,'抗菌薬、感染巣の処置、輸液など、ほかの治療も同時に進んでいます。膜の効果とは言い切れません。'],
+  ['吸着を増やすため、浄化量を標準量の2倍にするべきだった',0,'浄化量を標準量（20〜25 mL/kg/h）より増やしても、予後は良くならないとされています。']]},
+ hit:{at:9,h:'繰り返すフィルタ凝固',t:'開始9時間。この9時間で2回目のフィルタ凝固です。ヘパリンは手術の前から7日間使っています。血小板は術後の18万から7万/µLに下がりました。',pre:()=>{F.c=Math.max(F.c,.75)},o:[
+  ['ヘパリン起因性血小板減少症を疑って医師に報告する。回路のプライミングやカテーテルの充填も含めてヘパリンをやめ、別の抗凝固薬に替える',1,'ヘパリンを10日以上使ったあとのCRRTで、原因のわからない早いフィルタ凝固（平均8時間）を繰り返した5例は、いずれも抗ヘパリン・PF4抗体が陽性でした。ヘパリンをやめてアルガトロバンに替えると、フィルタは平均58時間もちました。回路は新しいものに替えました。'],
+  ['抗凝固が足りないと考え、ヘパリンを増量する',0,'ヘパリンそのものが原因の可能性があります。増やすと血栓がさらに進みます。血小板の低下と早い凝固の繰り返しがそろえば、ヘパリン起因性血小板減少症を疑います。'],
+  ['血小板が少ないので、抗凝固薬をすべてやめる',0,'この病気は出血ではなく血栓の病気です。ヘパリンはやめますが、別の抗凝固薬が要ります。']],
+  fx:ok=>{if(ok){F.c=0;F.stop=false;K.late=0;K.clog=.6}else K.clog=3}},
+ nm:{at:13,h:'抗凝固薬を替えたあと',t:'開始13時間。抗凝固薬をナファモスタットに替えて再開し、約60分たちました。患者が悪寒と震えを訴え、血圧が下がってきました。以前の入院で、ナファモスタットを使ったことがあります。',o:[
+  ['ナファモスタットによるアレルギーを疑い、注入を止めて医師に報告する。別の抗凝固薬を相談する',1,'ナファモスタットに替えて約60分で悪寒と戦慄が出て、あとで特異的IgE抗体が陽性とわかった透析患者の報告があります。以前に使ったことのある患者で起こり、ショックに進むことがあります。'],
+  ['液が冷たいせいと考え、加温器の温度を上げて続ける',0,'薬を替えた直後の悪寒と血圧低下です。ナファモスタットによるアレルギーを疑い、注入を止めます。'],
+  ['感染による発熱の前ぶれと考え、そのまま続ける',0,'薬を替えた直後の悪寒と血圧低下です。ナファモスタットによるアレルギーを疑い、注入を止めます。続けるとショックに進むことがあります。']],
+  fx:ok=>{if(!ok)K.p.sev=Math.min(1,K.p.sev+.2)}},
+ eka:{at:28,h:'残るアシドーシス',t:'開始28時間。乳酸は下がったのに、アニオンギャップの開いたアシドーシスが残っています（アニオンギャップ 22）。血糖は180 mg/dLです。経腸栄養は手術のあと止まったままです。',o:[
+  ['ケトン体（β-ヒドロキシ酪酸）の測定を医師に提案し、栄養、ブドウ糖、インスリンの見直しにつなげる',1,'CRRT中に、血糖が高くないのにケトアシドーシスを起こした報告があります。糖の不足とインスリンの相対的な不足で脂肪の分解が進むためで、CRRTは1日に40〜80 gのブドウ糖を除去しうるとされます。ブドウ糖とインスリン、栄養の強化で、24時間以内に改善しました。'],
+  ['浄化量が足りないと考え、透析液流量を2倍にする',0,'浄化量を上げても、ケトン体が作られ続けるかぎり解決しません。血糖が高くなくてもケトアシドーシスは起こります。ケトン体を測ります。'],
+  ['重炭酸ナトリウムを足して、様子を見る',0,'原因が残ったままです。血糖が高くなくてもケトアシドーシスは起こります。ケトン体を測り、栄養とインスリンを見直します。']]},
+ na:{at:'rx',h:'ナトリウムの上げ方',t:'血清Naは104 mEq/Lです。ふつうの透析液・補充液のNaは140 mEq/Lです。どういう方針で始めますか。',o:[
+  ['上げすぎると浸透圧性脱髄症候群を起こすので、1日8 mEq/L以内を目標にする。液のNaを下げて、ゆっくり上げる',1,'血清Na 104 mEq/L、BUN 129 mg/dLの急性腎障害で、透析液に5%ブドウ糖液を加えてNaを118、127、133 mEq/Lと段階的に調整し、1日の上昇を8 mEq/L未満に保った報告があります。脱髄は起こらず、12日目に透析を離脱しました。操作の「液のNaを下げる」で調整できます。'],
+  ['意識障害があるので、ふつうの液（Na 140）で早く正常に戻す',0,'急に上げると、浸透圧性脱髄症候群を起こします。1日8 mEq/L以内を目標に、液のNaを下げてゆっくり上げます。操作の「液のNaを下げる」で調整できます。'],
+  ['間欠的な血液透析で、4時間かけて補正する',0,'間欠的な透析では数時間でNaが大きく上がります。持続的な方法で、液のNaを下げてゆっくり上げます。操作の「液のNaを下げる」で調整できます。']]},
+ mala:{at:'rx',h:'方法と浄化量',t:'メトホルミンは血液浄化でよく抜けます。この患者（血圧 71/56 mmHg、昇圧薬を使用中）で、どの方針にしますか。',o:[
+  ['循環が不安定なので持続的な方法を選び、浄化量は標準より多くする',1,'pH 6.618、乳酸 18 mmol/L、血圧 71/56 mmHgの70歳の女性に、透析液流量 毎時5,000 mLのCHDFを行い、72時間以内に乳酸とpHが正常に戻った報告があります。間欠的な血液透析が第一選択とされますが、循環が不安定なら持続的な方法が代わりになります。'],
+  ['標準量（20〜25 mL/kg/h）のCHDFで十分である',0,'標準量では、作られ続ける乳酸とメトホルミンの除去が追いつきません。報告例では、透析液流量を毎時5,000 mLにしています。'],
+  ['重炭酸ナトリウムの静注で補正し、血液浄化は見送る',0,'原因のメトホルミンが残り、乳酸は作られ続けます。血液浄化で薬と乳酸を除去します。']]}};
+/* 症例。pt：患者の初期値（PT0との差）、s0：適応の場面の説明、dw：待ったときの説明と変化 */
+const CS=[
+ {h:'敗血症性ショックに伴う急性腎障害',tag:'基本',d:'60歳代。腹腔内感染による敗血症性ショックで、昇圧薬を使用中。12時間の尿量が50 mLで、K 6.4 mEq/L、HCO₃⁻ 14 mEq/L、乳酸 5.6 mmol/L、BUN 52 mg/dL、体液過剰 約1.9 L。',
+  s0:'乏尿が続き、高カリウム血症と代謝性アシドーシスがあります。CRRTを始めますか。',dx:1,ep:['abx','temp','phos']},
+ {h:'敗血症性ショック：サイトカイン吸着膜でのCHDF',tag:'基本',d:'60歳代。腹腔内感染による敗血症性ショックと急性腎障害。K 6.2 mEq/L、乳酸 6.0 mmol/L。医師が、サイトカインの吸着も期待して、セプザイリスでのCHDFを指示しました。',
+  pt:{k:6.2,lac:6},flt:'sepXiris100',s0:'乏尿が続き、高カリウム血症と代謝性アシドーシスがあります。CRRTを始めますか。',ep:['acei','x24','eff']},
+ {h:'心臓手術後の急性腎障害と体液過剰',tag:'基本＋珍しい場面',d:'70歳代。心臓手術後5日目。利尿薬に反応しない乏尿で、体液過剰 約5.9 L、酸素化が悪化。K 5.3 mEq/L、BUN 68 mg/dL。抗凝固薬はヘパリンです。',
+  pt:{sev:.35,nad:.1,vp:3.5,vi:17,k:5.3,hco3:18,lac:2.6,bun:68,rr:.15},s0:'利尿薬に反応しない体液過剰で、酸素化が悪くなっています。CRRTを始めますか。',
+  dw:['利尿薬を増やしましたが、尿量は増えません。酸素化がさらに悪くなっています。','経過を見る間に、体液過剰が進みました。'],ready:p=>over(p)<2.5,readyT:'体液過剰が2.5 L未満',ep:['hit','nm','eka']},
+ {h:'重症の低ナトリウム血症を伴う急性腎障害',tag:'珍しい',d:'30歳代、大量飲酒。意識障害、血清Na 104 mEq/L、BUN 129 mg/dL、K 5.9 mEq/L、乏尿。浮腫と胸水があります。',
+  pt:{wt:60,sev:.15,nad:0,vp:3.3,vi:14.4,k:5.9,hco3:15,lac:1.5,bun:129,rr:.1,na:104,nf:140},s0:'乏尿の急性腎障害で、尿毒症と高カリウム血症があります。重い低ナトリウム血症も伴っています。CRRTを始めますか。',
+  s2:'血清Naの上がり方を見ながら、液のNaを調整します。目標は1日8 mEq/L以内です。48時間で区切ります。',endAt:48,ep:['na']},
+ {h:'メトホルミン関連乳酸アシドーシス',tag:'珍しい',d:'70歳代、体重55 kg。メトホルミン内服中。3日間の下痢と嘔吐のあと意識障害で搬送。血圧 71/56 mmHg、HCO₃⁻ 2 mEq/L、乳酸 18 mmol/L、乏尿。',
+  pt:{wt:55,sev:.55,nad:.15,vp:2.7,vi:12.2,k:5.6,hco3:2,lac:18,bun:67,rr:.6,met:1},s0:'重い乳酸アシドーシスとショックがあります。乳酸は上がり続けています。血液浄化を始めますか。',
+  dw:['利尿薬を使いましたが、尿は出ません。乳酸がさらに上がっています。','経過を見る間に、乳酸がさらに上がりました。',p=>p.lac+=2],
+  s2:'乳酸とHCO₃⁻の動きを見ながら、浄化量を調整します。カリウムの下がりすぎにも注意します。',ep:['mala']}];
+function cBegin(i){
   Object.assign(F,{rA:1,rV:1,c:0,stop:false});
-  const keep=K?K.keep:{...S};
-  Object.assign(S,{mode:'CHDF',dil:'post',qb:100,qd:500,qs:300,net:0,wt:PT0.wt,focus:'all',run:true});
-  const p={...PT0};p.map=62;S.hct=hct(p);C=calc();
-  K={keep,p,st:0,hist:[],base:null,log:[],msg:'',alarm:'',done:null,ev:0,evfix:false,late:0,wean:0,
-     mark:{delay:0,ffHigh:0,hypo:0,lowk:0,ovEnd:0,dxEv:0,early:0}};
+  const keep=K?K.keep:{...S},c=CS[i],p={...PT0,...c.pt};
+  Object.assign(S,{mode:'CHDF',dil:'post',qb:100,qd:500,qs:300,net:0,wt:p.wt,focus:'all',run:true,flt:c.flt?FI(c.flt):0});
+  stepPt(p,0,0,0);p.t=0;S.hct=hct(p);C=calc();
+  K={ci:i,c,keep,p,st:0,hist:[],base:null,log:[],msg:'',alarm:'',done:null,ev:0,evfix:false,late:0,wean:0,t0:0,clog:1,q:null,qa:null,epi:[],eq:c.ep.map(k=>EP[k]),clSum:0,
+     mark:{delay:0,ffHigh:0,hypo:0,lowk:0,ovEnd:0,dxEv:0,early:0,naMax:0}};
   K.base=snapK();cRecord();
   $('cMsg').textContent='';$('cDone').innerHTML='';$('cOps').hidden=false;
   ui();$('panel').scrollIntoView({block:innerWidth>860?'nearest':'start'});
 }
+// 場面を出す。出ているあいだ、時間は止まる
+function cEpi(at){if(K.q||K.done)return false;const n=K.eq.findIndex(e=>typeof at==='string'?e.at===at:typeof e.at==='number'&&K.p.t-K.t0>=e.at&&K.st>=2);if(n<0)return false;
+  const e=K.eq.splice(n,1)[0];K.q=e;K.qa=null;K.ord=e.o.map((_,n)=>[Math.random(),n]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);e.pre?.();C=calc();cNote('場面：'+e.h);setTimeout(()=>$('cEpi').scrollIntoView({block:'center',behavior:'smooth'}),60);return true}
+function cEpiAns(n){if(!K?.q||K.qa)return;const e=K.q,[t,ok,fb]=e.o[n];K.qa={n,ok,fb};K.epi.push([e.h,ok,fb,REF[e.ref||Object.keys(EP).find(k=>EP[k]===e)]]);cNote((ok?'○ ':'△ ')+t);e.fx?.(ok);C=calc();ui()}
+const na24=()=>{const p=K.p,h=K.hist.find(h=>h.t>=K.t0&&h.t>=p.t-24);return h?p.na-h.na:0};
 function cQuit(){if(!K)return;const k=K.keep,mc=S.mc;K=null;Object.assign(F,{rA:1,rV:1,c:0,stop:false});Object.assign(S,k,{mc})}
-const snapK=()=>{const p=K.p;return{t:p.t,map:p.map,uo:p.uo,k:p.k,hco3:p.hco3,lac:p.lac,bun:p.bun,ov:over(p),ht:hct(p)}};
+const snapK=()=>{const p=K.p;return{na:p.na,t:p.t,map:p.map,uo:p.uo,k:p.k,hco3:p.hco3,lac:p.lac,bun:p.bun,ov:over(p),ht:hct(p)}};
 function cRecord(){K.hist.push(snapK());if(K.hist.length>900)K.hist=K.hist.filter((_,i)=>i%2===0||i===K.hist.length-1)}
 const cClock=()=>{const h=K.p.t;return h<1?`${Math.round(h*60)}分`:`${Math.floor(h)}時間${String(Math.round(h%60*60%60)).padStart(2,'0')}分`};
 const cNote=t=>K.log.push([cClock(),t]);
@@ -591,9 +676,11 @@ function cAlarm(){
   if(C.ret>LIM.ret)a=(S.mc==='ach'?'静脈圧':'返血圧')+' 上限警報。血液ポンプが自動停止しました';
   else if(C.inlet>LIM.inlet)a='入口圧 上限警報。血液ポンプが自動停止しました';
   if(a){F.stop=true;C=calc();if(a!==K.alarm)cNote(a);return K.alarm=a}
-  if(p.k<3.5)a='低カリウム血症（K '+p.k.toFixed(1)+'）。補充液のカリウムを上げられます';
+  if(p.na!=null&&na24()>8)a='ナトリウムの上昇が速すぎます（24時間で +'+na24().toFixed(1)+' mEq/L）';
+  else if(p.k<3.5)a='低カリウム血症（K '+p.k.toFixed(1)+'）。補充液のカリウムを上げられます';
   else if(p.map>=92&&p.nad>0)a='血圧が高めです。昇圧薬を減らせます';
-  if(p.k>=6.5)a='高カリウム血症（K '+p.k.toFixed(1)+'）。不整脈の危険があります';
+  if(p.lac>=20)a='乳酸 '+p.lac.toFixed(1)+' mmol/L。重い乳酸アシドーシスです';
+  else if(p.k>=6.5)a='高カリウム血症（K '+p.k.toFixed(1)+'）。不整脈の危険があります';
   else if(p.map<60)a='血圧低下（平均血圧 '+Math.round(p.map)+' mmHg）';
   else if(F.stop)a='血液ポンプ停止中';
   else if(C.acc<LIM.acc)a=S.mc==='ach'?'脱血圧 下限警報':'脱血不良警報';
@@ -603,40 +690,45 @@ function cAlarm(){
   K.alarm=a;
 }
 function stepK(d){
-  if(!K||K.done||K.st===4)return;
+  if(!K||K.done||K.st===4||K.q)return;
   acc5+=d;if(acc5<.2)return;const e=acc5;acc5=0;
   const h=e*(K.st===0?.05:.25);            // 1秒 ≒ 適応15分 / 治療中75分
   const on=K.st>=2&&!F.stop,cl=on?C.eff/1000*(S.dil==='pre'?(S.qb*60*(1-S.hct/100))/(S.qb*60*(1-S.hct/100)+C.qs):1):0;
   stepPt(K.p,h,cl,on?C.net:0);
-  if(on){F.c=Math.min(.99,F.c+h*.05*(C.ff/.25)**1.5);  // 濾過比25%で約20時間で詰まる目安
-    if(K.p.t>10&&!K.evfix){K.ev=1;F.rA=Math.min(16,F.rA+h*2.2)}
+  if(on){K.clSum+=cl*h;F.c=Math.min(.99,F.c+h*.05*K.clog*(C.ff/.25)**1.5);  // 濾過比25%で約20時間で詰まる目安
+    if(K.c.dx&&K.p.t>10&&!K.evfix){K.ev=1;F.rA=Math.min(16,F.rA+h*2.2)}
     if(K.p.vp<2.4)F.rA=Math.max(F.rA,1+(2.4-K.p.vp)*5)}  // 血管内が減ると脱血しにくくなる
   S.hct=CP(hct(K.p),20,55);C=calc();cRecord();cAlarm();
   if(K.st<2){K.mark.delay=K.p.t;if(K.p.k>=7.0)return cFinish('arr')}
+  if(K.p.lac>=26)return cFinish('acid');
+  if(K.p.na!=null&&K.st>=2){K.mark.naMax=Math.max(K.mark.naMax,na24());if(K.mark.naMax>12)return cFinish('ods');if(K.c.endAt&&K.p.t-K.t0>=K.c.endAt)return cFinish(K.mark.naMax>8?'fastna':'goal')}
+  if(K.st>=2&&cEpi())return ui();
   if(K.st>=2){
     if(C.ff>.25)K.mark.ffHigh+=h;
     if(K.p.map<60)K.mark.hypo+=h;
     if(K.p.k<3.5)K.mark.lowk+=h;
     if(F.stop||C.qb<S.qb*.7)K.late+=h;else K.late=0;
     if(K.late>1.5)return cFinish('clotted');
-    if(K.st===2&&K.p.uo>=17&&K.p.k<5.5&&K.p.lac<2.2)K.st=3,cNote('尿量が回復（離脱の判断へ）');
+    if(K.st===2&&!K.c.endAt&&K.p.uo>=17&&K.p.k<5.5&&K.p.lac<2.2&&(!K.c.ready||K.c.ready(K.p))){K.st=3;cNote('尿量が回復（離脱の判断へ）');cEpi('wean')}
     if(K.p.t>60)return cFinish('long');
   }
   ui();
 }
 function cAct(k){
   if(!K||K.done)return;$('cMsg').textContent='';const p=K.p,m=t=>$('cMsg').textContent=t;cNote(CACT[k]);
-  if(k==='start'){K.st=1;return m('適応ありと判断しました。処方を決めます。'),ui()}
-  if(k==='diur'){p.fluid+=0;p.k+=.25;return m('利尿薬を投与しましたが、尿量は増えません。カリウムはさらに上がっています。'),ui()}
-  if(k==='wait'){p.k+=.4;return m('経過を見る間にカリウムが上がりました。心電図に注意が必要です。'),ui()}
+  if(k==='start'){K.st=1;cEpi('rx');return m('適応ありと判断しました。処方を決めます。'),ui()}
+  const dw=K.c.dw||['利尿薬を投与しましたが、尿量は増えません。カリウムはさらに上がっています。','経過を見る間にカリウムが上がりました。心電図に注意が必要です。'];
+  if(k==='diur'){p.k+=.25;dw[2]?.(p);return m(dw[0]),ui()}
+  if(k==='wait'){p.k+=.4;dw[2]?.(p);return m(dw[1]),ui()}
+  if(k==='naDn'||k==='naUp'){p.nf=CP(p.nf+(k==='naDn'?-4:4),108,140);return m('透析液・補充液のNaを '+p.nf+' mEq/L にしました'+(p.nf<140?'（5%ブドウ糖液を加えて薄めます）。':'（ふつうの液）。')),ui()}
   if(k==='run'){if(C.ff>.25)return m('このままでは濾過比が25%を超えます。血流量を上げるか、補充液を減らすか、前希釈にしてください。');
-    K.st=2;K.mark.dxEv=0;return m('CRRTを開始しました。血圧と尿量、検査値を見ながら調整してください。'),ui()}
+    K.st=2;K.t0=p.t;K.mark.dxEv=0;cEpi('run');return m('CRRTを開始しました。血圧と尿量、検査値を見ながら調整してください。'),ui()}
   if(k==='nadUp'){p.nad=Math.min(.6,p.nad+.05);return m('昇圧薬を増やしました（'+p.nad.toFixed(2)+' µg/kg/min 相当）。'),ui()}
   if(k==='nadDn'){p.nad=Math.max(0,p.nad-.05);return m('昇圧薬を減らしました（'+p.nad.toFixed(2)+' µg/kg/min 相当）。'),ui()}
   if(k==='kfluid'){p.kd=p.kd>3?2:4;return m(p.kd>3?'カリウム 4 mEq/L の液に変えました。':'カリウム 2 mEq/L の液に戻しました。'),ui()}
   if(k==='pos'){if(K.ev){K.evfix=true;K.ev=0;F.rA=1;K.mark.dxEv=1;m('体位と脱血側の折れを直しました。脱血圧が戻ります。')}else m('体位と回路を整えましたが、脱血圧は変わりません。');return ui()}
   if(k==='swap'){if(F.c<.3)return m('フィルタはまだ使えます。交換せずに続けられます。');F.c=0;F.stop=false;K.late=0;return m('返血して新しい回路に替えました。'),ui()}
-  if(k==='wean'){K.st=3;return m('離脱の判断に進みます。'),ui()}
+  if(k==='wean'){K.st=3;cEpi('wean');return m('離脱の判断に進みます。'),ui()}
   if(k==='keep'){K.wean++;return m('CRRTを続けます。'),ui()}
   if(k==='stop')return cFinish('stop');
 }
@@ -644,37 +736,50 @@ const CRES={stop:['CRRTを離脱できました','尿量が戻り、電解質と
   early:['離脱が早すぎました','中止の時点で尿量か検査値が戻りきっておらず、再開が必要になります。'],
   arr:['カリウムが危険な値になりました','開始を待つ間に高カリウム血症が進みました。'],
   clotted:['回路が凝固しました','血流の低下か停止が長引き、回路の中の血液が固まりました。'],
-  long:['治療が長引いています','60時間が過ぎました。経過をここで区切ります。']};
+  long:['治療が長引いています','60時間が過ぎました。経過をここで区切ります。'],
+  goal:['ナトリウムを安全に補正できました','48時間、1日8 mEq/L以内の上昇に保てました。このあとも同じ速さで補正を続けます。'],
+  fastna:['ナトリウムの補正が速すぎました','24時間の上昇が8 mEq/Lを超えた時間帯がありました。浸透圧性脱髄症候群の危険があります。'],
+  ods:['ナトリウムが急に上がりすぎました','24時間で12 mEq/Lを超えて上がりました。浸透圧性脱髄症候群を起こす危険が高い上がり方です。'],
+  acid:['乳酸アシドーシスが進みました','乳酸の除去が産生に追いつかず、循環を保てなくなりました。']};
 function cFinish(k){
   const p=K.p;
-  if(k==='stop'&&(p.uo<17||p.k>=5.5||p.lac>=2.2||p.map<65))k='early';
+  const c=K.c;if(k==='stop'&&(p.uo<17||p.k>=5.5||p.lac>=2.2||p.map<65||c.ready&&!c.ready(p)))k='early';
+  K.q=null;
   K.done=k;const[h,t]=CRES[k];cNote('終了：'+h);$('cOps').hidden=true;F.stop=true;C=calc();
   const items=[
-    ['適応の判断',K.mark.delay<=3,'高カリウム血症と乏尿がそろった時点で開始しました。','開始まで'+K.mark.delay.toFixed(1)+'時間かかりました。その間にカリウムが上がっています。'],
+    ['適応の判断',K.mark.delay<=3,'適応がそろった時点で、待たずに開始しました。','開始まで'+K.mark.delay.toFixed(1)+'時間かかりました。その間に状態が悪くなっています。'],
     ['処方（濾過比）',K.mark.ffHigh<1,'濾過比を25%以下に保てました。','濾過比が25%を超えていた時間が'+K.mark.ffHigh.toFixed(1)+'時間ありました。フィルタが詰まりやすくなります。'],
     ['除水と血圧',K.mark.hypo<2,'平均血圧を保ったまま除水できました。','平均血圧が60 mmHg未満だった時間が'+K.mark.hypo.toFixed(1)+'時間ありました。除水量を下げるか、昇圧薬の調整が必要でした。'],
     ['カリウム',K.mark.lowk<1,'カリウムを3.5〜5.5 mEq/Lの範囲に保てました。','カリウムが3.5 mEq/L未満だった時間が'+K.mark.lowk.toFixed(1)+'時間ありました。補充液のカリウムを上げる調整ができました。'],
     ['トラブル対応',!K.evfix?null:true,'脱血不良に気づいて体位と回路を直しました。',''],
-    ['離脱',k==='stop'||k==='early'?k==='stop':null,`尿量 ${Math.round(p.uo*24)} mL/日、K ${p.k.toFixed(1)}、乳酸 ${p.lac.toFixed(1)} で中止しました。`,`中止の目安（尿量400 mL/日以上、K 5.5未満、乳酸2.2未満、平均血圧65以上）に届いていません。`]];
-  $('cDone').innerHTML=`<h2>${h}</h2><p>${t}</p><h3>振り返り</h3><ul>${items.filter(i=>i[1]!==null).map(i=>`<li>${i[1]?'○':'△'}　<b>${i[0]}</b>　${i[1]?i[2]:i[3]}</li>`).join('')}</ul><h3>経過</h3><ul>${K.log.map(l=>`<li>${l[0]}　${l[1]}</li>`).join('')}</ul>`;
+    ['ナトリウムの補正',p.na==null||K.st<2?null:K.mark.naMax<=8,`血清Naは ${K.base.na} から ${(p.na||0).toFixed(0)} mEq/L になり、24時間の上昇は最大 ${K.mark.naMax.toFixed(1)} mEq/L でした。`,`24時間の上昇が最大 ${K.mark.naMax.toFixed(1)} mEq/L でした。液のNaを、血清Naより少し高いところまで下げて調整します。`],
+    ['浄化量',!c.pt?.met||K.st<2?null:K.clSum/Math.max(1,Math.min(12,p.t-K.t0))>=2||k==='stop','乳酸とメトホルミンの除去に見合う浄化量でした。',`はじめの12時間の浄化量が、平均で毎時 ${(K.clSum/Math.max(1,p.t-K.t0)).toFixed(1)} L でした。報告例では、透析液流量だけで毎時5 Lです。`],
+    ...K.epi.map(e=>['場面：'+e[0],!!e[1],e[2],e[2]]),
+    ['離脱',k==='stop'||k==='early'?k==='stop':null,`尿量 ${Math.round(p.uo*24)} mL/日、K ${p.k.toFixed(1)}、乳酸 ${p.lac.toFixed(1)} で中止しました。`,`中止の目安（尿量400 mL/日以上、K 5.5未満、乳酸2.2未満、平均血圧65以上${c.readyT?'、'+c.readyT:''}）に届いていません。`]];
+  const refs=[...new Set(K.epi.map(e=>e[3]))];
+  $('cDone').innerHTML=`<h2>${h}</h2><p>${t}</p><h3>振り返り</h3><ul>${items.filter(i=>i[1]!==null).map(i=>`<li>${i[1]?'○':'△'}　<b>${i[0]}</b>　${i[1]?i[2]:i[3]}</li>`).join('')}</ul><h3>経過</h3><ul>${K.log.map(l=>`<li>${l[0]}　${l[1]}</li>`).join('')}</ul>`+(refs.length?`<h3>もとにした文献</h3><ul>${refs.map(t=>`<li>${t}</li>`).join('')}</ul>`:'');
   K.st=4;ui();setTimeout(()=>$('cDone').scrollIntoView({block:innerWidth>860?'center':'nearest'}),50);
 }
 let cKey='',cHov=null;
 function uiK(){
-  const p=K.p,[t,b]=CST[K.st];
-  $('cStage').textContent=K.done?'結果':t;$('cBrief').textContent=K.done?'':b;
+  const p=K.p,[t,b0]=CST[K.st],b=K.st===0?K.c.s0:K.st===2&&K.c.s2||b0,RW=p.na!=null?[['na','Na','mEq/L',0],...CROW.slice(0,7)]:CROW;
+  $('cStage').textContent=K.done?'結果':K.c.h+'　'+t;$('cBrief').textContent=K.done?'':b;
+  const e=K.q,qa=K.qa;$('cEpi').hidden=!e;$('cOps').hidden=!!e||!!K.done;
+  if(e){$('eHead').textContent='場面：'+e.h;$('eText').textContent=e.t;const key=K.ci+e.h+(qa?1:0);if($('eOpts').dataset.k!==key){$('eOpts').dataset.k=key;
+    $('eOpts').innerHTML=K.ord.map(n=>{const[t,g]=e.o[n];return`<button data-n="${n}"${qa?' disabled':''} class="${qa?(g?'ok':qa.n===n?'ng':''):''}">${qa&&g?'○ ':qa&&qa.n===n?'× ':''}${t}</button>`}).join('')}
+    $('eFb').hidden=!qa;$('eFb').textContent=qa?(qa.ok?'適切です。':'適切ではありません。')+qa.fb:'';$('eRef').textContent=qa?'文献：'+K.epi.at(-1)[3]:'';$('eGo').hidden=!qa}
   const a=$('cAlarm');a.textContent=K.done?'症例終了':K.alarm||'警報は出ていません';a.classList.toggle('on',!K.done&&!!K.alarm);
   $('cClock').textContent='経過 '+cClock();
-  if(cKey!=='1'){cKey='1';$('cTrend').innerHTML=CROW.map(([k,n,u])=>`<div class="tr"><b>${n}</b><svg viewBox="0 0 100 46" preserveAspectRatio="none" role="img" aria-label="${n}の推移"><line x1="0" x2="100" y1="23" y2="23" stroke="var(--sub)" stroke-width="1" stroke-dasharray="4 4"/><path id="ch_${k}" stroke="var(--out)" stroke-width="2" stroke-linejoin="round"/><line id="cx_${k}" y1="0" y2="46" stroke="var(--ink)" stroke-width="1"/></svg><output id="cn_${k}"></output></div>`).join('')}
+  if(cKey!==K.ci){cKey=K.ci;$('cTrend').innerHTML=RW.map(([k,n,u])=>`<div class="tr"><b>${n}</b><svg viewBox="0 0 100 46" preserveAspectRatio="none" role="img" aria-label="${n}の推移"><line x1="0" x2="100" y1="23" y2="23" stroke="var(--sub)" stroke-width="1" stroke-dasharray="4 4"/><path id="ch_${k}" stroke="var(--out)" stroke-width="2" stroke-linejoin="round"/><line id="cx_${k}" y1="0" y2="46" stroke="var(--ink)" stroke-width="1"/></svg><output id="cn_${k}"></output></div>`).join('')}
   const T=Math.max(2,p.t),px=h=>h.t/T*100,at=cHov==null?K.hist.at(-1):K.hist.reduce((q,h)=>Math.abs(px(h)-cHov)<Math.abs(px(q)-cHov)?h:q);
-  for(const[k,n,u,d]of CROW){
+  for(const[k,n,u,d]of RW){
     let sp=1e-6;for(const h of K.hist)sp=Math.max(sp,Math.abs(h[k]-K.base[k]));
     $('ch_'+k).setAttribute('d','M'+K.hist.map(h=>px(h).toFixed(2)+' '+(23-(h[k]-K.base[k])/sp*20).toFixed(1)).join('L'));
     const l=$('cx_'+k);l.setAttribute('x1',px(at));l.setAttribute('x2',px(at));l.style.display=cHov==null?'none':'';
     $('cn_'+k).innerHTML=at[k].toFixed(d)+'<small>'+u+'</small>'}
-  const mg=['nadUp','nadDn','kfluid','pos','swap'];
-  const show=K.st===0?['start','diur','wait']:K.st===1?['run']:K.st===2?[...mg,'wean']:[...mg,'stop','keep'];
-  $('cAct').innerHTML=show.map(k=>`<button data-v="${k}">${CACT[k]}</button>`).join('');
+  const nx=p.na!=null?['naDn','naUp']:[],mg=[...nx,'nadUp','nadDn','kfluid','pos','swap'];
+  const show=K.st===0?['start','diur','wait']:K.st===1?[...nx,'run']:K.st===2?[...mg,...(K.c.endAt?[]:['wean'])]:[...mg,'stop','keep'];
+  $('cAct').innerHTML=show.map(k=>`<button data-v="${k}">${CACT[k]}${k==='naDn'?'（いま '+p.nf+'）':''}</button>`).join('');
 }
 $('cTrend').onpointermove=e=>{if(!K)return;const b=$('cTrend').querySelector('svg').getBoundingClientRect();cHov=CP((e.clientX-b.left)/b.width*100,0,100);uiK()};
 $('cTrend').onpointerleave=()=>{cHov=null;if(K)uiK()};
@@ -732,29 +837,7 @@ const ZC=[
   ['血漿を分ける速さを下げ、TMPを60 mmHg以下に戻す',1,'膜が目詰まりし、高いTMPで赤血球が壊れ始めています（溶血）。分ける速さを下げ、改善しなければ分離器の交換を考えます。'],
   ['予定どおり終えるため、分ける速さを上げる',0,'TMPがさらに上がり、溶血が進みます。分ける速さを下げます。'],
   ['血漿の色は気にせず、そのまま続ける',0,'赤い血漿は溶血か膜の破れの兆候です。分ける速さを下げ、TMPを戻します。']]}],
- end:'血漿交換では、置換液の選び方、交換する量、分ける速さ（分離率30%以下、TMP 60 mmHg以下）、FFPの副作用（低カルシウム血症、アレルギー）を押さえます。'},
-{h:'サイトカイン吸着膜でのCHDF（セプザイリス）',d:'60歳代、体重60 kg。腹腔内感染による敗血症性ショックと急性腎障害。医師が、サイトカインの吸着も期待して、セプザイリスでのCHDFを指示しました。',
- base:{mode:'CHDF',dil:'post',qb:80,qd:300,qs:200,net:0,wt:60,hct:30,flt:'sepXiris100'},
- st:[
- {h:'保険の区分',t:'持続緩徐式血液濾過器の保険の区分で、「特殊型」に当たるのはどれですか。',o:[
-  ['セプザイリス（AN69ST膜）',1,'特殊型は、サイトカイン吸着除去能をもち、重症敗血症と敗血症性ショックの病態改善を目的に使えるものです。'],
-  ['ヘモフィールCH（PMMA膜）',0,'PMMA膜もサイトカインを吸着しますが、保険の区分は標準型です。特殊型はセプザイリスです。'],
-  ['膜面積が0.4 m²以下のもの',0,'それは標準型のうちの「超低体重患者用」です。特殊型はセプザイリスです。']]},
- {h:'開始前の確認',t:'開始の前に、内服薬で特に確かめておくものはどれですか。',o:[
-  ['ACE阻害薬',1,'AN69系の膜とACE阻害薬の組み合わせでは、血圧低下などのアナフィラキシー様の症状が報告されています。'],
-  ['プロトンポンプ阻害薬',0,'この膜で特に問題になるのはACE阻害薬です。血圧低下などの症状が報告されています。'],
-  ['スタチン',0,'この膜で特に問題になるのはACE阻害薬です。血圧低下などの症状が報告されています。']]},
- {h:'浄化量を決める',t:'血液流量を100 mL/minに上げ、循環は保たれています。透析液・補充液・除水のつまみを動かして浄化量を決め、「この設定で答える」を押してください。浄化量と濾過比は下の数値に出ます。',set:{qb:100},sl:['qd','qs','net'],
-  chk:()=>C.ff>.25?[0,`濾過比が ${(C.ff*100).toFixed(0)}%です。25%を超えると、フィルタが凝固しやすくなります。`]:C.dose>25.5?[0,`浄化量が ${C.dose.toFixed(1)} mL/kg/hです。日本版敗血症診療ガイドライン2024は、国際的な標準量（20〜25 mL/kg/h）より増やさないことを推奨しています。`]:C.dose<19.5?[0,`浄化量が ${C.dose.toFixed(1)} mL/kg/hです。国際的な標準量は20〜25 mL/kg/hです。`]:[1,`浄化量 ${C.dose.toFixed(1)} mL/kg/h、濾過比 ${(C.ff*100).toFixed(0)}%です。国際的な標準量（20〜25 mL/kg/h）に入っています。なお、日本の保険で使える透析液・補充液の量は、これより少ないのが実情です。`],fix:{qd:800,qs:500,net:50}},
- {h:'開始20時間',t:'入口圧とTMPが、ゆっくり上がってきました。返血圧は変わりません。',set:{qb:100,qd:800,qs:500,net:50},F:{c:.5},o:[
-  ['圧の推移を見ながら、返血できるうちに計画的にフィルタを交換する',1,'この膜は24時間が交換の目安です。吸着は頭打ちになり、凝固も進みます。回路の血液を返せるうちに交換します。'],
-  ['警報で止まるまで使い切る',0,'凝固で止まると、回路の中の血液を返せなくなります。24時間を目安に、計画的に交換します。'],
-  ['圧を下げるため、補充液を前希釈に切り替えて72時間使う',0,'前希釈は凝固を遅らせますが、この膜の交換の目安は24時間です。計画的に交換します。']]},
- {h:'効果の見かた',t:'翌日、昇圧薬が少し減りました。この膜の効果について、適切な説明はどれですか。',o:[
-  ['サイトカインは吸着するが、予後を改善するかは確立していない。腎代替療法としての管理が基本である',1,'膜の選択で予後が変わるかは、まだはっきりしていません。適応、浄化量、除水、循環の管理が基本です。'],
-  ['昇圧薬が減ったのは、膜の吸着の効果だと言い切れる',0,'抗菌薬、感染巣の処置、輸液など、ほかの治療も同時に進んでいます。膜の効果とは言い切れません。'],
-  ['吸着を増やすため、浄化量を標準量の2倍にするべきである',0,'浄化量を標準量より増やしても、予後は良くならないとされています。']]}],
- end:'セプザイリスは、保険で特殊型に区分される唯一の持続緩徐式血液濾過器です。24時間を目安に交換し、ACE阻害薬の併用に注意します。'}];
+ end:'血漿交換では、置換液の選び方、交換する量、分ける速さ（分離率30%以下、TMP 60 mmHg以下）、FFPの副作用（低カルシウム血症、アレルギー）を押さえます。'}];
 function zSet(){ // いまの場面の状態を図と計算に入れる
   const c=ZC[Z.i],st=c.st[Z.n];Object.assign(S,{mode:'CHDF',dil:'post',qd:500,qs:300,net:0,flt:0,focus:'all',run:true},c.base,{flt:c.base.flt?FI(c.base.flt):0});
   for(let n=0;n<=Z.n;n++){const p=c.st[n];if(p.set)Object.assign(S,p.set);if(p.fix&&n<Z.n)Object.assign(S,p.fix)}
@@ -773,14 +856,15 @@ function uiZ(){const c=ZC[Z.i],st=c.st[Z.n],a=Z.ans;
     o.innerHTML=st.o?Z.ord.map(n=>[...st.o[n],n]).map(([t,g,,n])=>`<button data-n="${n}"${a?' disabled':''} class="${a?(g?'ok':a.pick===n?'ng':''):''}">${a&&g?'○ ':a&&a.pick===n?'× ':''}${t}</button>`).join(''):`<button data-n="chk"${a?' disabled':''}>この設定で答える</button>`}}
   const fb=$('zFb');fb.hidden=!a||Z.end;fb.textContent=a?(a.ok?'適切です。':'適切ではありません。')+a.fb:'';
   $('zNext').hidden=!a||Z.end;$('zNext').textContent=Z.n<c.st.length-1?'次の場面へ':'結果を見る'}
-$('zCards').innerHTML=ZC.map((c,i)=>`<button data-i="${i}">${c.h}<span>${c.d}</span></button>`).join('');
+$('zCards').innerHTML=ZC.map((c,i)=>`<button data-i="${i}">${c.h}<i>手順</i><span>${c.d}</span></button>`).join('');
 $('zCards').onclick=e=>{const b=e.target.closest('button');if(b)zBegin(+b.dataset.i)};
 $('zOpts').onclick=e=>{const b=e.target.closest('button');if(!b||!Z||Z.ans)return;const st=ZC[Z.i].st[Z.n];if(b.dataset.n==='chk'){const[ok,fb]=st.chk();zAns(ok,fb)}else{const n=+b.dataset.n;zAns(st.o[n][1],st.o[n][2],n)}};
 $('zNext').onclick=zNext;$('zQuit').onclick=()=>{zQuit();ui()};
-$('cCards').innerHTML='<button data-i="0">敗血症性ショックに伴う急性腎障害<span>60歳代。腹腔内感染による敗血症性ショックで、昇圧薬を使用中。12時間の尿量が50 mLで、K 6.4 mEq/L、HCO₃⁻ 14 mEq/L、乳酸 5.6 mmol/L、BUN 52 mg/dL、体液過剰 約1.9 L。</span></button>';
-$('cCards').onclick=e=>{if(e.target.closest('button'))cBegin()};
+$('cCards').innerHTML=CS.map((c,i)=>`<button data-i="${i}">${c.h}<i>${c.tag}</i><span>${c.d}</span></button>`).join('');
+$('cCards').onclick=e=>{const b=e.target.closest('button');if(b)cBegin(+b.dataset.i)};
+$('eOpts').onclick=e=>{const b=e.target.closest('button');if(b)cEpiAns(+b.dataset.n)};$('eGo').onclick=()=>{if(K){K.q=null;K.qa=null;ui()}};
 $('cAct').onclick=e=>{const b=e.target.closest('button');if(b)cAct(b.dataset.v)};
-$('cAgain').onclick=()=>cBegin();$('cQuit').onclick=()=>{cQuit();ui()};
+$('cAgain').onclick=()=>cBegin(K.ci);$('cQuit').onclick=()=>{cQuit();ui()};
 
 function ui(){
   C=calc();parts();const m=MODES[S.mode];$('mcNote').textContent=MC[S.mc];
