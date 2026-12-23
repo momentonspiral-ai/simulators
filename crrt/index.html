@@ -550,7 +550,9 @@ function stepPt(p,h,cl,net){
   const Vk=.4*p.wt,Vb=.5*p.wt,Vu=.6*p.wt,u=p.uo/1000;
   const h0=p.hco3,mt=p.met||0; // mt：メトホルミンの残り（1＝来院時）。乳酸の産生を増やし、代謝を止める
   if(mt)p.met=Math.max(0,mt-h*mt*(cl/p.wt+.004));
-  if(p.na!=null)p.na+=h*cl*(p.nf-p.na)/Vu; // 血清Naは、液のNa濃度に向かって近づく
+  if(p.na!=null)p.na+=h*cl*(p.nf-p.na)/Vu;
+  // リチウム：血液側（細胞外）と組織の2区画。血液浄化と腎は血液側から除き、組織からはゆっくり戻る（中止後の再上昇のもと）
+  if(p.li!=null){const x=4*(p.liT-p.li);p.li=Math.max(0,p.li+h*(x-(cl+.35*p.rec)*p.li)/(.3*p.wt));p.liT=Math.max(0,p.liT-h*x/(.5*p.wt))} // 血清Naは、液のNa濃度に向かって近づく
   p.hco3=CP(p.hco3+h*(cl*(35-p.hco3)-9*p.sev-22*mt+6*p.rec-u*p.hco3)/Vb,1,34); // 補充液 HCO₃ 35 mEq/L
   // カリウム：産生（異化・細胞からの放出）、CRRTと尿での除去、酸塩基の変化に伴う細胞内外の移動（HCO₃⁻ が10上がると約0.6下がる）
   p.k=Math.max(2,p.k+h*(.4+1.4*p.sev-cl*(p.k-kd)-u*p.k*4)/Vk-.06*(p.hco3-h0));
@@ -585,6 +587,7 @@ const REF={
  nm:'加茂歩美ほか．メシル酸ナファモスタット特異的IgE抗体陽性の血液透析患者の1例．日本急性血液浄化学会雑誌 2013;4:168-71.',
  eka:'Chen EJ, et al. A Case of Euglycemic Ketoacidosis Secondary to Continuous Renal Replacement Therapy. Case Rep Crit Care 2025.',
  na:'Akatsuka M, et al. Continuous Kidney Replacement Therapy With Adjusted Dialysate Sodium Concentration for Severe Hyponatremia in Beer Potomania: A Case Report. Cureus 2024.',
+ li:'Kuwahara M, Imanaka H. Continuous Hemodialysis in Severe Lithium Intoxication: A Successful Case Management in a 67-Year-Old Woman. Cureus 2025.／Decker BS, et al. Extracorporeal Treatment for Lithium Poisoning: Systematic Review and Recommendations from the EXTRIP Workgroup. Clin J Am Soc Nephrol 2015;10:875-87.',
  mala:'Kinoshita H, et al. A patient with metformin-associated lactic acidosis successfully treated with continuous renal replacement therapy: a case report. J Med Case Rep 2019;13:371.'};
 const EP={
  abx:{at:3,h:'抗菌薬の投与量',t:'開始3時間。薬剤師から、メロペネムの量を相談されました。腎機能が悪いので、無尿の患者と同じ量まで減らす予定だそうです。CRRT中であることを踏まえて、どう伝えますか。',o:[
@@ -629,6 +632,18 @@ const EP={
   ['上げすぎると浸透圧性脱髄症候群を起こすので、1日8 mEq/L以内を目標にする。液のNaを下げて、ゆっくり上げる',1,'血清Na 104 mEq/L、BUN 129 mg/dLの急性腎障害で、透析液に5%ブドウ糖液を加えてNaを118、127、133 mEq/Lと段階的に調整し、1日の上昇を8 mEq/L未満に保った報告があります。脱髄は起こらず、12日目に透析を離脱しました。操作の「液のNaを下げる」で調整できます。'],
   ['意識障害があるので、ふつうの液（Na 140）で早く正常に戻す',0,'急に上げると、浸透圧性脱髄症候群を起こします。1日8 mEq/L以内を目標に、液のNaを下げてゆっくり上げます。操作の「液のNaを下げる」で調整できます。'],
   ['間欠的な血液透析で、4時間かけて補正する',0,'間欠的な透析では数時間でNaが大きく上がります。持続的な方法で、液のNaを下げてゆっくり上げます。操作の「液のNaを下げる」で調整できます。']]},
+ li0:{ref:'li',at:'rx',h:'濃度の結果を待つか',t:'炭酸リチウムを内服中の患者です。振戦、ろれつ不良、嘔吐が2日続き、いまは呼びかけに開眼しません。QTcは0.50秒です。リチウムの血中濃度は外注で、結果は数日かかります。',o:[
+  ['意識障害があるので、濃度の結果を待たずに血液浄化を始める',1,'国際的な推奨は、意識低下、けいれん、命にかかわる不整脈があれば、濃度によらず血液浄化を勧めています。67歳の女性の報告でも、結果（3.1 mEq/L）が届いたのは4日目で、初日から持続血液透析を始めていました。'],
+  ['濃度が4.0 mEq/Lを超えていると確かめてから始める',0,'濃度の基準（腎機能低下があり4.0 mEq/L超）とは別に、意識低下、けいれん、命にかかわる不整脈があれば、濃度によらず血液浄化が勧められています。結果を待つと数日遅れます。'],
+  ['輸液と利尿だけで経過を見る',0,'乏尿で、腎からの排泄は期待できません。意識低下があれば、濃度によらず血液浄化が勧められています。']]},
+ li1:{ref:'li',at:'rx',h:'方法の選び方',t:'リチウムは小さな分子で、透析でよく抜けます。間欠的な血液透析が第一選択とされています。この患者は意識障害と呼吸の不安定さ、QT延長があり、医師は循環の悪化を心配しています。',o:[
+  ['持続的な方法も選べる。透析（拡散）を主にして、長く続ける',1,'推奨は間欠的な血液透析を第一選択とし、持続的な方法は代わりとして認めています。報告例では、血液流量80〜120 mL/min、透析液 毎時1,000 mL、濾過 毎時1,000 mLの持続血液透析を5日目まで続けました。'],
+  ['PMX-DHP（吸着）で除去する',0,'リチウムはイオンで、吸着カラムでは除去できません。透析（拡散）でよく抜けます。'],
+  ['血漿交換で除去する',0,'リチウムは血漿タンパクにつかず、体の広い範囲に分布します。血漿交換では除去しきれません。透析（拡散）でよく抜けます。']]},
+ li2:{ref:'li',at:'wean',h:'中止の判断',t:'リチウムの血中濃度が1.0 mEq/Lを下回り、呼びかけに応じるようになりました。',o:[
+  ['中止後に濃度がまた上がることを見込む。続けるか、中止するなら12時間は繰り返し測る',1,'リチウムは組織からゆっくり血液に戻ります。効率の高い方法のあとは、中止して6〜12時間で0.5〜1.0 mEq/Lほど再び上がるとされ、推奨は中止後12時間の繰り返しの測定を求めています。持続的な方法は、この再上昇を小さくできます。この症例では、中止する前にもう少し続けて、組織のぶんまで下げます。'],
+  ['1.0 mEq/Lを切ったので、もう測らなくてよい',0,'リチウムは組織からゆっくり血液に戻ります。中止して6〜12時間で0.5〜1.0 mEq/Lほど再び上がるとされ、中止後12時間は繰り返し測ります。'],
+  ['再上昇を防ぐため、濃度が0になるまで何日でも続ける',0,'0まで待つ必要はありません。中止の目安は1.0 mEq/L未満か、症状の改善です。中止後12時間、繰り返し測って、必要ならもう一度行います。']]},
  mala:{at:'rx',h:'方法と浄化量',t:'メトホルミンは血液浄化でよく抜けます。この患者（血圧 71/56 mmHg、昇圧薬を使用中）で、どの方針にしますか。',o:[
   ['循環が不安定なので持続的な方法を選び、浄化量は標準より多くする',1,'pH 6.618、乳酸 18 mmol/L、血圧 71/56 mmHgの70歳の女性に、透析液流量 毎時5,000 mLのCHDFを行い、72時間以内に乳酸とpHが正常に戻った報告があります。間欠的な血液透析が第一選択とされますが、循環が不安定なら持続的な方法が代わりになります。'],
   ['標準量（20〜25 mL/kg/h）のCHDFで十分である',0,'標準量では、作られ続ける乳酸とメトホルミンの除去が追いつきません。報告例では、透析液流量を毎時5,000 mLにしています。'],
@@ -645,6 +660,11 @@ const CS=[
  {h:'重症の低ナトリウム血症を伴う急性腎障害',tag:'珍しい',d:'30歳代、大量飲酒。意識障害、血清Na 104 mEq/L、BUN 129 mg/dL、K 5.9 mEq/L、乏尿。浮腫と胸水があります。',
   pt:{wt:60,sev:.15,nad:0,vp:3.3,vi:14.4,k:5.9,hco3:15,lac:1.5,bun:129,rr:.1,na:104,nf:140},s0:'乏尿の急性腎障害で、尿毒症と高カリウム血症があります。重い低ナトリウム血症も伴っています。CRRTを始めますか。',
   s2:'血清Naの上がり方を見ながら、液のNaを調整します。目標は1日8 mEq/L以内です。48時間で区切ります。',endAt:48,ep:['na']},
+ {h:'リチウム中毒',tag:'珍しい',d:'60歳代、体重55 kg。炭酸リチウムを内服中。2日前から振戦、ろれつ不良、嘔吐があり、意識障害で搬送。血圧 190/73 mmHg、QTc 0.50秒、尿量 10 mL/h。',
+  pt:{wt:55,sev:.08,nad:0,vp:2.9,vi:12,k:4.4,hco3:21,lac:1.6,bun:47,rr:.5,li:3.1,liT:3.4},s0:'リチウム中毒が疑われ、意識障害とQT延長があります。尿はほとんど出ていません。血液浄化を始めますか。',
+  dw:['利尿薬を使いましたが、尿はほとんど出ません。意識はさらに悪くなっています。','経過を見る間に、意識がさらに悪くなりました。'],
+  s2:'リチウムの血中濃度を見ながら、治療を続けます。除水は要りません。透析液流量を上げると、よく抜けます。',s3:'血中濃度が1.0 mEq/Lを下回りました。中止するか、続けるかを判断します。',
+  ready:p=>p.li<1,readyT:'リチウム 1.0 mEq/L未満',noUo:1,ep:['li0','li1','li2']},
  {h:'メトホルミン関連乳酸アシドーシス',tag:'珍しい',d:'70歳代、体重55 kg。メトホルミン内服中。3日間の下痢と嘔吐のあと意識障害で搬送。血圧 71/56 mmHg、HCO₃⁻ 2 mEq/L、乳酸 18 mmol/L、乏尿。',
   pt:{wt:55,sev:.55,nad:.15,vp:2.7,vi:12.2,k:5.6,hco3:2,lac:18,bun:67,rr:.6,met:1},s0:'重い乳酸アシドーシスとショックがあります。乳酸は上がり続けています。血液浄化を始めますか。',
   dw:['利尿薬を使いましたが、尿は出ません。乳酸がさらに上がっています。','経過を見る間に、乳酸がさらに上がりました。',p=>p.lac+=2],
@@ -662,11 +682,12 @@ function cBegin(i){
 }
 // 場面を出す。出ているあいだ、時間は止まる
 function cEpi(at){if(K.q||K.done)return false;const n=K.eq.findIndex(e=>typeof at==='string'?e.at===at:typeof e.at==='number'&&K.p.t-K.t0>=e.at&&K.st>=2);if(n<0)return false;
-  const e=K.eq.splice(n,1)[0];K.q=e;K.qa=null;K.ord=e.o.map((_,n)=>[Math.random(),n]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);e.pre?.();C=calc();cNote('場面：'+e.h);setTimeout(()=>$('cEpi').scrollIntoView({block:'center',behavior:'smooth'}),60);return true}
+  const e=K.eq.splice(n,1)[0];K.q=e;K.qa=null;K.qat=at;K.ord=e.o.map((_,n)=>[Math.random(),n]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);e.pre?.();C=calc();cNote('場面：'+e.h);setTimeout(()=>$('cEpi').scrollIntoView({block:'center',behavior:'smooth'}),60);return true}
 function cEpiAns(n){if(!K?.q||K.qa)return;const e=K.q,[t,ok,fb]=e.o[n];K.qa={n,ok,fb};K.epi.push([e.h,ok,fb,REF[e.ref||Object.keys(EP).find(k=>EP[k]===e)]]);cNote((ok?'○ ':'△ ')+t);e.fx?.(ok);C=calc();ui()}
 const na24=()=>{const p=K.p,h=K.hist.find(h=>h.t>=K.t0&&h.t>=p.t-24);return h?p.na-h.na:0};
 function cQuit(){if(!K)return;const k=K.keep,mc=S.mc;K=null;Object.assign(F,{rA:1,rV:1,c:0,stop:false});Object.assign(S,k,{mc})}
-const snapK=()=>{const p=K.p;return{na:p.na,t:p.t,map:p.map,uo:p.uo,k:p.k,hco3:p.hco3,lac:p.lac,bun:p.bun,ov:over(p),ht:hct(p)}};
+const liEq=p=>(p.li*.3+p.liT*.5)/.8; // 中止して落ち着いたときの血中濃度
+const snapK=()=>{const p=K.p;return{na:p.na,li:p.li,t:p.t,map:p.map,uo:p.uo,k:p.k,hco3:p.hco3,lac:p.lac,bun:p.bun,ov:over(p),ht:hct(p)}};
 function cRecord(){K.hist.push(snapK());if(K.hist.length>900)K.hist=K.hist.filter((_,i)=>i%2===0||i===K.hist.length-1)}
 const cClock=()=>{const h=K.p.t;return h<1?`${Math.round(h*60)}分`:`${Math.floor(h)}時間${String(Math.round(h%60*60%60)).padStart(2,'0')}分`};
 const cNote=t=>K.log.push([cClock(),t]);
@@ -709,7 +730,7 @@ function stepK(d){
     if(K.p.k<3.5)K.mark.lowk+=h;
     if(F.stop||C.qb<S.qb*.7)K.late+=h;else K.late=0;
     if(K.late>1.5)return cFinish('clotted');
-    if(K.st===2&&!K.c.endAt&&K.p.uo>=17&&K.p.k<5.5&&K.p.lac<2.2&&(!K.c.ready||K.c.ready(K.p))){K.st=3;cNote('尿量が回復（離脱の判断へ）');cEpi('wean')}
+    if(K.st===2&&!K.c.endAt&&(K.c.noUo||K.p.uo>=17)&&K.p.k<5.5&&K.p.lac<2.2&&(!K.c.ready||K.c.ready(K.p))){K.st=3;cNote(K.c.noUo?'離脱の判断へ':'尿量が回復（離脱の判断へ）');cEpi('wean')}
     if(K.p.t>60)return cFinish('long');
   }
   ui();
@@ -740,10 +761,13 @@ const CRES={stop:['CRRTを離脱できました','尿量が戻り、電解質と
   goal:['ナトリウムを安全に補正できました','48時間、1日8 mEq/L以内の上昇に保てました。このあとも同じ速さで補正を続けます。'],
   fastna:['ナトリウムの補正が速すぎました','24時間の上昇が8 mEq/Lを超えた時間帯がありました。浸透圧性脱髄症候群の危険があります。'],
   ods:['ナトリウムが急に上がりすぎました','24時間で12 mEq/Lを超えて上がりました。浸透圧性脱髄症候群を起こす危険が高い上がり方です。'],
+  listop:['血液浄化を終了できました','中止後の再上昇を見込んでも、リチウムは1.0 mEq/L未満にとどまります。'],
+  rebound:['中止後にリチウムが再び上がりました','組織から血液に戻るぶんで、中止後に1.0 mEq/Lを超えました。もう一度、血液浄化が必要になります。'],
   acid:['乳酸アシドーシスが進みました','乳酸の除去が産生に追いつかず、循環を保てなくなりました。']};
 function cFinish(k){
   const p=K.p;
-  const c=K.c;if(k==='stop'&&(p.uo<17||p.k>=5.5||p.lac>=2.2||p.map<65||c.ready&&!c.ready(p)))k='early';
+  const c=K.c;if(k==='stop'&&p.li!=null)k=liEq(p)<1?'listop':'rebound';
+  if(k==='stop'&&(p.uo<17||p.k>=5.5||p.lac>=2.2||p.map<65||c.ready&&!c.ready(p)))k='early';
   K.q=null;
   K.done=k;const[h,t]=CRES[k];cNote('終了：'+h);$('cOps').hidden=true;F.stop=true;C=calc();
   const items=[
@@ -754,15 +778,16 @@ function cFinish(k){
     ['トラブル対応',!K.evfix?null:true,'脱血不良に気づいて体位と回路を直しました。',''],
     ['ナトリウムの補正',p.na==null||K.st<2?null:K.mark.naMax<=8,`血清Naは ${K.base.na} から ${(p.na||0).toFixed(0)} mEq/L になり、24時間の上昇は最大 ${K.mark.naMax.toFixed(1)} mEq/L でした。`,`24時間の上昇が最大 ${K.mark.naMax.toFixed(1)} mEq/L でした。液のNaを、血清Naより少し高いところまで下げて調整します。`],
     ['浄化量',!c.pt?.met||K.st<2?null:K.clSum/Math.max(1,Math.min(12,p.t-K.t0))>=2||k==='stop','乳酸とメトホルミンの除去に見合う浄化量でした。',`はじめの12時間の浄化量が、平均で毎時 ${(K.clSum/Math.max(1,p.t-K.t0)).toFixed(1)} L でした。報告例では、透析液流量だけで毎時5 Lです。`],
+    ['中止の時期',p.li==null||!/listop|rebound/.test(k)?null:k==='listop',`中止時の血中濃度は ${(p.li||0).toFixed(2)} mEq/L、落ち着いたあとの見込みは ${p.li!=null?liEq(p).toFixed(2):''} mEq/L でした。`,`中止時の血中濃度は ${(p.li||0).toFixed(2)} mEq/L でしたが、組織から戻って ${p.li!=null?liEq(p).toFixed(2):''} mEq/L まで上がります。1.0を切ったあとも、しばらく続ける必要がありました。`],
     ...K.epi.map(e=>['場面：'+e[0],!!e[1],e[2],e[2]]),
-    ['離脱',k==='stop'||k==='early'?k==='stop':null,`尿量 ${Math.round(p.uo*24)} mL/日、K ${p.k.toFixed(1)}、乳酸 ${p.lac.toFixed(1)} で中止しました。`,`中止の目安（尿量400 mL/日以上、K 5.5未満、乳酸2.2未満、平均血圧65以上${c.readyT?'、'+c.readyT:''}）に届いていません。`]];
+    ['離脱',p.li==null&&(k==='stop'||k==='early')?k==='stop':null,`尿量 ${Math.round(p.uo*24)} mL/日、K ${p.k.toFixed(1)}、乳酸 ${p.lac.toFixed(1)} で中止しました。`,`中止の目安（尿量400 mL/日以上、K 5.5未満、乳酸2.2未満、平均血圧65以上${c.readyT?'、'+c.readyT:''}）に届いていません。`]];
   const refs=[...new Set(K.epi.map(e=>e[3]))];
   $('cDone').innerHTML=`<h2>${h}</h2><p>${t}</p><h3>振り返り</h3><ul>${items.filter(i=>i[1]!==null).map(i=>`<li>${i[1]?'○':'△'}　<b>${i[0]}</b>　${i[1]?i[2]:i[3]}</li>`).join('')}</ul><h3>経過</h3><ul>${K.log.map(l=>`<li>${l[0]}　${l[1]}</li>`).join('')}</ul>`+(refs.length?`<h3>もとにした文献</h3><ul>${refs.map(t=>`<li>${t}</li>`).join('')}</ul>`:'');
   K.st=4;ui();setTimeout(()=>$('cDone').scrollIntoView({block:innerWidth>860?'center':'nearest'}),50);
 }
 let cKey='',cHov=null;
 function uiK(){
-  const p=K.p,[t,b0]=CST[K.st],b=K.st===0?K.c.s0:K.st===2&&K.c.s2||b0,RW=p.na!=null?[['na','Na','mEq/L',0],...CROW.slice(0,7)]:CROW;
+  const p=K.p,[t,b0]=CST[K.st],b=K.st===0?K.c.s0:K.st===2&&K.c.s2||K.st===3&&K.c.s3||b0,RW=p.na!=null?[['na','Na','mEq/L',0],...CROW.slice(0,7)]:p.li!=null?[['li','リチウム','mEq/L',2],...CROW.slice(0,7)]:CROW;
   $('cStage').textContent=K.done?'結果':K.c.h+'　'+t;$('cBrief').textContent=K.done?'':b;
   const e=K.q,qa=K.qa;$('cEpi').hidden=!e;$('cOps').hidden=!!e||!!K.done;
   if(e){$('eHead').textContent='場面：'+e.h;$('eText').textContent=e.t;const key=K.ci+e.h+(qa?1:0);if($('eOpts').dataset.k!==key){$('eOpts').dataset.k=key;
@@ -862,7 +887,7 @@ $('zOpts').onclick=e=>{const b=e.target.closest('button');if(!b||!Z||Z.ans)retur
 $('zNext').onclick=zNext;$('zQuit').onclick=()=>{zQuit();ui()};
 $('cCards').innerHTML=CS.map((c,i)=>`<button data-i="${i}">${c.h}<i>${c.tag}</i><span>${c.d}</span></button>`).join('');
 $('cCards').onclick=e=>{const b=e.target.closest('button');if(b)cBegin(+b.dataset.i)};
-$('eOpts').onclick=e=>{const b=e.target.closest('button');if(b)cEpiAns(+b.dataset.n)};$('eGo').onclick=()=>{if(K){K.q=null;K.qa=null;ui()}};
+$('eOpts').onclick=e=>{const b=e.target.closest('button');if(b)cEpiAns(+b.dataset.n)};$('eGo').onclick=()=>{if(K){K.q=null;K.qa=null;if(typeof K.qat==='string')cEpi(K.qat);ui()}};
 $('cAct').onclick=e=>{const b=e.target.closest('button');if(b)cAct(b.dataset.v)};
 $('cAgain').onclick=()=>cBegin(K.ci);$('cQuit').onclick=()=>{cQuit();ui()};
 
