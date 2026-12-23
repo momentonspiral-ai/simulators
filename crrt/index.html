@@ -686,7 +686,8 @@ function cEpi(at){if(K.q||K.done)return false;const n=K.eq.findIndex(e=>typeof a
 function cEpiAns(n){if(!K?.q||K.qa)return;const e=K.q,[t,ok,fb]=e.o[n];K.qa={n,ok,fb};K.epi.push([e.h,ok,fb,REF[e.ref||Object.keys(EP).find(k=>EP[k]===e)]]);cNote((ok?'○ ':'△ ')+t);e.fx?.(ok);C=calc();ui()}
 const na24=()=>{const p=K.p,h=K.hist.find(h=>h.t>=K.t0&&h.t>=p.t-24);return h?p.na-h.na:0};
 function cQuit(){if(!K)return;const k=K.keep,mc=S.mc;K=null;Object.assign(F,{rA:1,rV:1,c:0,stop:false});Object.assign(S,k,{mc})}
-const liEq=p=>(p.li*.3+p.liT*.5)/.8; // 中止して落ち着いたときの血中濃度
+// 中止後12時間の血中濃度の最高値。患者モデルと同じ式（組織からの戻りと腎からの排泄）で先を計算する
+const liEq=p=>{let a=p.li,b=p.liT,m=a;for(let i=0;i<120;i++){const x=4*(b-a);a+=.1*(x-.35*p.rec*a)/(.3*p.wt);b-=.1*x/(.5*p.wt);m=Math.max(m,a)}return m};
 const snapK=()=>{const p=K.p;return{na:p.na,li:p.li,t:p.t,map:p.map,uo:p.uo,k:p.k,hco3:p.hco3,lac:p.lac,bun:p.bun,ov:over(p),ht:hct(p)}};
 function cRecord(){K.hist.push(snapK());if(K.hist.length>900)K.hist=K.hist.filter((_,i)=>i%2===0||i===K.hist.length-1)}
 const cClock=()=>{const h=K.p.t;return h<1?`${Math.round(h*60)}分`:`${Math.floor(h)}時間${String(Math.round(h%60*60%60)).padStart(2,'0')}分`};
@@ -778,7 +779,7 @@ function cFinish(k){
     ['トラブル対応',!K.evfix?null:true,'脱血不良に気づいて体位と回路を直しました。',''],
     ['ナトリウムの補正',p.na==null||K.st<2?null:K.mark.naMax<=8,`血清Naは ${K.base.na} から ${(p.na||0).toFixed(0)} mEq/L になり、24時間の上昇は最大 ${K.mark.naMax.toFixed(1)} mEq/L でした。`,`24時間の上昇が最大 ${K.mark.naMax.toFixed(1)} mEq/L でした。液のNaを、血清Naより少し高いところまで下げて調整します。`],
     ['浄化量',!c.pt?.met||K.st<2?null:K.clSum/Math.max(1,Math.min(12,p.t-K.t0))>=2||k==='stop','乳酸とメトホルミンの除去に見合う浄化量でした。',`はじめの12時間の浄化量が、平均で毎時 ${(K.clSum/Math.max(1,p.t-K.t0)).toFixed(1)} L でした。報告例では、透析液流量だけで毎時5 Lです。`],
-    ['中止の時期',p.li==null||!/listop|rebound/.test(k)?null:k==='listop',`中止時の血中濃度は ${(p.li||0).toFixed(2)} mEq/L、落ち着いたあとの見込みは ${p.li!=null?liEq(p).toFixed(2):''} mEq/L でした。`,`中止時の血中濃度は ${(p.li||0).toFixed(2)} mEq/L でしたが、組織から戻って ${p.li!=null?liEq(p).toFixed(2):''} mEq/L まで上がります。1.0を切ったあとも、しばらく続ける必要がありました。`],
+    ['中止の時期',p.li==null||!/listop|rebound/.test(k)?null:k==='listop',`中止時の血中濃度は ${(p.li||0).toFixed(2)} mEq/L、中止後12時間の最高値の見込みは ${p.li!=null?liEq(p).toFixed(2):''} mEq/L でした。`,`中止時の血中濃度は ${(p.li||0).toFixed(2)} mEq/L でしたが、組織から戻って、12時間以内に ${p.li!=null?liEq(p).toFixed(2):''} mEq/L まで上がります。1.0を切ったあとも、しばらく続ける必要がありました。`],
     ...K.epi.map(e=>['場面：'+e[0],!!e[1],e[2],e[2]]),
     ['離脱',p.li==null&&(k==='stop'||k==='early')?k==='stop':null,`尿量 ${Math.round(p.uo*24)} mL/日、K ${p.k.toFixed(1)}、乳酸 ${p.lac.toFixed(1)} で中止しました。`,`中止の目安（尿量400 mL/日以上、K 5.5未満、乳酸2.2未満、平均血圧65以上${c.readyT?'、'+c.readyT:''}）に届いていません。`]];
   const refs=[...new Set(K.epi.map(e=>e[3]))];
