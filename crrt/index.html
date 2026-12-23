@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRRT回路シミュレーター</title>
+<meta name="claude:search" content="CRRT（持続的腎代替療法）の回路を動く図で見るシミュレーター。血液・透析液・補充液・排液の流れを粒子で表示し、JUN-55X系の容量計量とACH-Σの重量計量の回路を切り替えられる。CHDF / CHF / CHD / ECUM、前希釈・後希釈、各流量を変えると流れ、圧、濾過比、浄化量が変わる。部品を順番にたどって役割を確認できる。CHDF circuit flow diagram, hemofilter animation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#1c1013);--ink:light-dark(#2a1216,#f8ebe8);--sub:light-dark(#6d5054,#c9adac);
+  --line:light-dark(#e6d3d1,#4a2e33);--soft:light-dark(#fbf0ee,#2a191d);
+  --head:light-dark(#7d1128,#4c0b1a);
+  --in:light-dark(#8c1c35,#b03a52);--out:light-dark(#e2374b,#ff5f6e);
+  --dia:light-dark(#0b8a72,#35c7a8);--rep:light-dark(#2c62c9,#7ba6ff);--eff:light-dark(#b87800,#f0b93a);--mid:light-dark(#7a3fb5,#c08cf5);
+  --tube:light-dark(#f1e4e2,#38242a);--vein:light-dark(#f6d9d8,#3f1822)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+header{background:var(--head);color:#fff;padding:18px max(16px,3vw)}
+header h1{font-size:clamp(26px,4vw,36px);font-weight:900;line-height:1.15;margin:0}
+header a{display:inline-block;color:#fff;font-size:15px;padding:4px 0 8px}
+header p{margin:4px 0 0;font-size:15px;color:#ffdfe0}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);gap:8px 32px;max-width:1320px;margin:auto;padding:12px max(16px,3vw) 40px;align-items:start}
+#stageBox{position:sticky;top:0;background:var(--bg);z-index:2;padding-block:6px}
+#stage{position:relative;width:min(100%,calc((100vh - 24px)*.884));margin:auto;aspect-ratio:800/905}
+#stage>*{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cv{pointer-events:none}
+svg text{font-weight:700;fill:var(--ink);font-size:var(--fs,15px);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+svg text.v{font-variant-numeric:tabular-nums}
+svg text.bagt{stroke:none;text-anchor:middle}
+svg text.bagt.v{font-size:calc(var(--fs)*.88)}
+.hit{fill:transparent;cursor:pointer}
+.dim{opacity:.22}
+g,path{transition:opacity .25s}
+h2{font-size:18px;font-weight:900;margin:22px 0 8px;line-height:1.3}
+#panel h2:first-child{margin-top:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-weight:700;min-height:44px;padding:6px 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--sub)}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--rep);outline-offset:2px}
+.seg button{flex:1 1 auto}
+.sl{display:grid;grid-template-columns:1fr auto;align-items:baseline;padding-top:6px}
+.sl b{font-weight:700}.sl output{font-weight:900;font-size:19px;font-variant-numeric:tabular-nums}
+.sl output small{font-size:13px;font-weight:500;color:var(--sub);margin-left:3px}
+.sl input{grid-column:1/-1;width:100%;height:36px;margin:0;cursor:pointer;accent-color:var(--c)}
+.sl.off{opacity:.45}
+.bar{display:flex;height:34px;border-radius:6px;overflow:hidden;background:var(--soft)}
+.bar i{display:block;transition:width .2s}
+.eq{margin:8px 0 0;font-size:15px;font-variant-numeric:tabular-nums}
+.eq b{white-space:nowrap}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px;margin:12px 0 0}
+.nums div{border-top:1.5px solid var(--line);padding:8px 0}
+dt{font-size:14px;color:var(--sub)}dd{margin:0;font-weight:900;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}dd small{font-size:14px;font-weight:500;margin-left:3px}
+.note{font-size:14px;color:var(--sub);margin:8px 0 0}
+.warn{color:var(--out);font-weight:700}
+#info{background:var(--soft);border-radius:10px;padding:14px 16px}
+#info h3{margin:0;font-size:19px;font-weight:900;line-height:1.3}
+#info p{margin:4px 0 10px;min-height:6.4em;font-size:15px}
+#info .seg button{flex:1}
+.dot{display:inline-block;width:.75em;height:.75em;border-radius:50%;margin-right:4px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}
+  #stageBox{margin-inline:-16px;border-bottom:1.5px solid var(--line)}
+  #stage{width:min(100%,49vh)}#info p{min-height:0}}
+@media(max-width:860px) and (max-height:600px){#stageBox{position:static}#stage{width:min(100%,560px)}}
+</style>
+</head>
+<body>
+<header><a href="../">← 一覧へ</a><h1>CRRT回路シミュレーター</h1><p>血液と液の流れを動かして見る</p></header>
+<main>
+<div id="stageBox"><div id="stage">
+  <svg id="under" viewBox="0 62 800 905" aria-hidden="true"></svg>
+  <canvas id="cv" role="img" aria-label="CRRT回路。患者の静脈から血液ポンプ、ヘモフィルタを通り、返血チャンバを経て患者へ戻る流れと、透析液・補充液・排液の流れ"></canvas>
+  <svg id="over" viewBox="0 62 800 905" aria-hidden="true"></svg>
+</div></div>
+<div id="panel">
+  <h2>装置</h2>
+  <div class="seg" id="mc"></div>
+  <p class="note" id="mcNote"></p>
+  <h2>モード</h2>
+  <div class="seg" id="mode"></div>
+  <p class="note" id="modeNote"></p>
+  <div id="dilBox"><h2>補充液を入れる場所</h2><div class="seg" id="dil"></div></div>
+  <h2>見る流れ</h2>
+  <div class="seg" id="focus"></div>
+  <div class="seg" style="margin-top:6px" id="play"></div>
+  <h2>流量</h2>
+  <div id="sliders"></div>
+  <h2>排液の内訳</h2>
+  <div class="bar" id="bar" aria-hidden="true"></div>
+  <p class="eq" id="eq"></p>
+  <dl class="nums" id="nums"></dl>
+  <p class="note" id="ffNote"></p>
+  <h2>回路をたどる</h2>
+  <div id="info"><h3 id="pName"></h3><p id="pText"></p><div class="seg"><button id="prev">前の部品</button><button id="next">次の部品</button></div></div>
+  <p class="note">図の部品を押しても説明が出ます。</p>
+  <h2>この図の見かた</h2>
+  <p class="note" style="margin:0">膜の拡大図：<span class="dot" style="background:var(--in)"></span>血球（膜を通らない）　<span class="dot" style="background:var(--eff)"></span>小分子（尿素など。拡散でも濾過でも抜ける）　<span class="dot" style="background:var(--mid)"></span>中分子（主に濾過で抜ける）</p>
+  <p class="note" id="src"></p>
+  <p class="note">血液以外の流れは、見えるように実際の比より4倍速くしています。計量チャンバの増減も、動きがわかるよう速めに描いています。圧は、管の太さ・長さと血液の粘度から計算した説明用の値です（ハーゲン・ポアズイユ則。中空糸の中の血液濃縮による粘度上昇も含む）。カテーテル、フィルタ、膜の寸法は仮の値なので、実機の値や正常範囲を示すものではありません。教育用の簡略モデルのため、診療には使用しないでください。</p>
+</div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const MODES={
+  CHDF:{d:1,s:1,n:'透析（拡散）と濾過（対流）を同時に行います。'},
+  CHF:{d:0,s:1,n:'透析液を使わず、濾過で抜いた分を補充液で補います。'},
+  CHD:{d:1,s:0,n:'補充液を使わず、主に透析液への拡散で除去します。'},
+  ECUM:{d:0,s:0,n:'水だけを引きます（SCUF）。透析液も補充液も流れません。'}};
+const SL=[ // 流量の設定項目
+  {k:'qb',t:'血液流量 QB',u:'mL/min',a:50,b:250,s:10,c:'--out'},
+  {k:'qd',t:'透析液流量 QD',u:'mL/h',a:100,b:2000,s:50,c:'--dia'},
+  {k:'qs',t:'補充液流量 QS',u:'mL/h',a:100,b:2000,s:50,c:'--rep'},
+  {k:'net',t:'除水量',u:'mL/h',a:0,b:300,s:10,c:'--eff'},
+  {k:'hct',t:'ヘマトクリット',u:'%',a:20,b:50,s:1,c:'--in'},
+  {k:'wt',t:'体重',u:'kg',a:30,b:120,s:1,c:'--sub'}];
+const MC={
+  jun:'容量計量方式。透析液・補充液・濾液をそれぞれ計量チャンバに通し、測った実流量と設定値の差からポンプを補正します。',
+  ach:'重量計1台で処理量を量り、目標に合わせてポンプを補正します。透析液と補充液の両方に加温器があります。'};
+let S={mc:'jun',mode:'CHDF',dil:'post',focus:'all',run:!matchMedia('(prefers-reduced-motion: reduce)').matches,slow:false,part:0,
+  qb:100,qd:500,qs:300,net:50,hct:30,wt:60};
+
+/* 計算 */
+function calc(){
+  const m=MODES[S.mode],qd=m.d?S.qd:0,qs=m.s?S.qs:0,pre=S.dil==='pre'?qs:0;
+  const qp=S.qb*60*(1-S.hct/100),uf=qs+S.net,eff=qd+uf;
+  const ff=uf/(qp+pre),dose=eff/S.wt*(qp/(qp+pre));
+  // 圧：1次元の回路網。管の抵抗はハーゲン・ポアズイユ則、粘度はヘマトクリットの指数式
+  const Q=S.qb/6e7,rbc=Q*S.hct/100,mL=v=>v/3.6e9,CVP=8;
+  const mu=h=>.0012*Math.exp(2.31*h),dp=(q,h,L,d)=>128*mu(h)*L*q/(Math.PI*d**4)/133.3;
+  const line=(q,h)=>dp(q,h,.2,.002)+dp(q,h,1,.0035); // カテーテル片腔＋チューブ
+  let q=Q+mL(pre),drop=0;const N=20; // 中空糸 6000本・内径0.2 mm・長さ0.15 m
+  for(let n=0;n<N;n++){q-=mL(uf)/N;drop+=dp(q/6000,Math.min(.8,rbc/q),.15/N,.0002)}
+  const qr=Q-mL(S.net),ret=CVP+line(qr,rbc/qr),inlet=ret+drop,tmp=uf/15;
+  return{qd,qs,uf,eff,ff,dose,acc:CVP-line(Q,S.hct/100),ret,inlet,tmp,fil:(inlet+ret)/2-tmp};
+}
+let C=calc();
+
+/* 経路。ポンプの所はローラーに沿った半円 */
+const FX=[412,426,440,454,468];
+const P=[
+  {k:'in',c:'--in',w:13,d:'M330 928H238Q228 928 228 918V870Q228 860 218 860H102Q90 860 90 848V663A38 38 0 0 1 90 587V164Q90 150 104 150H426Q440 150 440 164V206',q:()=>S.qb,blood:1},
+  {k:'out',c:'--out',w:13,d:'M440 634V676Q440 690 426 690H254Q240 690 240 704V904Q240 916 252 916H430',q:()=>S.qb,blood:1},
+  {k:'dia',c:'--dia',w:9,d:'M610 358V408',q:()=>C.qd,ch:'dia'},
+  {k:'dia',c:'--dia',w:9,d:'M610 462V583Q610 595 598 595H569A24 24 0 0 1 521 595H482',q:()=>C.qd},
+  {k:'rep',c:'--rep',w:9,d:'M290 285V408',q:()=>C.qs,ch:'rep'},
+  {k:'rep',c:'--rep',w:9,d:'M290 462V476A24 24 0 0 1 290 524V578',q:()=>C.qs},
+  {k:'rep',c:'--rep',w:9,d:'M290 578H224Q212 578 212 566V156',q:()=>S.dil==='pre'?C.qs:0},
+  {k:'rep',c:'--rep',w:9,d:'M290 578V684',q:()=>S.dil==='post'?C.qs:0},
+  {k:'eff',c:'--eff',w:9,d:'M482 245H718Q730 245 730 257V286A24 24 0 0 1 730 334V408',q:()=>C.eff},
+  {k:'eff',c:'--eff',w:9,d:'M730 462V752',q:()=>C.eff,ch:'eff'},
+  ...FX.map(x=>({k:'blood',c:'--in',c2:'--out',w:0,r:2.6,gap:15,d:`M440 206Q${x} 212 ${x} 226V614Q${x} 628 440 634`,q:()=>S.qb,blood:1})),
+  ...[419,433,447,461,475].map(x=>({k:'dia',c:'--dia',c2:'--eff',w:0,r:2.2,gap:19,d:`M482 595H${x}V245H482`,q:()=>C.qd})),
+  ...[[412,310],[426,450],[440,370],[454,540],[468,500]].map(([x,y])=>({k:'eff',c:'--eff',w:0,r:2.2,gap:24,d:`M${x} ${y}H${x+7}V245H482`,q:()=>C.uf}))
+];
+/* 部品（たどる順） */
+const ALL=[
+  ['脱血側カテーテル',330,922,34,'バスキュラーアクセスカテーテルの脱血孔から、患者の静脈血を引き出します。送血側の先端より手前（心臓から遠い側）にあり、戻した血液を吸い直す再循環を減らしています。'],
+  ['脱血不良検知器',90,770,30,'血液ポンプの手前で、脱血できているかを見張ります。カテーテルの先当たりや回路の折れで血液を引けなくなると検知します。','jun'],
+  ['脱血圧',90,770,30,'血液ポンプの手前の圧です。ポンプが吸っているので通常は陰圧です。カテーテルの先当たりや回路の折れで脱血しにくくなると、より強い陰圧になります。','ach'],
+  ['血液ポンプ',90,625,46,'ローラーでチューブをしごいて血液を送ります。ここを境に、手前は陰圧、先は陽圧です。'],
+  ['抗凝固薬の注入',55,420,46,'シリンジポンプで抗凝固薬を持続注入し、回路とフィルタの凝固を防ぎます。日本ではナファモスタットがよく使われます。'],
+  ['前希釈の合流点',212,150,24,'前希釈では、補充液がフィルタの手前で血液に混ざります。血液が薄まって凝固しにくくなる一方、老廃物も薄まるため除去効率は下がります。'],
+  ['入口圧チャンバ',330,150,36,'血液ポンプの先、フィルタの手前にあるチャンバです。ここで気泡を受け、入口圧を測ります。フィルタの中が詰まってくると、返血圧はあまり変わらずに入口圧が上がり、両者の差が広がります。','jun'],
+  ['入口圧',330,150,28,'フィルタに入る前の圧です。フィルタの中が詰まってくると、返血圧はあまり変わらずに入口圧が上がり、両者の差が広がります。','ach'],
+  ['ヘモフィルタ',440,420,90,'細い中空糸の内側を血液が下向きに、外側を透析液が上向きに流れます。向かい合わせに流すことで濃度差が保たれ、拡散が進みます。水は圧の差で膜の外へ濾し出されます。'],
+  ['膜の拡大',545,788,86,'膜の左が血液側、右が透析液・濾液側です。小分子は濃度差による拡散で、中分子は主に水と一緒に動く濾過（対流）で抜けます。血球は膜を通りません。モードを変えると動きの違いが見えます。'],
+  ['後希釈の合流点',290,690,24,'後希釈では、濾過で濃くなった血液をフィルタの後で補充液により戻します。除去効率は高い一方、フィルタの中は血液が濃縮して凝固しやすくなります。'],
+  ['返血チャンバと返血圧',240,750,34,'気泡をここで捕まえ、患者へ戻る直前の圧を測ります。返血側のカテーテルや回路が詰まると上がり、回路が外れると下がります。'],
+  ['気泡検知器とクランプ',240,815,24,'気泡を検知すると血液ポンプを止め、クランプを閉じて空気が患者へ入るのを防ぎます。'],
+  ['返血側カテーテル',430,916,30,'浄化された血液を、脱血孔より先（心臓に近い側）で静脈へ戻します。'],
+  ['透析液バッグ',610,313,62,'計量チャンバ、ポンプの順に通り、フィルタの下側から入ります。CHFとECUMでは使いません。'],
+  ['補充液バッグ',290,240,66,'濾過で失う水と電解質を補う液です。計量チャンバ、ポンプの順に通り、前希釈か後希釈の位置で血液に合流します。CHDとECUMでは使いません。'],
+  ['透析液・補充液の計量チャンバ',610,435,34,'バッグ側の弁が閉じている間、ポンプはチャンバの液だけを引きます。その減り方から実際の流量がわかり、設定値とのずれをポンプの回転で補正します。弁が開くとバッグから補充されます。','jun'],
+  ['計量チャンバと重量計',610,435,34,'弁を閉じている間のチャンバの重さの変化を、1台の重量計で量ります。入れた液と引いた液の差がそのまま重さの変化に出るので、目標の処理量に合わせてポンプを補正できます。','ach'],
+  ['加温器',610,535,30,'透析液と補充液を、体に入る前にそれぞれプレートで温め、体温の低下を抑えます。温めると気泡が出ることがあるため、返血チャンバの液面も確認します。','ach'],
+  ['濾過圧',620,245,28,'膜の外側（排液側）の圧です。膜が目詰まりすると、ポンプが強く引くため下がり、TMPが上がります。TMP＝（入口圧＋返血圧）÷2−濾過圧。'],
+  ['排液ポンプ（濾過ポンプ）',730,310,34,'透析液、補充液、除水の合計を引き出します。入れた液より多く引いた分が、患者からの除水になります。'],
+  ['漏血検知器',730,366,24,'排液に血液が混じっていないかを光で監視し、膜の破れを見つけます。'],
+  ['濾液の計量チャンバ',730,435,34,'排液側は逆に、弁が閉じている間に液がたまり、その増え方で実際の流量を測ります。弁が開くと排液バッグへ流れます。'],
+  ['排液バッグ',730,802,64,'使い終わった透析液と濾液がたまります。']];
+let PARTS=[];
+
+/* 図の土台 */
+const bag=(k,x,y,c,t)=>`<g data-k="${k}"><path d="M${x} ${y-14}v14" stroke="var(--sub)" stroke-width="4"/><rect x="${x-66}" y="${y}" width="132" height="90" rx="14" fill="var(--bg)" stroke="var(${c})" stroke-width="3"/><path d="M${x-64} ${y+22}h128v52q0 14-14 14h-100q-14 0-14-14z" fill="var(${c})" opacity=".2"/><text class="bagt" x="${x}" y="${y+42}">${t}</text><text class="bagt v" x="${x}" y="${y+74}" id="b_${k}"></text></g>`;
+const cham=(x,y,l=-6)=>`<rect x="${x-17}" y="${y-32}" width="34" height="64" rx="12" fill="var(--bg)" stroke="var(--sub)" stroke-width="3"/><path d="M${x-14} ${y+l}h28v${18-l}q0 10-10 10h-8q-10 0-10-10z" fill="var(--out)" opacity=".35"/>`;
+const mch=(k,x)=>`<g data-k="${k}"><rect x="${x-18}" y="404" width="36" height="62" rx="8" fill="var(--bg)" stroke="var(--${k})" stroke-width="3"/><rect id="m_${k}" x="${x-15}" y="407" width="30" height="56" rx="5" fill="var(--${k})" opacity=".45"/></g>`;
+const heat=(k,x,y)=>`<g data-k="${k}" data-m="ach"><rect x="${x-19}" y="${y-13}" width="38" height="26" rx="5" fill="var(--bg)" stroke="var(--out)" stroke-width="3"/><path d="M${x-12} ${y}q4-9 8 0t8 0t8 0" fill="none" stroke="var(--out)" stroke-width="3"/></g>`;
+const valve=(k,x,y)=>`<g data-k="${k}"><circle cx="${x}" cy="${y}" r="11" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><path id="v_${k}" d="M${x-10} ${y}h20" stroke="var(--ink)" stroke-width="5"/></g>`;
+$('under').innerHTML=
+ `<rect y="895" width="800" height="72" fill="var(--vein)"/><path d="M0 895H800" stroke="var(--in)" stroke-width="3" opacity=".5"/>
+ <path d="M234 860V906Q234 922 250 922H424" fill="none" stroke="var(--sub)" stroke-width="38" stroke-linecap="round" opacity=".35"/>
+ <path d="M482 612L520 708" stroke="var(--line)" stroke-width="2"/>`
+ +`<g data-m="ach"><path d="M262 393H758" stroke="var(--ink)" stroke-width="5" stroke-dasharray="3 5"/></g>`
+ +P.filter(p=>p.w).map((p,i)=>`<path data-t="${i}" data-k="${p.k}" d="${p.d}" fill="none" stroke="var(${p.c})" stroke-width="${p.w+5}" opacity=".55"/><path data-t="${i}" data-k="${p.k}" d="${p.d}" fill="none" stroke="var(--tube)" stroke-width="${p.w}"/>`).join('')
+ +`<rect x="398" y="214" width="84" height="412" rx="10" fill="var(--bg)" stroke="var(--sub)" stroke-width="3"/><path d="M402 216Q440 178 478 216zM402 624Q440 662 478 624z" fill="var(--in)"/>`
+ +FX.map(x=>`<path d="M${x} 224V616" stroke="var(--out)" stroke-width="7" opacity=".2"/>`).join('')
+ +bag('dia',610,268,'--dia','透析液')+bag('rep',290,195,'--rep','補充液')+bag('eff',730,752,'--eff','排液')
+ +cham(240,750)+`<g data-m="jun">${cham(330,150,-18)}</g>`
+ +['rep',290,'dia',610,'eff',730].map((n,i,a)=>i%2?'':mch(n,a[i+1])).join('')
+ +heat('rep',290,550)+heat('dia',610,535)
+ +`<g data-k="in"><path d="M18 406h52v28h-52zM6 420h12M6 408v24" fill="var(--bg)" stroke="var(--sub)" stroke-width="3"/><path d="M36 409h32v22h-32z" fill="var(--mid)" opacity=".4"/><path d="M70 420h20" stroke="var(--sub)" stroke-width="3"/></g>
+ <clipPath id="lc"><circle cx="545" cy="788" r="82"/></clipPath><g clip-path="url(#lc)"><rect x="460" y="700" width="80" height="176" fill="var(--vein)"/><rect x="540" y="700" width="90" height="176" fill="var(--eff)" opacity=".14"/></g>`;
+const pump=(k,x,y,r,c)=>`<g data-k="${k}"><circle cx="${x}" cy="${y}" r="${r}" fill="var(--bg)" stroke="var(${c})" stroke-width="3"/><g id="p_${k}"><path d="M${x} ${y-r+6}V${y+r-6}" stroke="var(${c})" stroke-width="${r*.28}" stroke-linecap="round"/><circle cx="${x}" cy="${y-r+4}" r="${r*.26}" fill="var(${c})"/><circle cx="${x}" cy="${y+r-4}" r="${r*.26}" fill="var(${c})"/></g></g>`;
+const sens=(x,y)=>`<circle cx="${x}" cy="${y}" r="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>`;
+const lab=(x,y,t,id,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}">${t}</text>`+(id?`<text class="v" x="${x}" y="${y}" dy="1.25em" text-anchor="${a}" id="${id}"></text>`:'');
+$('over').innerHTML=
+ pump('in',90,625,28,'--in')+pump('rep',290,500,16,'--rep')+pump('dia',545,595,16,'--dia')+pump('eff',730,310,16,'--eff')
+ +sens(90,770)+valve('rep',290,345)+valve('dia',610,381)+valve('eff',730,500)+`<g data-m="ach">${sens(330,150)}</g>`+sens(620,245)
+ +`<g fill="var(--bg)" stroke="var(--ink)" stroke-width="3"><path d="M224 806h8v18h-8zM248 806h8v18h-8zM712 357h8v18h-8zM740 357h8v18h-8z"/></g>
+ <circle cx="545" cy="788" r="82" fill="none" stroke="var(--sub)" stroke-width="4"/>`
+ +lab(138,622,'血液ポンプ','l_qb')+`<g data-m="ach">${lab(106,762,'脱血圧','l_acc')}<text x="106" y="762" dy="2.5em">mmHg</text></g><g data-m="jun">${lab(106,762,'脱血不良')}<text x="106" y="762" dy="1.25em">検知器</text></g><g data-m="ach">${lab(494,382,'重量計')}${lab(316,558,'加温')}${lab(634,543,'加温')}</g>`+lab(314,444,'計量')+lab(634,444,'計量')+lab(302,96,'入口圧','l_in','end')+`<text x="270" y="740" data-m="jun">返血圧</text><text x="270" y="740" data-m="ach">静脈圧</text>`+lab(270,740,'','l_ret')
+ +lab(620,190,'濾過圧','l_fil','middle')+lab(106,396,'抗凝固薬')+lab(462,140,'ヘモフィルタ')+lab(545,692,'膜の拡大',0,'middle')
+ +`<text x="20" y="938" style="stroke:none">患者の静脈</text><text x="780" y="938" text-anchor="end" style="stroke:none">心臓へ</text>`
+ +`<circle id="ring" r="30" fill="none" stroke="var(--rep)" stroke-width="5" stroke-dasharray="10 7"/>`
+ +ALL.map((p,i)=>`<circle class="hit" ${p[5]?`data-m="${p[5]}"`:''} data-p="${i}" cx="${p[1]}" cy="${p[2]}" r="${p[3]}"/>`).sort((a,b)=>+b.match(/ r="(\d+)/)[1]-+a.match(/ r="(\d+)/)[1]).join('');
+
+/* 粒子の下ごしらえ */
+for(const p of P){
+  const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d',p.d);
+  p.L=e.getTotalLength();p.pt=[];for(let l=0;l<=p.L;l+=2){const q=e.getPointAtLength(l);p.pt.push(q.x,q.y)}
+  p.o=0;p.r??=p.blood?4.4:3.3;p.gap??=p.blood?19:21;
+}
+const cv=$('cv'),cx=cv.getContext('2d');let k=1,col={};
+function colors(){for(const n of['--in','--out','--dia','--rep','--eff','--mid','--sub']){cv.style.color=`var(${n})`;
+  // 1画素塗って実際のRGBを読む
+  cx.save();cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,1,1);cx.fillStyle=getComputedStyle(cv).color;cx.fillRect(0,0,1,1);col[n]=[...cx.getImageData(0,0,1,1).data].slice(0,3);cx.clearRect(0,0,1,1);cx.restore()}}
+const rgb=a=>`rgb(${a})`,mix=(a,b,t)=>rgb(a.map((v,i)=>Math.round(v+(b[i]-v)*t)));
+function size(){const w=$('stage').clientWidth,d=Math.min(devicePixelRatio||1,2);cv.width=w*d;cv.height=w*d*905/800;k=w*d/800;
+  $('stage').style.setProperty('--fs',Math.max(16,Math.min(25,13*800/w))+'px');colors();draw()}
+
+/* 膜の拡大図 */
+const lens=[];
+const spawn=(m,init)=>Object.assign(m,{x:470+Math.random()*58,y:init?705+Math.random()*165:700-Math.random()*20,s:0});
+for(let i=0;i<40;i++)lens.push(spawn({t:i<8?'r':i<30?'s':'m'},1));
+function stepLens(dt){
+  const v=20+S.qb*.25;
+  for(const m of lens){
+    if(m.s===0){m.y+=v*dt;
+      const rate=m.t==='r'?0:m.t==='s'?(C.qd+C.uf)/1000:(C.uf+.12*C.qd)/1000;
+      if(Math.random()<rate*1.1*dt&&m.y<840)m.s=1;
+      if(m.y>876)spawn(m)}
+    else if(m.s===1){m.x+=45*dt;if(m.x>562+(m.y*7%50))m.s=2}
+    else{m.y-=(10+(C.eff)*.03)*dt;m.x+=3*dt;if(m.y<700)spawn(m)}
+  }
+}
+const FOC={all:'すべて',blood:'血液',dia:'透析液',rep:'補充液',eff:'排液'};
+const lit=n=>S.focus==='all'||S.focus===n||(S.focus==='blood'&&(n==='in'||n==='out'));
+function draw(){
+  cx.setTransform(k,0,0,k,0,-62*k);cx.clearRect(0,0,800,970);
+  // 静脈の流れ
+  cx.globalAlpha=lit('blood')?.35:.1;cx.fillStyle=rgb(col['--in']);
+  for(let i=0;i<34;i++){const x=(i*53+vein)%840-20,y=904+(i*29%52);if(x>205&&x<450)continue;cx.beginPath();cx.ellipse(x,y,6,4,0,0,7);cx.fill()}
+  for(const p of P){const q=p.q();if(q<=0)continue;
+    cx.globalAlpha=lit(p.k)?1:.12;cx.fillStyle=rgb(col[p.c]);
+    for(let l=p.o%p.gap;l<p.L;l+=p.gap){const i=Math.min(p.pt.length/2-1,l/2|0)*2;
+      if(p.c2)cx.fillStyle=mix(col[p.c],col[p.c2],l/p.L);
+      cx.beginPath();cx.arc(p.pt[i],p.pt[i+1],p.r,0,7);cx.fill()}}
+  cx.save();cx.globalAlpha=1;cx.beginPath();cx.arc(545,788,81,0,7);cx.clip();
+  cx.fillStyle=rgb(col['--sub']);for(let y=696;y<880;y+=18)cx.fillRect(536,y,9,11);
+  for(const m of lens){cx.beginPath();cx.fillStyle=rgb(col[m.t==='r'?'--in':m.t==='s'?'--eff':'--mid']);
+    if(m.t==='r')cx.ellipse(Math.min(m.x,522),m.y,10,7,.3,0,7);else cx.arc(m.x,m.y,m.t==='s'?3.2:5.5,0,7);cx.fill()}
+  cx.restore();
+}
+/* 計量チャンバ。弁が閉じている間に増減を測り、開くとバッグ側とやり取りする */
+const M={rep:{l:.9,o:0},dia:{l:.8,o:0},eff:{l:.2,o:0}};
+const flow={rep:()=>C.qs,dia:()=>C.qd,eff:()=>C.eff};
+function stepM(dt){
+  const act=Object.keys(M).filter(n=>flow[n]()>0);
+  for(const n of act){const m=M[n],up=n==='eff'?1:-1;
+    m.l+=up*flow[n]()/2500*dt;if(m.o)m.l-=up*(1+flow[n]()/2500)*dt;
+    m.l=Math.max(.05,Math.min(.95,m.l));
+    m.full=up>0?m.l>=.9:m.l<=.2;m.ok=up>0?m.l<=.15:m.l>=.9}
+  if(S.mc==='ach'){ // 重さをまとめて量るので弁は一斉に開閉
+    const open=act.some(n=>M[n].o)?!act.every(n=>M[n].ok):act.some(n=>M[n].full);
+    for(const n of act)M[n].o=open;
+  }else for(const n of act){const m=M[n];m.o=m.o?!m.ok:m.full}
+  drawM();
+}
+function drawM(){for(const n in M){const m=M[n],h=56*m.l,e=$('m_'+n);e.setAttribute('y',463-h);e.setAttribute('height',h);
+  const v=$('v_'+n),x=n==='rep'?290:n==='dia'?610:730,y=n==='rep'?345:n==='dia'?381:500;v.setAttribute('transform',`rotate(${m.o?90:0} ${x} ${y})`)}}
+let vein=0,ang={in:0,rep:0,dia:0,eff:0},last=0;
+function tick(t){
+  const dt=Math.min(.05,(t-last)/1000||0)*(S.slow?.35:1);last=t;
+  if(S.run){
+    for(const p of P)p.o+=(p.ch?(M[p.ch].o?120:0):p.blood?p.q():p.q()/60*4)*dt;
+    stepM(dt);
+    vein+=60*dt;stepLens(dt);
+    const R={in:[S.qb/38,90,625],rep:[C.qs/15/24,290,500],dia:[C.qd/15/24,545,595],eff:[C.eff/15/24,730,310]};
+    for(const n in R){ang[n]=(ang[n]+R[n][0]*dt*57.3)%360;$('p_'+n).setAttribute('transform',`rotate(${ang[n]} ${R[n][1]} ${R[n][2]})`)}
+    draw();
+  }
+  requestAnimationFrame(tick);
+}
+
+/* 操作部 */
+const f0=v=>Math.round(v).toLocaleString('ja-JP'),sg=v=>(v<0?'−':'')+Math.abs(Math.round(v));
+const seg=(id,o,cur,fn)=>{$(id).innerHTML=Object.entries(o).map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b){fn(b.dataset.v);ui()}}};
+seg('mc',{jun:'JUN-55X系',ach:'ACH-Σ'},0,v=>{const n=PARTS[S.part]?.[0];S.mc=v;S.part=Math.max(0,parts().findIndex(p=>p[0]===n))});
+seg('mode',{CHDF:'CHDF',CHF:'CHF',CHD:'CHD',ECUM:'ECUM'},0,v=>S.mode=v);
+seg('dil',{pre:'前希釈',post:'後希釈'},0,v=>S.dil=v);
+seg('focus',FOC,0,v=>S.focus=v);
+seg('play',{run:'',slow:'ゆっくり'},0,v=>S[v]=!S[v]);
+$('sliders').innerHTML=SL.map(s=>`<div class="sl" id="r_${s.k}" style="--c:var(${s.c})"><label for="i_${s.k}"><b>${s.t}</b></label><output id="o_${s.k}" for="i_${s.k}"></output><input type="range" id="i_${s.k}" min="${s.a}" max="${s.b}" step="${s.s}"></div>`).join('');
+$('sliders').oninput=e=>{S[e.target.id.slice(2)]=+e.target.value;ui()};
+const parts=()=>PARTS=ALL.filter(p=>!p[5]||p[5]===S.mc);
+const go=n=>{S.part=(n+PARTS.length)%PARTS.length;ui()};
+$('prev').onclick=()=>go(S.part-1);$('next').onclick=()=>go(S.part+1);
+$('over').onclick=e=>{const p=e.target.dataset?.p;if(p!=null)go(PARTS.indexOf(ALL[p]))};
+function ui(){
+  C=calc();parts();const m=MODES[S.mode];$('mcNote').textContent=MC[S.mc];
+  document.querySelectorAll('#stage [data-m]').forEach(e=>e.style.display=e.dataset.m===S.mc?'':'none');
+  for(const[id,v]of[['mc',S.mc],['mode',S.mode],['dil',S.dil],['focus',S.focus]])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===v);
+  const[bp,bs]=$('play').children;bp.textContent=S.run?'止める':'動かす';bs.setAttribute('aria-pressed',S.slow);
+  $('modeNote').textContent=m.n;$('dilBox').hidden=!m.s;
+  for(const s of SL){const off=s.k==='qd'&&!m.d||s.k==='qs'&&!m.s,i=$('i_'+s.k);i.value=S[s.k];i.disabled=off;$('r_'+s.k).classList.toggle('off',off);
+    $('o_'+s.k).innerHTML=off?'使わない':f0(S[s.k])+`<small>${s.u}</small>`}
+  const tot=C.eff||1;
+  $('bar').innerHTML=[[C.qd,'--dia'],[C.qs,'--rep'],[S.net,'--eff']].map(([v,c])=>`<i style="width:${v/tot*100}%;background:var(${c})"></i>`).join('');
+  $('eq').innerHTML=`<span class="dot" style="background:var(--dia)"></span>透析液 ${f0(C.qd)} ＋ <span class="dot" style="background:var(--rep)"></span>補充液 ${f0(C.qs)} ＋ <span class="dot" style="background:var(--eff)"></span>除水 ${f0(S.net)} ＝ <b>排液 ${f0(C.eff)} mL/h</b>`;
+  $('nums').innerHTML=[['浄化量',C.dose.toFixed(1),'mL/kg/h'],['濾過比 FF',(C.ff*100).toFixed(1),'%'],['TMP',f0(C.tmp),'mmHg'],['1日の排液',(C.eff*24/1000).toFixed(1),'L']].map(([a,b,c])=>`<div><dt>${a}</dt><dd${a[0]==='濾'&&C.ff>.25?' class="warn"':''}>${b}<small>${c}</small></dd></div>`).join('');
+  $('ffNote').innerHTML=(C.ff>.25?'<span class="warn">濾過比が25%を超えました。</span>':'')+'濾過比は、フィルタに入った血漿のうち濾過で抜いた割合です。20〜25%を超えると血液が濃縮し、フィルタが凝固しやすくなるとされます。'+(m.s&&S.dil==='pre'?'浄化量は前希釈で薄まる分を差し引いています。':'');
+  const mm=(i,v)=>$(i).textContent=sg(v)+' mmHg';
+  $('l_qb').textContent=S.qb+' mL/min';$('l_acc').textContent=sg(C.acc);mm('l_in',C.inlet);mm('l_ret',C.ret);mm('l_fil',C.fil);
+  $('b_dia').textContent=C.qd?f0(C.qd)+' mL/h':'なし';$('b_rep').textContent=C.qs?f0(C.qs)+' mL/h':'なし';$('b_eff').textContent=C.eff?f0(C.eff)+' mL/h':'なし';
+  const on={in:1,out:1,dia:C.qd>0,rep:C.qs>0,eff:C.eff>0};
+  document.querySelectorAll('#stage [data-k]').forEach(e=>{const t=e.dataset.t,n=e.dataset.k;e.classList.toggle('dim',!lit(n)||!(t?P[t].q()>0:on[n]))});
+  $('src').textContent=S.mc==='jun'?'JUN-55X系の図は、同系統とみられる東レ・メディカル 55X-Ⅱの公開情報（容量計量方式、計量チャンバによる流量補正、脱血不良検知器）に合わせました。入口圧チャンバは実機の情報に基づきます。弁の位置とほかの圧の測定点、抗凝固薬の注入位置は一般的な構成からの推定です。':'ACH-Σの図は、添付文書と製品ページ（重量計1台、補液・透析液・ろ過の各弁、2つの加温器、脱血圧・入口圧・静脈圧・ろ過圧）に合わせました。部品のつながる順番と弁の動く順序は推定です。';
+  const p=PARTS[S.part];$('pName').textContent=p[0];$('pText').textContent=p[4];
+  const r=$('ring');r.setAttribute('cx',p[1]);r.setAttribute('cy',p[2]);r.setAttribute('r',p[3]+4);
+  drawM();draw();window.claude?.hot?.snapshot?.(()=>S);
+}
+function start(d){Object.assign(S,d||{});size();ui();
+  const ro=new ResizeObserver(size);ro.observe($('stage'));
+  const mo=new MutationObserver(size);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',size);
+  requestAnimationFrame(tick)}
+const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
