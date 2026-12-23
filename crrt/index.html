@@ -34,6 +34,7 @@ svg text.bagt{stroke:none;text-anchor:middle}
 svg text.bagt.v{font-size:calc(var(--fs)*.88)}
 .hit{fill:transparent;cursor:pointer}
 .dim{opacity:.22}
+#stage[data-th=pmx] :is([data-k=dia],[data-k=rep],[data-k=eff],.flu){display:none!important}
 g,path{transition:opacity .25s}
 h2{font-size:18px;font-weight:900;margin:22px 0 8px;line-height:1.3}
 #panel h2:first-child{margin-top:8px}
@@ -43,6 +44,9 @@ button:hover{border-color:var(--sub)}
 button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--rep);outline-offset:2px}
 .seg button{flex:1 1 auto}
+#mode button{flex:1 1 30%}
+#flt{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.fl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:10px 0 0;font-size:14px}dl.fl dt{color:var(--sub);font-size:14px}dl.fl dd{margin:0;font-size:14px;font-weight:400}
 .sl{display:grid;grid-template-columns:1fr auto;align-items:baseline;padding-top:6px}
 .sl b{font-weight:700}.sl output{font-weight:900;font-size:19px;font-variant-numeric:tabular-nums}
 .sl output small{font-size:13px;font-weight:500;color:var(--sub);margin-left:3px}
@@ -63,9 +67,11 @@ dt{font-size:14px;color:var(--sub)}dd{margin:0;font-weight:900;font-size:26px;li
 #info .seg button{flex:1}
 #tab{margin-top:8px}#tab button{font-size:17px}
 h2 small{font-weight:500;color:var(--sub);font-size:15px;margin-left:6px}
-#sCards button{display:block;width:100%;text-align:left;margin-top:8px;padding:12px 16px}
-#sCards span{display:block;font-weight:400;font-size:15px;color:var(--sub)}
-#cBrief{margin:6px 0;font-size:15px}
+#sCards button,#cCards button,#zCards button{display:block;width:100%;text-align:left;margin-top:8px;padding:12px 16px}
+#sCards span,#cCards span,#zCards span{display:block;font-weight:400;font-size:15px;color:var(--sub)}
+#cBrief,#zText{margin:6px 0;font-size:15px}
+#zOpts{flex-direction:column}#zOpts button{text-align:left;padding:10px 14px}#zOpts button.ok{border-color:var(--head);box-shadow:inset 0 0 0 1px var(--head)}#zOpts button.ng{opacity:.55}
+#zFb{background:var(--soft);border-radius:8px;padding:10px 14px;font-size:15px}#zRun>.seg:last-child{margin-top:18px}#zDone{background:var(--soft);border-radius:10px;padding:4px 16px 12px}#zDone:empty{display:none}#zDone p,#zDone li{font-size:15px;margin:6px 0}#zDone h3{margin:12px 0 0;font-size:16px}#zDone ul{padding-left:1.2em}
 #cAct button{flex:1 1 46%}
 #sBrief,#cMsg,#sFind,#sMsg{margin:6px 0;font-size:15px}#sFind:empty,#sMsg:empty,#cMsg:empty{display:none}
 #cMsg,#sFind,#sMsg{background:var(--soft);border-radius:8px;padding:10px 14px}
@@ -98,7 +104,8 @@ h2 small{font-weight:500;color:var(--sub);font-size:15px;margin-left:6px}
   <div class="seg" id="mc"></div>
   <p class="note" id="mcNote"></p>
   <section id="cs" hidden>
-    <div id="cIntro"><h2>通し症例</h2><p class="note">敗血症性ショックに伴う急性腎障害の症例を、CRRTの適応を判断するところから、処方、治療中の管理、離脱の判断まで通します。患者の体液・電解質・循環・腎機能が時間とともに変わり、先生の判断で経過が変わります。</p><div id="cCards"></div></div>
+    <div id="cIntro"><h2>通し症例</h2><p class="note">敗血症性ショックに伴う急性腎障害の症例を、CRRTの適応を判断するところから、処方、治療中の管理、離脱の判断まで通します。患者の体液・電解質・循環・腎機能が時間とともに変わり、先生の判断で経過が変わります。</p><div id="cCards"></div><h2>症例問題</h2><p class="note">場面ごとに、選ぶか、回路を実際に設定して答えます。図と圧は、その場面の状態に変わります。</p><div id="zCards"></div></div>
+    <div id="zRun" hidden><h2 id="zHead"></h2><p id="zText"></p><div class="seg" id="zOpts"></div><p id="zFb" role="status" hidden></p><div id="zDone"></div><div class="seg"><button id="zNext" hidden>次の場面へ</button><button id="zQuit">症例の一覧へ</button></div></div>
     <div id="cRun">
       <h2 id="cStage"></h2>
       <p id="cBrief"></p>
@@ -132,6 +139,7 @@ h2 small{font-weight:500;color:var(--sub);font-size:15px;margin-left:6px}
   <h2>モード</h2>
   <div class="seg" id="mode"></div>
   <p class="note" id="modeNote"></p>
+  <div id="memBox"><h2><label for="flt">ヘモフィルタ（持続緩徐式血液濾過器）</label></h2><select id="flt"></select><dl class="fl" id="fltInfo"></dl><p class="note" id="memNote"></p></div>
   </div>
   <div id="dilBox"><h2>補充液を入れる場所</h2><div class="seg" id="dil"></div></div>
   <h2>見る流れ</h2>
@@ -139,9 +147,9 @@ h2 small{font-weight:500;color:var(--sub);font-size:15px;margin-left:6px}
   <div class="seg" style="margin-top:6px" id="play"></div>
   <h2>流量</h2>
   <div id="sliders"></div>
-  <h2>排液の内訳</h2>
+  <div id="effBox"><h2 id="effH">排液の内訳</h2>
   <div class="bar" id="bar" aria-hidden="true"></div>
-  <p class="eq" id="eq"></p>
+  <p class="eq" id="eq"></p></div>
   <dl class="nums" id="nums"></dl>
   <p class="note" id="ffNote"></p>
   <div class="fr">
@@ -150,7 +158,7 @@ h2 small{font-weight:500;color:var(--sub);font-size:15px;margin-left:6px}
   <p class="note">図の部品を押しても説明が出ます。</p>
   </div>
   <h2>この図の見かた</h2>
-  <p class="note" style="margin:0">膜の拡大図：<span class="dot" style="background:var(--in)"></span>血球（膜を通らない）　<span class="dot" style="background:var(--eff)"></span>小分子（尿素など。拡散でも濾過でも抜ける）　<span class="dot" style="background:var(--mid)"></span>中分子（主に濾過で抜ける）</p>
+  <p class="note" style="margin:0" id="lensLg"></p>
   <p class="note" id="src"></p>
   <p class="note" id="cNote" hidden>患者モデルは、体液の2区画（血管内・間質）、カリウム・重炭酸・乳酸・尿素の産生と除去、心拍出量と血管抵抗から決まる血圧、腎機能の回復、敗血症の重さの時間変化を、連立した常微分方程式で解いています。数値は学習用に調整した暫定の係数によるもので、特定の患者や文献の値を再現するものではありません。判断の基準も学習用の目安です。実際の適応・処方・離脱は、ガイドラインと主治医の判断に従ってください。</p>
   <p class="note" id="sNote" hidden>シナリオの警報値、進み方の速さ、詰まりの程度は、学習用に決めた仮の値です。実際の警報設定と対応は、機種の取扱説明書と施設の手順に従ってください。</p>
@@ -164,7 +172,48 @@ const MODES={
   CHDF:{d:1,s:1,n:'透析（拡散）と濾過（対流）を同時に行います。'},
   CHF:{d:0,s:1,n:'透析液を使わず、濾過で抜いた分を補充液で補います。'},
   CHD:{d:1,s:0,n:'補充液を使わず、主に透析液への拡散で除去します。'},
-  ECUM:{d:0,s:0,n:'水だけを引きます（SCUF）。透析液も補充液も流れません。'}};
+  ECUM:{d:0,s:0,n:'水だけを引きます（SCUF）。透析液も補充液も流れません。'},
+  PMX:{d:0,s:0,dhp:1,n:'エンドトキシン吸着カラムに血液を直接流します（直接血液灌流、DHP）。透析液も補充液も使わず、除水もしません。'},
+  PE:{d:0,s:1,pe:1,n:'血漿分離器で血漿を分け取って捨て、同じ量の置換液（新鮮凍結血漿またはアルブミン液）を返します。'}};
+// 持続緩徐式血液濾過器。[販売名, 製造販売, 膜素材, 吸着の説明(なければ0), 中空糸内径µm, 出典の区分, [[型式, 膜面積m², 血液側容量mL(不明は0)],…]]
+// 出典の区分 a：各社の製品ページ・添付文書（2025〜2026年に確認）　b：2017年の一覧（いまの販売状況と仕様は未確認）
+const FSER=[
+ ['ヴィライフ','旭化成メディカル','ポリスルホン（ビタミンE固定化）',0,185,'a',[['VLF-08',.8,50],['VLF-13',1.3,76],['VLF-18',1.8,102]]],
+ ['キュアフローA','旭化成メディカル','ポリスルホン',0,200,'a',[['ACF-A10',1,0],['ACF-A13',1.3,0],['ACF-A15',1.5,0]]],
+ ['ヘモフィールCH','東レ','PMMA（ポリメチルメタクリレート）','PMMA膜はタンパクを吸着する性質があり、サイトカインも膜に吸着します。保険の区分は標準型です。',240,'a',[['CH-0.3W',.3,24],['CH-0.6W',.6,47],['CH-1.3W',1.3,101],['CH-1.8W',1.8,138]]],
+ ['ヘモフィールSNV','東レ','ポリスルホン',0,200,'a',[['SNV-0.8',.8,53],['SNV-1.0',1,66],['SNV-1.3',1.3,85]]],
+ ['セプザイリス','バクスター','AN69ST（表面処理したアクリロニトリル系の膜）','膜そのものがサイトカインを吸着します。保険の区分が特殊型になる唯一の製品です。吸着は時間とともに頭打ちになるため、24時間を目安に交換を検討します。ACE阻害薬を使っている患者では、血圧低下などに注意します。',240,'a',[['sepXiris60',.6,47],['sepXiris100',1,69],['sepXiris150',1.5,107]]],
+ ['リムサイト','東洋紡','ポリエーテルスルホン＋スルホン化ポリアリーレンエーテル共重合体','サイトカイン吸着能をもつとされる膜です。保険の区分は標準型です。',240,'a',[['REM-0.8',.8,58],['REM-1.1',1.1,80],['REM-1.6',1.6,114]]],
+ ['UTフィルターS','ニプロ','セルローストリアセテート',0,200,'b',[['UT-300S',.3,20],['UT-500S',.5,35],['UT-700S',.7,45],['UT-1100S',1.1,65],['UT-1500S',1.5,90],['UT-2100S',2.1,125]]],
+ ['シュアフィルター','ニプロ','ポリエーテルスルホン',0,200,'b',[['PUT-03eco',.3,23],['PUT-09eco',.9,53],['PUT-11eco',1.1,68],['PUT-15eco',1.5,93],['PUT-21eco',2.1,128],['PUT-25eco',2.5,148]]],
+ ['エクセルフロー','旭化成メディカル','ポリスルホン',0,225,'b',[['AEF-03',.3,26],['AEF-07',.7,47],['AEF-10',1,69],['AEF-13',1.3,97]]],
+ ['ヘモフィールSHG','東レ','ポリスルホン',0,200,'b',[['SHG-0.8',.8,53],['SHG-1.0',1,67],['SHG-1.3',1.3,85]]],
+ ['フロースター','ジェイ・エム・エス','ポリエーテルスルホン',0,200,'b',[['FS-04DP',.4,30],['FS-08DP',.8,45],['FS-11DP',1.1,68],['FS-15DP',1.5,88]]],
+ ['レナキュート','川澄化学工業','ポリエーテルスルホン',0,200,'b',[['RC-04CF',.4,30],['RC-08CF',.8,45],['RC-11CF',1.1,68],['RC-15CF',1.5,88]]],
+ ['レナサポートPS','川澄化学工業','ポリスルホン',0,220,'b',[['PS-03CF',.3,26],['PS-07CF',.7,52],['PS-10CF',1,74],['PS-13CF',1.3,97]]]];
+const FLT=[null];for(const[n,mk,mat,ads,d,src,ts]of FSER)for(const[t,a,v]of ts)FLT.push({n,mk,mat,ads,d,src,t,a,v,sp:n==='セプザイリス'});
+// 療法が持続緩徐式血液濾過で、自由操作のときだけ、選んだ濾過器が計算に効く
+const flt=()=>(S.tab==='free'||Z)&&th()==='crrt'?FLT[S.flt]:null;
+const cat=x=>x.sp?['特殊型','27,400']:x.a<=.4?['標準型・超低体重患者用','21,400']:['標準型・一般用','27,000'];
+const TH={ // 療法ごとに、たどらない部品と、説明の差し替え
+ crrt:{hide:[],ov:{}},
+ pmx:{hide:['前希釈の合流点','後希釈の合流点','透析液バッグ','補充液バッグ','透析液・補充液の計量チャンバ','計量チャンバと重量計','加温器','濾過圧','排液ポンプ（濾過ポンプ）','漏血検知器','濾液の計量チャンバ','排液バッグ'],
+  ov:{'ヘモフィルタ':['吸着カラム（PMX）','ポリミキシンBを固定した繊維が詰まったカラムです。血液を直接流し、繊維の表面にエンドトキシンを吸着させます。濾過も透析もしないので、水や電解質は動きません。使う前に、酸性の充填液を生理食塩液4 L以上で洗い流します。'],
+   '膜の拡大':['繊維の拡大','血液が繊維のあいだを流れ、エンドトキシンが繊維の表面のポリミキシンBにくっついて離れなくなります。血球や小さな分子はそのまま通り抜けます。血小板が減ることがあるので、施行の前後で確認します。'],
+   '入口圧チャンバ':[0,'カラムの手前の圧を測ります。カラムの中が凝固してくると、返血側の圧はあまり変わらずに入口圧が上がり、両者の差が広がります。'],
+   '入口圧':[0,'カラムの手前の圧です。カラムの中が凝固してくると、静脈圧はあまり変わらずに入口圧が上がり、両者の差が広がります。'],
+   '抗凝固薬の注入':[0,'カラムと回路の凝固を防ぎます。ナファモスタットなら毎時30〜40 mgを脱血側から持続注入します。']}},
+ pe:{hide:['前希釈の合流点','透析液バッグ'],
+  ov:{'ヘモフィルタ':['血漿分離器','孔の大きい中空糸膜で、血球は通さず、血漿だけを膜の外へ分け取ります。分ける速さは血液流量の30%以下、TMPは60 mmHg以下に保ちます。無理に引くと溶血や目詰まりを起こします。'],
+   '膜の拡大':[0,'孔が大きいので、小さな分子も、抗体などの大きなタンパクも、血漿ごと膜の外へ出ていきます。血球だけが血液側に残ります。'],
+   '補充液バッグ':['置換液バッグ','捨てた血漿と同じ量を返す液です。新鮮凍結血漿（FFP）かアルブミン液を使います。凝固因子や酵素を補いたい病気ではFFPを選びます。FFPはクエン酸を多く含むので、低カルシウム血症に注意します。'],
+   '後希釈の合流点':['置換液の合流点','血漿を分け取って濃くなった血液に、置換液をここで合流させて患者へ戻します。'],
+   '排液ポンプ（濾過ポンプ）':['血漿ポンプ','分離器から血漿を引き出します。置換液のポンプと同じ速さで回し、出入りを釣り合わせます。'],
+   '漏血検知器':[0,'分け取った血漿が赤くなっていないかを光で監視し、溶血や膜の破れを見つけます。'],
+   '濾液の計量チャンバ':['血漿の計量チャンバ',0],
+   '排液バッグ':['廃棄血漿バッグ','分け取った血漿がたまります。病気の原因になる抗体などを含むので、そのまま廃棄します。']}}};
+const th=()=>{const m=MODES[S.mode];return m.dhp?'pmx':m.pe?'pe':'crrt'};
+const pv=p=>{const o=TH[th()].ov[p[0]]||[];return[o[0]||p[0],o[1]||p[4]]};
 const SL=[ // 流量の設定項目
   {k:'qb',t:'血液流量 QB',u:'mL/min',a:50,b:250,s:10,c:'--out'},
   {k:'qd',t:'透析液流量 QD',u:'mL/h',a:100,b:2000,s:50,c:'--dia'},
@@ -175,14 +224,14 @@ const SL=[ // 流量の設定項目
 const MC={
   jun:'容量計量方式。透析液・補充液・濾液をそれぞれ計量チャンバに通し、測った実流量と設定値の差からポンプを補正します。',
   ach:'重量計1台で処理量を量り、目標に合わせてポンプを補正します。透析液と補充液の両方に加温器があります。'};
-let S={tab:'free',mc:'jun',mode:'CHDF',dil:'post',focus:'all',run:!matchMedia('(prefers-reduced-motion: reduce)').matches,slow:false,part:0,
+let S={tab:'free',mc:'jun',mode:'CHDF',flt:0,dil:'post',focus:'all',run:!matchMedia('(prefers-reduced-motion: reduce)').matches,slow:false,part:0,
   qb:100,qd:500,qs:300,net:50,hct:30,wt:60};
 
 /* 計算 */
 const F={rA:1,rV:1,c:0,stop:false}; // 脱血側・返血側の抵抗の倍率、詰まった中空糸の割合、ポンプ停止
 function calc(){
-  const m=MODES[S.mode],on=F.stop?0:1,qd=m.d?S.qd*on:0,qs=m.s?S.qs*on:0,net=S.net*on,pre=S.dil==='pre'?qs:0,CVP=8;
-  if(!on)return{qb:0,qd,qs,net,uf:0,eff:0,ff:0,dose:0,acc:CVP,ret:CVP,inlet:CVP,tmp:0,fil:CVP};
+  const m=MODES[S.mode],on=F.stop?0:1,qd=m.d?S.qd*on:0,qs=m.s?S.qs*on:0,net=m.dhp||m.pe?0:S.net*on,pre=!m.pe&&S.dil==='pre'?qs:0,CVP=8,epv=.065*S.wt*(1-S.hct/100);
+  if(!on)return{qb:0,qd,qs,net,uf:0,eff:0,ff:0,dose:0,sep:0,epv,acc:CVP,ret:CVP,inlet:CVP,tmp:0,fil:CVP};
   // 圧：1次元の回路網。管の抵抗はハーゲン・ポアズイユ則、粘度はヘマトクリットの指数式
   const mL=v=>v/3.6e9,mu=h=>.0012*Math.exp(2.31*h),dp=(q,h,L,d)=>128*mu(h)*L*q/(Math.PI*d**4)/133.3;
   const line=(q,h)=>dp(q,h,.2,.002)+dp(q,h,1,.0035); // カテーテル片腔＋チューブ
@@ -190,10 +239,12 @@ function calc(){
   const suck=line(S.qb/6e7,S.hct/100)*F.rA,qb=S.qb*Math.min(1,(CVP+220)/suck);
   const qp=qb*60*(1-S.hct/100),uf=qs+net,eff=qd+uf,ff=uf/(qp+pre),dose=eff/S.wt*(qp/(qp+pre));
   const Q=qb/6e7,rbc=Q*S.hct/100,live=1-F.c;
-  let q=Q+mL(pre),drop=0;const N=20; // 中空糸 6000本・内径0.2 mm・長さ0.15 m
-  for(let n=0;n<N;n++){q=Math.max(rbc/.8,q-mL(uf)/N);drop+=dp(q/(6000*live),rbc/q,.15/N,.0002)}
-  const qr=Q-mL(net),ret=CVP+line(qr,rbc/qr)*F.rV,inlet=ret+drop,tmp=uf/(15*live);
-  return{qb,qd,qs,net,uf,eff,ff,dose,acc:CVP-line(Q,S.hct/100)*F.rA,ret,inlet,tmp,fil:(inlet+ret)/2-tmp};
+  // 中空糸：仮の濾過器は6000本・内径0.2 mm・長さ0.15 m。製品を選ぶと、膜面積と内径から本数を出す（有効長は0.2 mと仮定）
+  const x=flt(),fd=x?x.d*1e-6:.0002,fL=x?.2:.15,fn=x?x.a/(Math.PI*fd*fL):6000,kuf=m.pe?40:x?25*x.a:15;
+  let q=Q+mL(pre),drop=0;const N=20;
+  for(let n=0;n<N;n++){q=Math.max(rbc/.8,q-mL(uf)/N);drop+=dp(q/(fn*live),rbc/q,fL/N,fd)}
+  const qr=Q-mL(net),ret=CVP+line(qr,rbc/qr)*F.rV,inlet=ret+drop,tmp=uf/(kuf*live); // 血漿分離器は孔が大きく、同じ量を低い圧で分けられる
+  return{qb,qd,qs,net,uf,eff,ff,dose,sep:uf/(qb*60),epv,acc:CVP-line(Q,S.hct/100)*F.rA,ret,inlet,tmp,fil:(inlet+ret)/2-tmp};
 }
 let C=calc();
 
@@ -243,7 +294,7 @@ const ALL=[
 let PARTS=[];
 
 /* 図の土台 */
-const bag=(k,x,y,c,t)=>`<g data-k="${k}"><path d="M${x} ${y-14}v14" stroke="var(--sub)" stroke-width="4"/><rect x="${x-66}" y="${y}" width="132" height="90" rx="14" fill="var(--bg)" stroke="var(${c})" stroke-width="3"/><path d="M${x-64} ${y+22}h128v52q0 14-14 14h-100q-14 0-14-14z" fill="var(${c})" opacity=".2"/><text class="bagt" x="${x}" y="${y+42}">${t}</text><text class="bagt v" x="${x}" y="${y+74}" id="b_${k}"></text></g>`;
+const bag=(k,x,y,c,t)=>`<g data-k="${k}"><path d="M${x} ${y-14}v14" stroke="var(--sub)" stroke-width="4"/><rect x="${x-66}" y="${y}" width="132" height="90" rx="14" fill="var(--bg)" stroke="var(${c})" stroke-width="3"/><path d="M${x-64} ${y+22}h128v52q0 14-14 14h-100q-14 0-14-14z" fill="var(${c})" opacity=".2"/><text class="bagt" x="${x}" y="${y+42}" id="t_${k}">${t}</text><text class="bagt v" x="${x}" y="${y+74}" id="b_${k}"></text></g>`;
 const cham=(x,y,l=-6)=>`<rect x="${x-17}" y="${y-32}" width="34" height="64" rx="12" fill="var(--bg)" stroke="var(--sub)" stroke-width="3"/><path d="M${x-14} ${y+l}h28v${18-l}q0 10-10 10h-8q-10 0-10-10z" fill="var(--out)" opacity=".35"/>`;
 const mch=(k,x)=>`<g data-k="${k}"><rect x="${x-18}" y="404" width="36" height="62" rx="8" fill="var(--bg)" stroke="var(--${k})" stroke-width="3"/><rect id="m_${k}" x="${x-15}" y="407" width="30" height="56" rx="5" fill="var(--${k})" opacity=".45"/></g>`;
 const heat=(k,x,y)=>`<g data-k="${k}" data-m="ach"><rect x="${x-19}" y="${y-13}" width="38" height="26" rx="5" fill="var(--bg)" stroke="var(--out)" stroke-width="3"/><path d="M${x-12} ${y}q4-9 8 0t8 0t8 0" fill="none" stroke="var(--out)" stroke-width="3"/></g>`;
@@ -252,7 +303,7 @@ $('under').innerHTML=
  `<rect y="895" width="800" height="72" fill="var(--vein)"/><path d="M0 895H800" stroke="var(--in)" stroke-width="3" opacity=".5"/>
  <path d="M234 860V906Q234 922 250 922H424" fill="none" stroke="var(--sub)" stroke-width="38" stroke-linecap="round" opacity=".35"/>
  <path d="M482 612L520 708" stroke="var(--line)" stroke-width="2"/>`
- +`<g data-m="ach"><path d="M262 393H758" stroke="var(--ink)" stroke-width="5" stroke-dasharray="3 5"/></g>`
+ +`<g data-m="ach" class="flu"><path d="M262 393H758" stroke="var(--ink)" stroke-width="5" stroke-dasharray="3 5"/></g>`
  +P.filter(p=>p.w).map((p,i)=>`<path data-t="${i}" data-k="${p.k}" d="${p.d}" fill="none" stroke="var(${p.c})" stroke-width="${p.w+5}" opacity=".55"/><path data-t="${i}" data-k="${p.k}" d="${p.d}" fill="none" stroke="var(--tube)" stroke-width="${p.w}"/>`).join('')
  +`<rect x="398" y="214" width="84" height="412" rx="10" fill="var(--bg)" stroke="var(--sub)" stroke-width="3"/><path d="M402 216Q440 178 478 216zM402 624Q440 662 478 624z" fill="var(--in)"/>`
  +FX.map(x=>`<path d="M${x} 224V616" stroke="var(--out)" stroke-width="7" opacity=".2"/><path class="clog" d="M${x} 224V616" stroke="#3a0a14" stroke-width="7" opacity="0"/>`).join('')
@@ -261,17 +312,17 @@ $('under').innerHTML=
  +['rep',290,'dia',610,'eff',730].map((n,i,a)=>i%2?'':mch(n,a[i+1])).join('')
  +heat('rep',290,550)+heat('dia',610,535)
  +`<g data-k="in"><path d="M18 406h52v28h-52zM6 420h12M6 408v24" fill="var(--bg)" stroke="var(--sub)" stroke-width="3"/><path d="M36 409h32v22h-32z" fill="var(--mid)" opacity=".4"/><path d="M70 420h20" stroke="var(--sub)" stroke-width="3"/></g>
- <clipPath id="lc"><circle cx="545" cy="788" r="82"/></clipPath><g clip-path="url(#lc)"><rect x="460" y="700" width="80" height="176" fill="var(--vein)"/><rect x="540" y="700" width="90" height="176" fill="var(--eff)" opacity=".14"/></g>`;
+ <clipPath id="lc"><circle cx="545" cy="788" r="82"/></clipPath><g clip-path="url(#lc)"><rect id="lensL" x="460" y="700" width="80" height="176" fill="var(--vein)"/><rect id="lensR" x="540" y="700" width="90" height="176" fill="var(--eff)" opacity=".14"/></g>`;
 const pump=(k,x,y,r,c)=>`<g data-k="${k}"><circle cx="${x}" cy="${y}" r="${r}" fill="var(--bg)" stroke="var(${c})" stroke-width="3"/><g id="p_${k}"><path d="M${x} ${y-r+6}V${y+r-6}" stroke="var(${c})" stroke-width="${r*.28}" stroke-linecap="round"/><circle cx="${x}" cy="${y-r+4}" r="${r*.26}" fill="var(${c})"/><circle cx="${x}" cy="${y+r-4}" r="${r*.26}" fill="var(${c})"/></g></g>`;
 const sens=(x,y)=>`<circle cx="${x}" cy="${y}" r="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>`;
 const lab=(x,y,t,id,a='start')=>`<text x="${x}" y="${y}" text-anchor="${a}">${t}</text>`+(id?`<text class="v" x="${x}" y="${y}" dy="1.25em" text-anchor="${a}" id="${id}"></text>`:'');
 $('over').innerHTML=
  pump('in',90,625,28,'--in')+pump('rep',290,500,16,'--rep')+pump('dia',545,595,16,'--dia')+pump('eff',730,310,16,'--eff')
- +sens(90,770)+valve('rep',290,345)+valve('dia',610,381)+valve('eff',730,500)+`<g data-m="ach">${sens(330,150)}</g>`+sens(620,245)
- +`<g fill="var(--bg)" stroke="var(--ink)" stroke-width="3"><path d="M224 806h8v18h-8zM248 806h8v18h-8zM712 357h8v18h-8zM740 357h8v18h-8z"/></g>
+ +sens(90,770)+valve('rep',290,345)+valve('dia',610,381)+valve('eff',730,500)+`<g data-m="ach">${sens(330,150)}</g>`+`<g data-k="eff">${sens(620,245)}</g>`
+ +`<g fill="var(--bg)" stroke="var(--ink)" stroke-width="3"><path d="M224 806h8v18h-8zM248 806h8v18h-8z"/><path data-k="eff" d="M712 357h8v18h-8zM740 357h8v18h-8z"/></g>
  <circle cx="545" cy="788" r="82" fill="none" stroke="var(--sub)" stroke-width="4"/>`
- +lab(138,622,'血液ポンプ','l_qb')+`<g data-m="ach">${lab(106,762,'脱血圧','l_acc')}<text x="106" y="762" dy="2.5em">mmHg</text></g><g data-m="jun">${lab(106,762,'脱血不良')}<text x="106" y="762" dy="1.25em">検知器</text></g><g data-m="ach">${lab(494,382,'重量計')}${lab(316,558,'加温')}${lab(634,543,'加温')}</g>`+lab(314,444,'計量')+lab(634,444,'計量')+lab(302,96,'入口圧','l_in','end')+`<text x="270" y="740" data-m="jun">返血圧</text><text x="270" y="740" data-m="ach">静脈圧</text>`+lab(270,740,'','l_ret')
- +lab(620,190,'濾過圧','l_fil','middle')+lab(106,396,'抗凝固薬')+lab(462,140,'ヘモフィルタ')+lab(545,692,'膜の拡大',0,'middle')
+ +lab(138,622,'血液ポンプ','l_qb')+`<g data-m="ach">${lab(106,762,'脱血圧','l_acc')}<text x="106" y="762" dy="2.5em">mmHg</text></g><g data-m="jun">${lab(106,762,'脱血不良')}<text x="106" y="762" dy="1.25em">検知器</text></g><g data-m="ach" class="flu">${lab(494,382,'重量計')}${lab(316,558,'加温')}${lab(634,543,'加温')}</g><g class="flu">${lab(314,444,'計量')}${lab(634,444,'計量')}</g>`+lab(302,96,'入口圧','l_in','end')+`<text x="270" y="740" data-m="jun">返血圧</text><text x="270" y="740" data-m="ach">静脈圧</text>`+lab(270,740,'','l_ret')
+ +`<g class="flu">${lab(620,190,'濾過圧','l_fil','middle')}</g>`+lab(106,396,'抗凝固薬')+`<text x="462" y="140" id="l_flt"></text>`+`<text x="545" y="692" text-anchor="middle" id="l_lens"></text>`
  +`<text x="20" y="938" style="stroke:none">患者の静脈</text><text x="780" y="938" text-anchor="end" style="stroke:none">心臓へ</text>`
  +`<circle id="ring" r="30" fill="none" stroke="var(--rep)" stroke-width="5" stroke-dasharray="10 7"/>`
  +ALL.map((p,i)=>`<circle class="hit" ${p[5]?`data-m="${p[5]}"`:''} data-p="${i}" cx="${p[1]}" cy="${p[2]}" r="${p[3]}"/>`).sort((a,b)=>+b.match(/ r="(\d+)/)[1]-+a.match(/ r="(\d+)/)[1]).join('');
@@ -295,13 +346,17 @@ const lens=[];
 const spawn=(m,init)=>Object.assign(m,{x:470+Math.random()*58,y:init?705+Math.random()*165:700-Math.random()*20,s:0});
 for(let i=0;i<40;i++)lens.push(spawn({t:i<8?'r':i<30?'s':'m'},1));
 function stepLens(dt){
-  if(!C.qb)return;const v=20+C.qb*.25;
+  if(!C.qb)return;const v=20+C.qb*.25,md=MODES[S.mode],sep=!!flt()?.ads;
   for(const m of lens){
     if(m.s===0){m.y+=v*dt;
-      const rate=m.t==='r'?0:m.t==='s'?(C.qd+C.uf)/1000:(C.uf+.12*C.qd)/1000;
+      const rate=m.t==='r'?0:md.dhp?(m.t==='m'?.9:0):md.pe?C.uf/500:m.t==='s'?(C.qd+C.uf)/1000:(C.uf+.12*C.qd)/1000+(sep?.5:0);
       if(Math.random()<rate*1.1*dt&&m.y<840)m.s=1;
       if(m.y>876)spawn(m)}
-    else if(m.s===1){m.x+=45*dt;if(m.x>562+(m.y*7%50))m.s=2}
+    else if(m.s===1){m.x+=45*dt;
+      // 吸着：カラムの繊維、またはセプザイリスの膜にくっついて止まる
+      if(m.x>=530&&m.t==='m'&&(md.dhp||sep&&m.y*13%10<6)){m.x=530;m.s=3;m.w=5+m.y%6}
+      else if(m.x>562+(m.y*7%50))m.s=2}
+    else if(m.s===3){m.w-=dt;if(m.w<0)spawn(m)}
     else{m.y-=(10+(C.eff)*.03)*dt;m.x+=3*dt;if(m.y<700)spawn(m)}
   }
 }
@@ -357,18 +412,20 @@ function tick(t){
 /* 操作部 */
 const f0=v=>Math.round(v).toLocaleString('ja-JP'),sg=v=>(v<0?'−':'')+Math.abs(Math.round(v));
 const seg=(id,o,cur,fn)=>{$(id).innerHTML=Object.entries(o).map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b){fn(b.dataset.v);ui()}}};
-seg('tab',{free:'自由に動かす',cs:'通し症例',scn:'圧のシナリオ'},0,v=>{if(v!==S.tab){quit();cQuit();S.tab=v}});
+seg('tab',{free:'自由に動かす',cs:'症例',scn:'圧のシナリオ'},0,v=>{if(v!==S.tab){quit();cQuit();zQuit();S.tab=v}});
 seg('mc',{jun:'JUN-55X系',ach:'ACH-Σ'},0,v=>{const n=PARTS[S.part]?.[0];S.mc=v;S.part=Math.max(0,parts().findIndex(p=>p[0]===n))});
-seg('mode',{CHDF:'CHDF',CHF:'CHF',CHD:'CHD',ECUM:'ECUM'},0,v=>S.mode=v);
+seg('mode',{CHDF:'CHDF',CHF:'CHF',CHD:'CHD',ECUM:'ECUM',PMX:'PMX-DHP',PE:'血漿交換'},0,v=>{const n=PARTS[S.part]?.[0];S.mode=v;S.part=Math.max(0,parts().findIndex(p=>p[0]===n))});
+$('flt').innerHTML='<option value="0">指定なし（説明用の仮の濾過器）</option>'+FSER.map(g=>`<optgroup label="${g[0]}（${g[1]}）">${g[6].map(t=>{const i=FLT.findIndex(x=>x&&x.t===t[0]);return`<option value="${i}">${t[0]}　${t[1].toFixed(1)} m²</option>`}).join('')}</optgroup>`).join('');
+$('flt').onchange=e=>{S.flt=+e.target.value;ui()};
 seg('dil',{pre:'前希釈',post:'後希釈'},0,v=>S.dil=v);
 seg('focus',FOC,0,v=>S.focus=v);
 seg('play',{run:'',slow:'ゆっくり'},0,v=>S[v]=!S[v]);
 $('sliders').innerHTML=SL.map(s=>`<div class="sl" id="r_${s.k}" style="--c:var(${s.c})"><label for="i_${s.k}"><b>${s.t}</b></label><output id="o_${s.k}" for="i_${s.k}"></output><input type="range" id="i_${s.k}" min="${s.a}" max="${s.b}" step="${s.s}"></div>`).join('');
 $('sliders').oninput=e=>{S[e.target.id.slice(2)]=+e.target.value;ui()};
-const parts=()=>PARTS=ALL.filter(p=>!p[5]||p[5]===S.mc);
+const parts=()=>PARTS=ALL.filter(p=>(!p[5]||p[5]===S.mc)&&!TH[th()].hide.includes(p[0]));
 const go=n=>{S.part=(n+PARTS.length)%PARTS.length;ui()};
 $('prev').onclick=()=>go(S.part-1);$('next').onclick=()=>go(S.part+1);
-$('over').onclick=e=>{const p=e.target.dataset?.p;if(p!=null)go(PARTS.indexOf(ALL[p]))};
+$('over').onclick=e=>{const p=e.target.dataset?.p;const n=p==null?-1:PARTS.indexOf(ALL[p]);if(n>=0)go(n)};
 /* シナリオ */
 const PTS=[['inlet','入口圧'],['ret','返血圧'],['fil','濾過圧'],['tmp','TMP']];
 const DX={acc:'脱血不良',ret:'返血側の閉塞',clot:'フィルタの凝固',off:'回路外れ'};
@@ -395,7 +452,7 @@ const SC=[
 const CHK={access:['患者と刺入部','脱血側カテーテル','刺入部に出血、腫れ、折れはありません。体位にも問題はありません。'],aline:['脱血側の回路','血液ポンプ','脱血側のチューブに折れや震えはありません。'],
   filter:['フィルタ','ヘモフィルタ','中空糸に目立つ黒ずみはありません。'],chamber:['返血チャンバ','返血チャンバと返血圧','液面は安定し、血栓は見えません。'],vline:['返血側の回路','返血側カテーテル','返血側のチューブに折れや外れはありません。'],lab:['凝固の検査値','抗凝固薬の注入','ACTは目標の範囲に入っています。']};
 const ACT={pos:'体位と脱血側の折れを直す',vfix:'返血側の折れを直す',pump:'血液ポンプを止める',anti:'抗凝固薬の調整を医師に相談',swap:'返血して回路を交換'};
-let X=null,K=null,acc4=0,acc5=0;
+let X=null,K=null,Z=null,acc4=0,acc5=0;
 const clock=x=>{const v=Math.floor(x.r*x.c.sec/60);return v<60?`${v}分${String(Math.floor(x.r*x.c.sec%60)).padStart(2,'0')}秒`:`${Math.floor(v/60)}時間${String(v%60).padStart(2,'0')}分`};
 const note=t=>X.log.push([clock(X),t]);
 function begin(i){
@@ -489,8 +546,10 @@ function stepPt(p,h,cl,net){
   p.rec=CP(p.rec+h*(p.map>=65?.022*(1-p.sev):-.01),0,1);  // 腎機能の回復
   p.uo=Math.max(0,430*p.rec*(1-.6*p.sev)*CP(p.vp/3.1,.3,1.3)); // 尿量 mL/h
   const Vk=.4*p.wt,Vb=.5*p.wt,Vu=.6*p.wt,u=p.uo/1000;
-  p.k=Math.max(2.2,p.k+h*((2.0*p.sev-cl*(p.k-kd)-u*p.k)/Vk+.04*Math.max(0,15-p.hco3)-.03*Math.max(0,p.hco3-14))); // 補充液 K 2 mEq/L。アシドーシスで細胞外へ、補正で細胞内へ
+  const h0=p.hco3;
   p.hco3=CP(p.hco3+h*(cl*(35-p.hco3)-9*p.sev+6*p.rec-u*p.hco3)/Vb,5,34); // 補充液 HCO₃ 35 mEq/L
+  // カリウム：産生（異化・細胞からの放出）、CRRTと尿での除去、酸塩基の変化に伴う細胞内外の移動（HCO₃⁻ が10上がると約0.6下がる）
+  p.k=Math.max(2,p.k+h*(.4+1.4*p.sev-cl*(p.k-kd)-u*p.k*4)/Vk-.06*(p.hco3-h0));
   p.lac=Math.max(.5,p.lac+h*(.9*p.sev+.045*Math.max(0,65-p.map)-p.lac*(.35*(1-.3*p.sev)+cl/Vb)));
   p.bun=Math.max(5,p.bun+h*(26-(cl+u*1.2)*p.bun)/Vu);
   const J=CP(.3*(p.vi-11.5),0,1.2),leak=.3*p.sev;          // プラズマリフィリングと血管透過性
@@ -619,6 +678,105 @@ function uiK(){
 }
 $('cTrend').onpointermove=e=>{if(!K)return;const b=$('cTrend').querySelector('svg').getBoundingClientRect();cHov=CP((e.clientX-b.left)/b.width*100,0,100);uiK()};
 $('cTrend').onpointerleave=()=>{cHov=null;if(K)uiK()};
+/* 症例問題：場面ごとに選ぶか、回路を設定して答える。set は図と計算に入れる状態、sl は動かせるつまみ */
+const FI=t=>FLT.findIndex(x=>x&&x.t===t);
+const ZC=[
+{h:'PMX-DHP（エンドトキシン吸着）',d:'60歳代。下部消化管穿孔の術後、敗血症性ショック。医師の指示でPMX-DHPを1本行います。臨床工学技士として準備から終了までを担当します。',
+ base:{mode:'PMX',qb:50,wt:60,hct:32},
+ st:[
+ {h:'準備',t:'PMX-20Rを回路に組みました。プライミングはどうしますか。',o:[
+  ['生理食塩液4 L以上で洗浄する',1,'充填液は酸性です。4 L以上の生理食塩液で洗い流してから使います。'],
+  ['生理食塩液500 mLで回路を満たせば足りる',0,'洗浄が足りません。充填液は酸性で、4 L以上の生理食塩液で洗い流す必要があります。'],
+  ['洗浄せず、そのまま血液を流す',0,'酸性の充填液が体内に入ります。4 L以上の生理食塩液で洗浄します。']]},
+ {h:'抗凝固',t:'術後1日目で、出血の危険があります。医師の指示はナファモスタットです。どう流しますか。',o:[
+  ['毎時30〜40 mgを、カラムの手前（脱血側）から持続注入する',1,'添付文書の目安は毎時30〜40 mgです。5%ブドウ糖液に溶かし、カラムの手前から入れます。'],
+  ['出血が心配なので、抗凝固薬は使わない',0,'カラムと回路が凝固します。半減期の短いナファモスタットを、カラムの手前から毎時30〜40 mgで入れます。'],
+  ['カラムの後ろ（返血側）から注入する',0,'カラムの中で効かせる薬です。カラムの手前から入れます。']]},
+ {h:'血液流量を決める',t:'血液ポンプは50 mL/minで回り始めました。患者の状態は落ち着いています。血液流量のつまみを動かして、施行中の流量に合わせ、「この設定で答える」を押してください。',sl:['qb'],
+  chk:()=>S.qb>=80&&S.qb<=120?[1,`${S.qb} mL/minにしました。PMX-20Rの血液流量は80〜120 mL/minです。`]:[0,`${S.qb} mL/minでは範囲を外れています。PMX-20Rの血液流量は80〜120 mL/minです。`],fix:{qb:100}},
+ {h:'開始直後',t:'開始5分で、平均血圧が70から56 mmHgに下がりました。まずどうしますか。',set:{qb:100},o:[
+  ['血液流量を一時的に下げ、医師に報告して昇圧薬や輸液の指示を受ける',1,'開始時の血圧低下は、起こりうる有害事象です。流量を下げて循環を保ち、医師の指示で対応します。'],
+  ['血液流量を120 mL/minに上げて早く終わらせる',0,'体外に出る血液が増え、さらに血圧が下がるおそれがあります。流量を下げ、医師に報告します。'],
+  ['そのまま様子を見る',0,'血圧低下は報告すべき変化です。流量を下げ、医師に報告します。']]},
+ {h:'開始1時間',t:'入口圧が上がってきました。返血圧はほとんど変わっていません。図の圧を見て、どこで何が起きているかを選んでください。',set:{qb:100},F:{c:.62},o:[
+  ['カラムの中が凝固してきている',1,'入口圧と返血圧の差が広がるのは、そのあいだにあるカラムの抵抗が上がったときです。抗凝固薬の注入を確かめ、医師に報告します。入口圧が上限（500 mmHg）に近づく前に、返血を判断します。'],
+  ['返血側のカテーテルが詰まっている',0,'返血側が詰まれば、返血圧も一緒に上がります。返血圧が変わらず入口圧だけが上がるのは、カラムの中の凝固です。'],
+  ['脱血がうまくいっていない',0,'脱血不良なら、ポンプの手前の圧が下がります。入口圧だけが上がるのは、カラムの中の凝固です。']]},
+ {h:'終了',t:'抗凝固薬の注入を確かめ、圧の上昇は止まりました。開始から2時間たちました。医師の指示は「添付文書どおり」です。',set:{qb:100},F:{c:.4},o:[
+  ['返血して終了し、血小板数を確認する',1,'1本あたり原則2時間です。血小板が減ることがあるので、施行の前後で確認します。'],
+  ['カラムがもったいないので、24時間続ける',0,'添付文書の施行時間は原則2時間です。時間を延ばすときは、医師の判断と指示が要ります。'],
+  ['返血せず、回路ごと廃棄する',0,'回路の中の血液を失います。凝固で返血できないとき以外は、返血して終了します。']]}],
+ end:'日本版敗血症診療ガイドライン2024は、敗血症性ショックにPMX-DHPを標準治療として行わないことを弱く推奨しています。行うかどうかは医師の判断です。臨床工学技士は、指示された治療を安全に行う手順を押さえます。'},
+{h:'血漿交換（血栓性血小板減少性紫斑病）',d:'40歳代、体重58 kg、ヘマトクリット28%。血小板減少、溶血性貧血、意識障害があり、血栓性血小板減少性紫斑病を疑って、医師が単純血漿交換を指示しました。',
+ base:{mode:'PE',qb:100,qs:900,wt:58,hct:28},
+ st:[
+ {h:'置換液',t:'置換液は何を使いますか。',o:[
+  ['新鮮凍結血漿（FFP）',1,'この病気では、足りない酵素（ADAMTS13）を補う必要があります。酵素を含むFFPで置換します。'],
+  ['アルブミン液',0,'アルブミン液は原因物質の除去はできますが、足りない酵素（ADAMTS13）を補えません。この病気ではFFPを使います。'],
+  ['生理食塩液',0,'タンパクも凝固因子も補えず、血管内に水をとどめておけません。FFPを使います。']]},
+ {h:'交換する量',t:'循環血漿量は 0.065 × 体重 ×（1 − ヘマトクリット）で見積もります。この患者では約2.7 Lです。1回に交換する量はどれにしますか。',o:[
+  ['約2.7〜4 L（循環血漿量の1〜1.5倍）',1,'1倍で約63%、1.4倍で約75%が入れ替わります。それ以上は、増やしたわりに除去が伸びません。'],
+  ['約1 L（循環血漿量の0.4倍）',0,'入れ替わるのは3割ほどで、足りません。循環血漿量の1〜1.5倍を交換します。'],
+  ['約8 L（循環血漿量の3倍）',0,'除去は頭打ちになり、FFPの量と副作用だけが増えます。循環血漿量の1〜1.5倍を交換します。']]},
+ {h:'血漿を分ける速さ',t:'血液流量は100 mL/minです。置換液流量（＝血漿を分ける速さ）が2,400 mL/hになっています。つまみを動かして適切な速さにし、「この設定で答える」を押してください。分離率とTMPは下の数値に出ます。',set:{qs:2400},sl:['qs'],
+  chk:()=>C.sep>.3||C.tmp>60?[0,`分離率 ${(C.sep*100).toFixed(0)}%、TMP ${f0(C.tmp)} mmHgです。分離率は血液流量の30%以下、TMPは60 mmHg以下に保ちます。血液流量100 mL/minなら、毎時1,800 mLまでです。`]:C.sep<.1?[0,`分離率 ${(C.sep*100).toFixed(0)}%は安全ですが、3 Lの交換に時間がかかりすぎます。30%以下の範囲で、もう少し速くできます。`]:[1,`分離率 ${(C.sep*100).toFixed(0)}%、TMP ${f0(C.tmp)} mmHgです。分離率30%以下、TMP 60 mmHg以下に収まっています。`],fix:{qs:1500}},
+ {h:'開始40分',t:'患者が「口のまわりと指先がしびれる」と訴えました。',set:{qs:1500},o:[
+  ['FFPに含まれるクエン酸による低カルシウム血症を考え、医師に報告してカルシウム製剤の投与を受ける',1,'FFPはクエン酸を多く含み、血液中のカルシウムと結びつきます。しびれやテタニーが出たら、カルシウムを補います。'],
+  ['抗凝固薬が足りないと考え、増量する',0,'しびれは凝固の兆候ではありません。FFPのクエン酸による低カルシウム血症を考え、カルシウムを補います。'],
+  ['緊張のせいと考え、そのまま続ける',0,'見逃すと、テタニーや不整脈に進むことがあります。低カルシウム血症を考えて、医師に報告します。']]},
+ {h:'開始1時間',t:'体幹にじんましんが出て、かゆみを訴えています。血圧と呼吸は保たれています。',set:{qs:1500},o:[
+  ['FFPによるアレルギーを考え、速度を落として医師に報告し、抗ヒスタミン薬などの指示を受ける',1,'FFPではアレルギー反応が起こります。血圧低下や呼吸の症状が出れば、ただちに中断します。'],
+  ['皮膚の症状だけなので、報告せずに続ける',0,'アナフィラキシーに進むことがあります。速度を落とし、医師に報告します。'],
+  ['置換液を生理食塩液に替えて続ける',0,'独断で置換液を替えることはできません。速度を落とし、医師に報告して指示を受けます。']]},
+ {h:'開始1時間半',t:'TMPが上がり、廃棄される血漿が赤みを帯びてきました。漏血検知器はまだ鳴っていません。',set:{qs:1500},F:{c:.55},o:[
+  ['血漿を分ける速さを下げ、TMPを60 mmHg以下に戻す',1,'膜が目詰まりし、高いTMPで赤血球が壊れ始めています（溶血）。分ける速さを下げ、改善しなければ分離器の交換を考えます。'],
+  ['予定どおり終えるため、分ける速さを上げる',0,'TMPがさらに上がり、溶血が進みます。分ける速さを下げます。'],
+  ['血漿の色は気にせず、そのまま続ける',0,'赤い血漿は溶血か膜の破れの兆候です。分ける速さを下げ、TMPを戻します。']]}],
+ end:'血漿交換では、置換液の選び方、交換する量、分ける速さ（分離率30%以下、TMP 60 mmHg以下）、FFPの副作用（低カルシウム血症、アレルギー）を押さえます。'},
+{h:'サイトカイン吸着膜でのCHDF（セプザイリス）',d:'60歳代、体重60 kg。腹腔内感染による敗血症性ショックと急性腎障害。医師が、サイトカインの吸着も期待して、セプザイリスでのCHDFを指示しました。',
+ base:{mode:'CHDF',dil:'post',qb:80,qd:300,qs:200,net:0,wt:60,hct:30,flt:'sepXiris100'},
+ st:[
+ {h:'保険の区分',t:'持続緩徐式血液濾過器の保険の区分で、「特殊型」に当たるのはどれですか。',o:[
+  ['セプザイリス（AN69ST膜）',1,'特殊型は、サイトカイン吸着除去能をもち、重症敗血症と敗血症性ショックの病態改善を目的に使えるものです。'],
+  ['ヘモフィールCH（PMMA膜）',0,'PMMA膜もサイトカインを吸着しますが、保険の区分は標準型です。特殊型はセプザイリスです。'],
+  ['膜面積が0.4 m²以下のもの',0,'それは標準型のうちの「超低体重患者用」です。特殊型はセプザイリスです。']]},
+ {h:'開始前の確認',t:'開始の前に、内服薬で特に確かめておくものはどれですか。',o:[
+  ['ACE阻害薬',1,'AN69系の膜とACE阻害薬の組み合わせでは、血圧低下などのアナフィラキシー様の症状が報告されています。'],
+  ['プロトンポンプ阻害薬',0,'この膜で特に問題になるのはACE阻害薬です。血圧低下などの症状が報告されています。'],
+  ['スタチン',0,'この膜で特に問題になるのはACE阻害薬です。血圧低下などの症状が報告されています。']]},
+ {h:'浄化量を決める',t:'血液流量を100 mL/minに上げ、循環は保たれています。透析液・補充液・除水のつまみを動かして浄化量を決め、「この設定で答える」を押してください。浄化量と濾過比は下の数値に出ます。',set:{qb:100},sl:['qd','qs','net'],
+  chk:()=>C.ff>.25?[0,`濾過比が ${(C.ff*100).toFixed(0)}%です。25%を超えると、フィルタが凝固しやすくなります。`]:C.dose>25.5?[0,`浄化量が ${C.dose.toFixed(1)} mL/kg/hです。日本版敗血症診療ガイドライン2024は、国際的な標準量（20〜25 mL/kg/h）より増やさないことを推奨しています。`]:C.dose<19.5?[0,`浄化量が ${C.dose.toFixed(1)} mL/kg/hです。国際的な標準量は20〜25 mL/kg/hです。`]:[1,`浄化量 ${C.dose.toFixed(1)} mL/kg/h、濾過比 ${(C.ff*100).toFixed(0)}%です。国際的な標準量（20〜25 mL/kg/h）に入っています。なお、日本の保険で使える透析液・補充液の量は、これより少ないのが実情です。`],fix:{qd:800,qs:500,net:50}},
+ {h:'開始20時間',t:'入口圧とTMPが、ゆっくり上がってきました。返血圧は変わりません。',set:{qb:100,qd:800,qs:500,net:50},F:{c:.5},o:[
+  ['圧の推移を見ながら、返血できるうちに計画的にフィルタを交換する',1,'この膜は24時間が交換の目安です。吸着は頭打ちになり、凝固も進みます。回路の血液を返せるうちに交換します。'],
+  ['警報で止まるまで使い切る',0,'凝固で止まると、回路の中の血液を返せなくなります。24時間を目安に、計画的に交換します。'],
+  ['圧を下げるため、補充液を前希釈に切り替えて72時間使う',0,'前希釈は凝固を遅らせますが、この膜の交換の目安は24時間です。計画的に交換します。']]},
+ {h:'効果の見かた',t:'翌日、昇圧薬が少し減りました。この膜の効果について、適切な説明はどれですか。',o:[
+  ['サイトカインは吸着するが、予後を改善するかは確立していない。腎代替療法としての管理が基本である',1,'膜の選択で予後が変わるかは、まだはっきりしていません。適応、浄化量、除水、循環の管理が基本です。'],
+  ['昇圧薬が減ったのは、膜の吸着の効果だと言い切れる',0,'抗菌薬、感染巣の処置、輸液など、ほかの治療も同時に進んでいます。膜の効果とは言い切れません。'],
+  ['吸着を増やすため、浄化量を標準量の2倍にするべきである',0,'浄化量を標準量より増やしても、予後は良くならないとされています。']]}],
+ end:'セプザイリスは、保険で特殊型に区分される唯一の持続緩徐式血液濾過器です。24時間を目安に交換し、ACE阻害薬の併用に注意します。'}];
+function zSet(){ // いまの場面の状態を図と計算に入れる
+  const c=ZC[Z.i],st=c.st[Z.n];Object.assign(S,{mode:'CHDF',dil:'post',qd:500,qs:300,net:0,flt:0,focus:'all',run:true},c.base,{flt:c.base.flt?FI(c.base.flt):0});
+  for(let n=0;n<=Z.n;n++){const p=c.st[n];if(p.set)Object.assign(S,p.set);if(p.fix&&n<Z.n)Object.assign(S,p.fix)}
+  Object.assign(F,{rA:1,rV:1,c:0,stop:false},st.F||{});C=calc();
+  Z.ord=(st.o||[]).map((_,n)=>[Math.random(),n]).sort((a,b)=>a[0]-b[0]).map(v=>v[1])} // 選択肢は毎回並べ替える
+function zBegin(i){const keep=Z?Z.keep:{...S};Z={i,n:0,keep,ans:null,pts:0,miss:[],end:false};zSet();$('zDone').innerHTML='';ui();$('panel').scrollIntoView({block:innerWidth>860?'nearest':'start'})}
+function zQuit(){if(!Z)return;const k=Z.keep,mc=S.mc;Z=null;Object.assign(F,{rA:1,rV:1,c:0,stop:false});Object.assign(S,k,{mc})}
+function zAns(ok,fb,pick){if(Z.ans)return;const st=ZC[Z.i].st[Z.n];Z.ans={ok,fb,pick};if(ok)Z.pts++;else Z.miss.push([st.h,fb]);if(st.fix)Object.assign(S,st.fix);C=calc();ui()}
+function zNext(){const c=ZC[Z.i];if(Z.n<c.st.length-1){Z.n++;Z.ans=null;zSet()}else{Z.end=true;Object.assign(F,{c:0});
+  $('zDone').innerHTML=`<h3>結果：${c.st.length}場面のうち ${Z.pts}場面で適切な対応でした</h3>`+(Z.miss.length?`<p>見直すところ</p><ul>${Z.miss.map(([h,t])=>`<li><b>${h}</b>　${t}</li>`).join('')}</ul>`:'<p>すべての場面で適切に対応できました。</p>')+`<p>${c.end}</p>`}
+  ui()}
+function uiZ(){const c=ZC[Z.i],st=c.st[Z.n],a=Z.ans;
+  $('zHead').textContent=Z.end?c.h+'　結果':`${c.h}　${Z.n+1} / ${c.st.length}　${st.h}`;$('zText').textContent=Z.end?'':(Z.n?'':c.d+' ')+st.t;
+  const o=$('zOpts');o.hidden=Z.end;
+  if(!Z.end){const key=Z.i+'-'+Z.n+'-'+(a?1:0);if(o.dataset.k!==key){o.dataset.k=key;
+    o.innerHTML=st.o?Z.ord.map(n=>[...st.o[n],n]).map(([t,g,,n])=>`<button data-n="${n}"${a?' disabled':''} class="${a?(g?'ok':a.pick===n?'ng':''):''}">${a&&g?'○ ':a&&a.pick===n?'× ':''}${t}</button>`).join(''):`<button data-n="chk"${a?' disabled':''}>この設定で答える</button>`}}
+  const fb=$('zFb');fb.hidden=!a||Z.end;fb.textContent=a?(a.ok?'適切です。':'適切ではありません。')+a.fb:'';
+  $('zNext').hidden=!a||Z.end;$('zNext').textContent=Z.n<c.st.length-1?'次の場面へ':'結果を見る'}
+$('zCards').innerHTML=ZC.map((c,i)=>`<button data-i="${i}">${c.h}<span>${c.d}</span></button>`).join('');
+$('zCards').onclick=e=>{const b=e.target.closest('button');if(b)zBegin(+b.dataset.i)};
+$('zOpts').onclick=e=>{const b=e.target.closest('button');if(!b||!Z||Z.ans)return;const st=ZC[Z.i].st[Z.n];if(b.dataset.n==='chk'){const[ok,fb]=st.chk();zAns(ok,fb)}else{const n=+b.dataset.n;zAns(st.o[n][1],st.o[n][2],n)}};
+$('zNext').onclick=zNext;$('zQuit').onclick=()=>{zQuit();ui()};
 $('cCards').innerHTML='<button data-i="0">敗血症性ショックに伴う急性腎障害<span>60歳代。腹腔内感染による敗血症性ショックで、昇圧薬を使用中。12時間の尿量が50 mLで、K 6.4 mEq/L、HCO₃⁻ 14 mEq/L、乳酸 5.6 mmol/L、BUN 52 mg/dL、体液過剰 約1.9 L。</span></button>';
 $('cCards').onclick=e=>{if(e.target.closest('button'))cBegin()};
 $('cAct').onclick=e=>{const b=e.target.closest('button');if(b)cAct(b.dataset.v)};
@@ -629,27 +787,45 @@ function ui(){
   document.querySelectorAll('#stage [data-m]').forEach(e=>e.style.display=e.dataset.m===S.mc?'':'none');
   for(const[id,v]of[['tab',S.tab],['mc',S.mc],['mode',S.mode],['dil',S.dil],['focus',S.focus]])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===v);
   const[bp,bs]=$('play').children;bp.textContent=S.run?'止める':'動かす';bs.setAttribute('aria-pressed',S.slow);
-  $('modeNote').textContent=m.n;$('dilBox').hidden=!m.s;
-  for(const s of SL){const off=s.k==='qd'&&!m.d||s.k==='qs'&&!m.s,i=$('i_'+s.k);i.value=S[s.k];i.disabled=off;$('r_'+s.k).classList.toggle('off',off);
+  const T=th();$('stage').dataset.th=T;
+  $('modeNote').textContent=m.n;$('dilBox').hidden=!m.s||!!m.pe;$('memBox').hidden=T!=='crrt'||S.tab!=='free';const FX=flt(),X0=FLT[S.flt];$('flt').value=S.flt;
+  $('fltInfo').innerHTML=X0?[['膜素材',X0.mat],['膜面積',X0.a.toFixed(1)+' m²'],['血液側容量',X0.v?X0.v+' mL':'確認できていません'],['中空糸の内径',X0.n==='キュアフローA'?'確認できていません（200 µmと仮定）':X0.d+' µm'],['保険の区分',cat(X0)[0]+'（'+cat(X0)[1]+'円）']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join(''):'';
+  $('memNote').textContent=X0?(X0.ads||'濾過と透析で除去します。膜への吸着は主な働きではありません。')+(X0.a<=.4?'膜面積0.4 m²以下は、小児など体の小さい患者向けです。':'')+(X0.src==='b'?'この製品の仕様は2017年の一覧によります。いまの販売状況と仕様は確認できていません。':''):'膜面積と内径を仮に置いた濾過器です。製品を選ぶと、膜面積と中空糸の内径が入口圧とTMPの計算に入ります。';
+  $('l_flt').textContent=T==='pmx'?'吸着カラム':T==='pe'?'血漿分離器':FX?FX.t:'ヘモフィルタ';$('l_lens').textContent=T==='pmx'?'繊維の拡大':'膜の拡大';
+  $('t_rep').textContent=m.pe?'置換液':'補充液';$('t_eff').textContent=m.pe?'廃棄血漿':'排液';
+  $('lensL').setAttribute('width',T==='pmx'?170:80);$('lensR').style.display=T==='pmx'?'none':'';
+  const D=(c,t)=>`<span class="dot" style="background:var(${c})"></span>${t}`;
+  $('lensLg').innerHTML=T==='pmx'?`繊維の拡大図：${D('--in','血球（通り抜ける）')}　${D('--eff','小分子（通り抜ける）')}　${D('--mid','エンドトキシン（繊維に吸着する）')}`
+    :T==='pe'?`膜の拡大図：${D('--in','血球（膜を通らない）')}　${D('--eff','小分子')}と${D('--mid','抗体などの大きなタンパク')}（血漿ごと膜を通る）`
+    :`膜の拡大図：${D('--in','血球（膜を通らない）')}　${D('--eff','小分子（尿素など。拡散でも濾過でも抜ける）')}　${D('--mid',FX?.ads?'中分子・サイトカイン（濾過で抜け、一部は膜に吸着する）':'中分子（主に濾過で抜ける）')}`;
+  for(const s of SL){const off=s.k==='qd'&&!m.d||s.k==='qs'&&!m.s||s.k==='net'&&!!(m.dhp||m.pe),i=$('i_'+s.k);$('r_'+s.k).querySelector('b').textContent=s.k==='qs'&&m.pe?'置換液流量（＝血漿を分ける速さ）':s.t;i.value=S[s.k];i.disabled=off;$('r_'+s.k).classList.toggle('off',off);
     $('o_'+s.k).innerHTML=off?'使わない':f0(S[s.k])+`<small>${s.u}</small>`}
   const sc=S.tab==='scn',cs=S.tab==='cs';$('scn').hidden=!sc;$('sNote').hidden=!sc;$('sList').hidden=!!X;$('sRun').hidden=!X;
-  $('cs').hidden=!cs;$('cNote').hidden=!cs;$('cIntro').hidden=!!K;$('cRun').hidden=!K;
+  $('cs').hidden=!cs;$('cNote').hidden=!cs;$('cIntro').hidden=!!K||!!Z;$('cRun').hidden=!K;$('zRun').hidden=!Z;
   document.querySelectorAll('.fr').forEach(e=>e.hidden=sc||cs);for(const k of['hct','wt'])$('r_'+k).hidden=sc||cs;
-  for(const k of['qb','qd','qs','net'])$('r_'+k).hidden=cs&&(!K||K.st<1);
-  if(X)uiX();if(K)uiK();
+  for(const k of['qb','qd','qs','net'])$('r_'+k).hidden=cs&&!(K&&K.st>=1)&&!(Z&&!Z.end&&ZC[Z.i].st[Z.n].sl?.includes(k)&&!Z.ans);
+  if(X)uiX();if(K)uiK();if(Z)uiZ();
   const tot=C.eff||1;
+  $('effBox').hidden=T==='pmx';$('effH').textContent=m.pe?'血漿の出入り':'排液の内訳';
   $('bar').innerHTML=[[C.qd,'--dia'],[C.qs,'--rep'],[C.net,'--eff']].map(([v,c])=>`<i style="width:${v/tot*100}%;background:var(${c})"></i>`).join('');
-  $('eq').innerHTML=`<span class="dot" style="background:var(--dia)"></span>透析液 ${f0(C.qd)} ＋ <span class="dot" style="background:var(--rep)"></span>補充液 ${f0(C.qs)} ＋ <span class="dot" style="background:var(--eff)"></span>除水 ${f0(C.net)} ＝ <b>排液 ${f0(C.eff)} mL/h</b>`;
-  $('nums').innerHTML=[['浄化量',C.dose.toFixed(1),'mL/kg/h'],['濾過比 FF',(C.ff*100).toFixed(1),'%'],['TMP',f0(C.tmp),'mmHg'],['1日の排液',(C.eff*24/1000).toFixed(1),'L']].map(([a,b,c])=>`<div><dt>${a}</dt><dd${a[0]==='濾'&&C.ff>.25?' class="warn"':''}>${b}<small>${c}</small></dd></div>`).join('');
-  $('ffNote').innerHTML=(C.ff>.25?'<span class="warn">濾過比が25%を超えました。</span>':'')+'濾過比は、フィルタに入った血漿のうち濾過で抜いた割合です。20〜25%を超えると血液が濃縮し、フィルタが凝固しやすくなるとされます。'+(m.s&&S.dil==='pre'?'浄化量は前希釈で薄まる分を差し引いています。':'');
+  $('eq').innerHTML=m.pe?`${D('--rep','置換液 '+f0(C.qs))} ＝ ${D('--eff','<b>廃棄血漿 '+f0(C.eff)+' mL/h</b>')}`
+    :`${D('--dia','透析液 '+f0(C.qd))} ＋ ${D('--rep','補充液 '+f0(C.qs))} ＋ ${D('--eff','除水 '+f0(C.net))} ＝ <b>排液 ${f0(C.eff)} mL/h</b>`;
+  const W='<span class="warn">',N=T==='pmx'?[['1時間に流す血液',(C.qb*60/1000).toFixed(1),'L'],['2時間で流す血液',(C.qb*120/1000).toFixed(1),'L'],['カラムの圧損',f0(C.inlet-C.ret),'mmHg'],['施行時間（原則）','2','時間']]
+    :T==='pe'?[['循環血漿量',C.epv.toFixed(2),'L'],['分離率（対血液流量）',(C.sep*100).toFixed(1),'%',C.sep>.3],['TMP',f0(C.tmp),'mmHg',C.tmp>60],['血漿量1回分の交換に',C.eff?(C.epv/(C.eff/1000)).toFixed(1):'—','時間']]
+    :[['浄化量',C.dose.toFixed(1),'mL/kg/h'],['濾過比 FF',(C.ff*100).toFixed(1),'%',C.ff>.25],['TMP',f0(C.tmp),'mmHg'],['1日の排液',(C.eff*24/1000).toFixed(1),'L']];
+  $('nums').innerHTML=N.map(([a,b,c,w])=>`<div><dt>${a}</dt><dd${w?' class="warn"':''}>${b}<small>${c}</small></dd></div>`).join('');
+  $('ffNote').innerHTML=T==='pmx'?(S.qb<80||S.qb>120?W+'血液流量が80〜120 mL/minの範囲を外れています。</span>':'')+'PMX-20Rの血液流量は80〜120 mL/min、施行時間は1本あたり原則2時間です。入口圧と返血側の圧の差が広がるときは、カラムの中の凝固を考えます。'
+    :T==='pe'?(C.sep>.3?W+'分離率が30%を超えました。</span>':'')+(C.tmp>60?W+'TMPが60 mmHgを超えました。</span>':'')+'血漿を分ける速さは血液流量の30%以下、TMPは60 mmHg以下に保ちます。無理に引くと溶血や目詰まりを起こします。循環血漿量と同じ量を交換すると、血管内にとどまる大きな分子は約63%、1.4倍の量で約75%減ります。'
+    :(C.ff>.25?W+'濾過比が25%を超えました。</span>':'')+'濾過比は、フィルタに入った血漿のうち濾過で抜いた割合です。20〜25%を超えると血液が濃縮し、フィルタが凝固しやすくなるとされます。'+(m.s&&S.dil==='pre'?'浄化量は前希釈で薄まる分を差し引いています。':'');
   const mm=(i,v)=>$(i).textContent=sg(v)+' mmHg';
   $('l_qb').textContent=F.stop?'停止':S.qb+' mL/min';$('l_acc').textContent=sg(C.acc);mm('l_in',C.inlet);mm('l_ret',C.ret);mm('l_fil',C.fil);
   document.querySelectorAll('.clog').forEach((e,i)=>e.setAttribute('opacity',Math.max(0,Math.min(.85,F.c*5-[2,0,4,1,3][i]))));
   for(const[k,v,u]of[['dia',C.qd,m.d],['rep',C.qs,m.s],['eff',C.eff,1]])$('b_'+k).textContent=v?f0(v)+' mL/h':u&&F.stop?'停止':'なし';
-  const on={in:1,out:1,dia:m.d,rep:m.s,eff:1};
+  const on={in:1,out:1,dia:m.d,rep:m.s,eff:!m.dhp};
   document.querySelectorAll('#stage [data-k]').forEach(e=>{const t=e.dataset.t,n=e.dataset.k;e.classList.toggle('dim',!lit(n)||!(t&&!F.stop&&!P[t].blood?P[t].q()>0:on[n]))});
   $('src').textContent=S.mc==='jun'?'JUN-55X系の図は、同系統とみられる東レ・メディカル 55X-Ⅱの公開情報（容量計量方式、計量チャンバによる流量補正、脱血不良検知器）に合わせました。入口圧チャンバは実機の情報に基づきます。弁の位置とほかの圧の測定点、抗凝固薬の注入位置は一般的な構成からの推定です。':'ACH-Σの図は、添付文書と製品ページ（重量計1台、補液・透析液・ろ過の各弁、2つの加温器、脱血圧・入口圧・静脈圧・ろ過圧）に合わせました。部品のつながる順番と弁の動く順序は推定です。';
-  const p=PARTS[S.part];$('pName').textContent=p[0];$('pText').textContent=p[4];
+  $('src').textContent+=T==='pmx'?' PMX-DHPの条件（洗浄4 L以上、血液流量80〜120 mL/min、原則2時間、ナファモスタット毎時30〜40 mg）はトレミキシンの添付文書によります。':T==='pe'?' 血漿交換の条件（分離速度は血液流量の30%以下、TMP 60 mmHg以下、循環血漿量＝0.065×体重×(1−Hct)）は日本アフェレシス学会のデバイス使用マニュアルによります。':FX?' 濾過器の仕様は各社の製品ページと添付文書、一部は2017年の一覧によります。保険の区分と償還価格は令和6年の告示の値で、改定で変わります。濾過係数と中空糸の有効長は仮の値です。':'';
+  const p=PARTS[S.part]||PARTS[S.part=0];[$('pName').textContent,$('pText').textContent]=pv(p);
   const r=$('ring');r.setAttribute('cx',p[1]);r.setAttribute('cy',p[2]);r.setAttribute('r',p[3]+4);
   drawM();draw();window.claude?.hot?.snapshot?.(()=>X?{...X.keep,tab:'scn'}:K?{...K.keep,tab:'cs'}:S);
 }
